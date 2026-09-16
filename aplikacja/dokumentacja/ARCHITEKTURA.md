@@ -668,6 +668,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
 | `app/test/pobierania.test.js` | 7 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu | atrapy `DownloadItem` i sesji |
 | `app/test/mieszana-tresc.test.js` | 11 sprawdzeń: filtr nasłuchu, dokument główny po http pomijany, treść bierna i aktywna, pierwszeństwo aktywnej, brak duplikatów hostów, rozdział kart, czyszczenie przy nawigacji, zdarzenie bez karty, adres nie do rozebrania | atrapa sesji |
+| `app/test/karty.test.js` | 7 sprawdzeń menedżera kart na atrapie `WebContentsView`: kolejność paska i przypinanie, kosz, układ podziału (proporcja, poziomy, zamiana), panel narzędzi dzielący obszar, bufor konsoli w obu kształtach zdarzenia, blokada wiersza poleceń na `lynx://`, odtworzenie sesji i przełączenie kontekstu | atrapa Electrona |
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
@@ -681,7 +682,10 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/audyt-dostepnosci-stron.py` | formanty 21 stron `lynx://`: nazwa dostępna, obecność w kolejności Tab, elementy klikalne bez roli i bez fokusu, obrazy bez `alt`, powtórzone identyfikatory; port CDP z `LYNX_PORT` | jw. |
 
 `npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
-pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.
+pobierania, zakładki z pliku, treść mieszaną, **menedżer kart** i łącznik —
+razem 89 sprawdzeń. Menedżer kart i proces główny nie miały dotąd żadnego testu
+(audyt 16.09.2026); atrapa `WebContentsView` pozwala sprawdzić układ obszaru
+i logikę kart bez GUI.
 
 **Dyscyplina kodu.** Całe drzewo `app/` i `ai/` przechodzi walidator
 projektu (`style_guard.py`) **czysto: zero blokujących, zero ostrzeżeń**.
