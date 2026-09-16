@@ -68,13 +68,13 @@
   </header>
   <main>
     <div class="info">
-      Brak Chrome Web Store — rozszerzenia instaluje sie <strong>przez rozpakowanie</strong>.
-      Plik <code>.crx</code> to archiwum ZIP: zmien rozszerzenie na <code>.zip</code>, rozpakuj,
-      a nastepnie wskaz katalog zawierajacy <code>manifest.json</code> przyciskiem
-      „Zaladuj rozpakowane". Obsluga <strong>Manifest V3</strong> jest czesciowa: dzialaja
+      Brak Chrome Web Store — rozszerzenia instaluje się <strong>przez rozpakowanie</strong>.
+      Plik <code>.crx</code> to archiwum ZIP: zmień rozszerzenie na <code>.zip</code>, rozpakuj,
+      a następnie wskaż katalog zawierający <code>manifest.json</code> przyciskiem
+      „Załaduj rozpakowane". Obsługa <strong>Manifest V3</strong> jest częściowa: działają
       service workery, content scripts, <code>chrome.storage</code>, <code>declarativeNetRequest</code>;
-      nieobslugiwane m.in. <code>chrome.identity</code>, <code>gcm</code>, sync i polityki firmowe.
-      Rozszerzenia wbudowane (firmowe) mozna wylaczyc, ale nie usunac z dysku.
+      nieobsługiwane m.in. <code>chrome.identity</code>, <code>gcm</code>, sync i polityki firmowe.
+      Rozszerzenia wbudowane (firmowe) można wyłączyć, ale nie usunąć z dysku.
     </div>
     <div class="warstwa" id="warstwa"></div>
     <div id="komunikat"></div>
@@ -122,7 +122,7 @@
 
       const meta = document.createElement('div'); meta.className = 'meta';
       meta.textContent = 'Wersja ' + w.wersja + (w.id ? ' • ID: ' + w.id : '') +
-        (w.zaladowane ? ' • aktywne' : (w.wlaczone ? ' • nie zaladowano' : ' • wylaczone'));
+        (w.zaladowane ? ' • aktywne' : (w.wlaczone ? ' • nie załadowano' : ' • wyłączone'));
       nag.appendChild(meta);
 
       if (w.opis) { const op = document.createElement('div'); op.className = 'opis'; op.textContent = w.opis; nag.appendChild(op); }
@@ -143,10 +143,10 @@
 
       const akcje = document.createElement('div'); akcje.className = 'akcje';
       const usun = document.createElement('button'); usun.className = 'usun';
-      usun.textContent = w.wbudowane ? 'Wylacz trwale' : 'Usun';
+      usun.textContent = w.wbudowane ? 'Wyłącz trwale' : 'Usuń';
       usun.addEventListener('click', async () => {
-        const pyt = w.wbudowane ? 'Trwale wylaczyc firmowe rozszerzenie "' + w.nazwa + '"?'
-          : 'Usunac rozszerzenie "' + w.nazwa + '" (skasuje pliki z profilu)?';
+        const pyt = w.wbudowane ? 'Trwale wyłączyć firmowe rozszerzenie "' + w.nazwa + '"?'
+          : 'Usunąć rozszerzenie "' + w.nazwa + '" (skasuje pliki z profilu)?';
         if (!confirm(pyt)) return;
         await api.rozszUsun(w.sciezka); odswiez();
       });

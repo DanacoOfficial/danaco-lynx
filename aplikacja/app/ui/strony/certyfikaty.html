@@ -32,9 +32,9 @@
 <body>
   <header><h1><strong>Danaco</strong> Lynx — Wyjątki certyfikatów TLS</h1></header>
   <main>
-    <div class="info">Ponizsze hosty zostaly SWIADOMIE wyroznione jako zaufane mimo bledu
-      weryfikacji certyfikatu. Usuniecie wyjatku przywraca standardowa blokade
-      przy nastepnej wizycie. Wyjatki obowiazuja wylacznie na tym profilu uzytkownika.</div>
+    <div class="info">Poniższe hosty zostały ŚWIADOMIE wyróżnione jako zaufane mimo błędu
+      weryfikacji certyfikatu. Usunięcie wyjątku przywraca standardową blokadę
+      przy następnej wizycie. Wyjątki obowiązują wyłącznie na tym profilu użytkownika.</div>
     <div id="lista"><div class="pusto">Wczytywanie…</div></div>
   </main>
 
@@ -46,7 +46,7 @@
       listaEl.textContent = '';
       if (!wyjatki || wyjatki.length === 0) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak zapisanych wyjatkow certyfikatow.'; listaEl.appendChild(p); return;
+        p.textContent = 'Brak zapisanych wyjątków certyfikatów.'; listaEl.appendChild(p); return;
       }
       for (const w of wyjatki) {
         const el = document.createElement('div'); el.className = 'wyjatek';

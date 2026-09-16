@@ -61,10 +61,10 @@
   <main>
     <div class="ostrzezenie" id="ostrzezenie-szyfr" style="display:none"></div>
     <div class="info">
-      Hasla sa szyfrowane kluczem systemowym (<strong>safeStorage</strong>: DPAPI /
-      Keychain / Secret Service) i przechowywane wylacznie na tym profilu.
-      Automatyczne uzupelnianie na stronach WWW dziala tylko dla <strong>dokladnie tej samej domeny</strong>,
-      pod ktora zapisano dane — chroni to przed podszywaniem (phishing).
+      Hasła są szyfrowane kluczem systemowym (<strong>safeStorage</strong>: DPAPI /
+      Keychain / Secret Service) i przechowywane wyłącznie na tym profilu.
+      Automatyczne uzupełnianie na stronach WWW działa tylko dla <strong>dokładnie tej samej domeny</strong>,
+      pod którą zapisano dane — chroni to przed podszywaniem (phishing).
     </div>
 
     <section class="sekcja">
@@ -145,13 +145,13 @@
     el('zapisz').addEventListener('click', async () => {
       const wpis = { domena: el('f-domena').value.trim(), login: el('f-login').value.trim(), haslo: el('f-haslo').value };
       if (!wpis.domena) return komunikat('Podaj domene.', true);
-      if (!wpis.haslo) return komunikat('Podaj haslo.', true);
+      if (!wpis.haslo) return komunikat('Podaj hasło.', true);
       const w = await api.haslaZapisz(wpis);
       if (w && w.ok) {
         komunikat(w.zaktualizowano ? 'Zaktualizowano wpis ✓' : 'Zapisano wpis ✓');
         el('f-haslo').value = ''; rysujSile(); odswiez();
       } else {
-        komunikat('Blad: ' + ((w && w.blad) || 'nieznany'), true);
+        komunikat('Błąd: ' + ((w && w.blad) || 'nieznany'), true);
       }
     });
 
@@ -170,7 +170,7 @@
         if (ha.dataset.jawne) { ha.textContent = '••••••••'; delete ha.dataset.jawne; pokaz.textContent = 'Pokaż'; return; }
         const r = await api.haslaPobierz(w.id);
         if (r && r.ok) { ha.textContent = r.haslo; ha.dataset.jawne = '1'; pokaz.textContent = 'Ukryj'; }
-        else komunikat('Nie mozna odczytac: ' + ((r && r.blad) || '?'), true);
+        else komunikat('Nie można odczytać: ' + ((r && r.blad) || '?'), true);
       });
       const edytuj = document.createElement('button'); edytuj.textContent = 'Edytuj';
       edytuj.addEventListener('click', async () => {
