@@ -10,7 +10,7 @@ ktorych nie widac na zrzucie - jak odrzucanie favikon przez polityke CSP.
 Wymaga przegladarki z --remote-debugging-port=9222.
 """
 import json, socket, sys, time, urllib.request
-sys.path.insert(0,'/opt/danaco/lynx-ai')
+sys.path.insert(0, __import__('os').environ.get('LYNX_AI_KATALOG') or __import__('os').path.normpath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..', '..', 'ai')))
 import ws_protokol
 
 def cel(fragment):
