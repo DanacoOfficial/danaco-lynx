@@ -33,6 +33,7 @@ const zrzuty = require('./zrzuty');
 const blokada = require('./blokada');
 const uprawnienia = require('./uprawnienia');
 const daneWitryn = require('./dane-witryn');
+const mieszanaTresc = require('./mieszana-tresc');
 const zadania = require('./zadania');
 const zakladkiPliki = require('./zakladki-pliki');
 const czytnik = require('./czytnik');
@@ -703,6 +704,12 @@ function zarejestrujIpc() {
   });
   ipcMain.handle('tarcza:przelacz-globalnie', () => blokada.przelaczGlobalnie());
   ipcMain.handle('tarcza:stan', () => blokada.stan());
+  // Hosty zasobow http wczytanych przez aktywna karte po https - panel klodki
+  // nazywa je po imieniu, zeby ostrzezenie dalo sie sprawdzic.
+  ipcMain.handle('strona:mieszana-tresc', () => {
+    const wc = karty && karty.aktywnaTresc();
+    return wc ? mieszanaTresc.hosty(wc.id) : { aktywne: [], bierne: [] };
+  });
   ipcMain.handle('tarcza:dodaj-domene', (_zd, domena) => blokada.dodajDomene(domena));
   ipcMain.handle('tarcza:usun-domene', (_zd, domena) => blokada.usunDomene(domena));
 
@@ -887,12 +894,14 @@ app.whenReady().then(async () => {
   pobierania.inicjuj(userData, (lista) => rozglos('pobierania:zmiana', lista));
   pobierania.podepnijSesje(session.defaultSession);
   blokada.podepnijSesje(session.defaultSession);
+  mieszanaTresc.podepnijSesje(session.defaultSession);
   uprawnienia.podepnijSesje(session.defaultSession);
   protokol.zarejestrujObsluge(path.join(__dirname, 'ui', 'strony'));
 
   // Sesja kart prywatnych: wylacznie w pamieci, wlasny magazyn ciasteczek.
   sesjaPrywatna = session.fromPartition('lynx-prywatna');
   blokada.podepnijSesje(sesjaPrywatna);
+  mieszanaTresc.podepnijSesje(sesjaPrywatna);
   uprawnienia.podepnijSesje(sesjaPrywatna);
 
   // Rozszerzenia Chrome: inicjalizacja trwalosci stanu + ladowanie startowe.

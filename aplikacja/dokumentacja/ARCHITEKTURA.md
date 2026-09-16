@@ -6,7 +6,7 @@ description: >-
   prywatność, warstwa wizualna i decyzje techniczne.
 product: Danaco Core CRS
 version: v0.2.0
-date: 04.09.2026
+date: 16.09.2026
 mark: Danaco Core CRS
 ---
 
@@ -40,6 +40,7 @@ kontach subskrypcyjnych jednocześnie.
 │    │                   usypianie, grupy, powiększenie, podział, kosz, sesja   │
 │    ├── protokol.js     schemat lynx:// — 20 stron + wspólny arkusz stylu    │
 │    ├── certyfikaty.js  'certificate-error' → blokada + wyjątki per host        │
+│    ├── mieszana-tresc.js  zasoby http na stronie https — stan kłódki          │
 │    ├── blokada.js      tarcza prywatności — filtr żądań do domen śledzących    │
 │    ├── uprawnienia.js  kamera/mikrofon/położenie — domyślnie ODMOWA           │
 │    ├── rozszerzenia.js menedżer wtyczek Chrome MV3                            │
@@ -93,7 +94,7 @@ przełączenie zakładki pokazuje bieg, który szedł w tle. Kropka przy nazwie 
 sygnalizuje stan: zielona (gotowy), bursztynowa pulsująca (pracuje), czerwona
 (niezalogowane albo wyczerpany limit).
 
-Rdzeń, protokół i konfiguracja: `/opt/danaco/lynx-ai/CZYTAJ.md`.
+Rdzeń, protokół i konfiguracja: `/srv/danaco/danaco-lynx/ai/CZYTAJ.md`.
 
 ### Dlaczego osobny rdzeń, a nie `danaco-eadmin-core`
 
@@ -291,6 +292,44 @@ Każdy `certificate-error` jest domyślnie blokowany, karta trafia na
 `lynx://ostrzezenie-cert`. Wyjątek per host dodaje się świadomie; host jest
 walidowany wyrażeniem `^[a-z0-9.-]+$`.
 
+### Treść mieszana (`mieszana-tresc.js`)
+
+Kłódka wyprowadzała stan z samego schematu adresu, więc strona podana po https,
+która dociągała skrypt albo obrazek po http, pokazywała się jako **bezpieczna**.
+
+Moduł obserwuje `session.webRequest.onResponseStarted` dla adresów `http://*/*`
+i zapisuje hosty zasobów per karta. Zdarzenie `onBeforeRequest` należy do tarczy
+prywatności, a Electron trzyma po jednym nasłuchu na zdarzenie sesji — stąd
+osobne zdarzenie, nie wspólny filtr. Dokument główny po http jest pomijany: to
+zwykła strona nieszyfrowana, którą kłódka i tak oznacza po schemacie.
+
+Rozróżniamy dwa rodzaje, bo znaczą co innego:
+
+| Rodzaj | Zasoby | Stan kłódki |
+|---|---|---|
+| **aktywna** | `script`, `stylesheet`, `xhr`, `subFrame` | `niebezpieczna` |
+| **bierna** | obrazy, czcionki, media | `ostrzezenie` |
+
+Treść aktywna daje napastnikowi kontrolę nad dokumentem, więc zrównujemy ją
+z brakiem szyfrowania. Bierna zdradza ruch i obniża wiarygodność strony, ale
+dokumentu nie przejmuje. Zapis karty czyszczony jest przy `did-navigate`, żeby
+ostrzeżenie nie przeszło na następną stronę. Panel kłódki wymienia hosty z nazwy
+(`strona:mieszana-tresc`), więc ostrzeżenie da się sprawdzić.
+
+### Materiał mTLS nie jedzie w pakiecie
+
+Katalog `app/tls/` jest **wyłączony z instalatora**. Wcześniej `extraResources`
+wnosiło go do AppImage i do instalatora NSIS, przez co klucz prywatny klienta
+(`klient-lynx.klucz`) trafiał na każdą stację — w pakiecie z prawami `0644`,
+czyli czytelny dla każdego konta. Kto miał instalator, miał klucz.
+
+Materiał wskazuje się teraz per stacja, w kolejności: zmienne
+`LYNX_RDZEN_TLS_CA`, `LYNX_RDZEN_TLS_CERT`, `LYNX_RDZEN_TLS_KLUCZ`, następnie
+ustawienia `rdzenTlsCa`, `rdzenTlsCert`, `rdzenTlsKlucz`, na końcu katalog
+`tls/` obok aplikacji. Brak materiału nie jest błędem — `materialTls()` zwraca
+wtedy `null`, a rdzeń AI i tak pracuje po `ws://` na łączu WireGuard; kanał
+`wss://` włącza wyłącznie jawny adres w ustawieniach.
+
 ## 5. Warstwa wizualna
 
 ### Jeden język wizualny
@@ -344,7 +383,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 ## 7. Struktura katalogów
 
 ```
-/opt/danaco/lynx/
+/srv/danaco/danaco-lynx/aplikacja/
 ├── app/
 │   ├── main.js  karty.js  protokol.js  certyfikaty.js  rozszerzenia.js
 │   ├── hasla.js  historia.js  zakladki.js  pobierania.js  ustawienia.js
@@ -361,12 +400,13 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 │   │   └── strony/     20 stron lynx:// + wspolny.css
 │   ├── test/           rdzen.test.js  hasla.test.js  rozszerzenia.test.js
 │   │                   pobierania.test.js  zakladki-pliki.test.js
-│   ├── tls/            materiał mTLS (extraResources)
+│   ├── mieszana-tresc.js      wykrywanie zasobów http na stronie https
+│   ├── tls/            materiał mTLS — POZA pakietem, patrz § 4
 │   └── rozszerzenia/   wtyczki firmowe (extraResources)
 ├── dokumentacja/
 └── wydania/
 
-/opt/danaco/lynx-ai/          rdzeń modułu AI (osobna usługa, patrz CZYTAJ.md)
+/srv/danaco/danaco-lynx/ai/          rdzeń modułu AI (osobna usługa, patrz CZYTAJ.md)
 ```
 
 ## 8. Testy
@@ -377,17 +417,19 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/hasla.test.js` | 7 sprawdzeń: szyfrowanie, CRUD, generator, dopasowanie domen, odmowa zapisu bez szyfrowania | atrapa Electrona |
 | `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
 | `app/test/pobierania.test.js` | 7 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu | atrapy `DownloadItem` i sesji |
+| `app/test/mieszana-tresc.test.js` | 11 sprawdzeń: filtr nasłuchu, dokument główny po http pomijany, treść bierna i aktywna, pierwszeństwo aktywnej, brak duplikatów hostów, rozdział kart, czyszczenie przy nawigacji, zdarzenie bez karty, adres nie do rozebrania | atrapa sesji |
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
-| `lynx-ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
-| `app/test/przeglad-powloki.py` | 49 sprawdzeń w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
+| `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
+| `app/test/przeglad-powloki.py` | 51 sprawdzeń w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
 | `app/test/przeglad-stron.py` | 20 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 20 stron `lynx://` | jw. |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 
-`npm test` uruchamia trzy pierwsze.
+`npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
+pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.
 
-**Dyscyplina kodu.** Całe drzewo `app/` i `rdzen-ai/` przechodzi walidator
+**Dyscyplina kodu.** Całe drzewo `app/` i `ai/` przechodzi walidator
 projektu (`style_guard.py`) **czysto: zero blokujących, zero ostrzeżeń**.
 
 Po drodze wyszły dwa fałszywe trafienia warte zapamiętania. Walidator szuka
@@ -497,6 +539,13 @@ znajdowały niczego z diakrytyką.
   Electron ich nie implementuje.
 - **Klucz licencyjny `electron-chrome-extensions`** — decyzja niezmieniona,
   działamy na natywnym `session.extensions`.
+- **Szczegóły certyfikatu po kliknięciu kłódki** (wystawca, termin ważności,
+  łańcuch zaufania). Panel kłódki podaje dziś adres, powiększenie, liczbę
+  zablokowanych żądań i hosty treści mieszanej. Odczyt samego certyfikatu
+  wymaga protokołu debugowania Chromium (`Security.getSecurityState`), który
+  w tym produkcie zajmuje moduł zrzutów — wejście w to drugim kanałem groziłoby
+  konfliktem o debugger, a zysk jest mały wobec blokady wszystkich błędnych
+  certyfikatów u źródła (§ 4).
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

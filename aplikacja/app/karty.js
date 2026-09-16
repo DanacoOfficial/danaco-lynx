@@ -9,6 +9,7 @@ const certyfikaty = require('./certyfikaty');
 const historia = require('./historia');
 const zakladki = require('./zakladki');
 const favikony = require('./favikony');
+const mieszanaTresc = require('./mieszana-tresc');
 
 let licznikId = 0;
 
@@ -497,6 +498,7 @@ class MenedzerKart {
     wc.on('did-navigate', (_zd, url) => {
       karta.url = url;
       karta.ostatniaAktywnosc = Date.now();
+      mieszanaTresc.wyczysc(wc.id);
       // Powiekszenie zapamietane dla tej witryny; brak wpisu oznacza 100%.
       const zapamietane = magazynPowiekszen.dane.witryny[_hostAdresu(url)] || 1;
       if (zapamietane !== karta.powiekszenie) {
@@ -540,13 +542,19 @@ class MenedzerKart {
     return k ? { url: k.url, tytul: k.tytul } : null;
   }
 
-  /** Wskaznik klodki: schemat URL plus rejestr wyjatkow certyfikatow. */
-  _stanBezpieczenstwa(url) {
+  /** Wskaznik klodki: schemat URL, wyjatki certyfikatow i tresc mieszana. */
+  _stanBezpieczenstwa(url, karta) {
     try {
       const u = new URL(url);
       if (u.protocol === 'lynx:') return 'lokalna';
       if (u.protocol === 'https:') {
-        return certyfikaty.czyWyjatek(u.hostname) ? 'ostrzezenie' : 'bezpieczna';
+        if (certyfikaty.czyWyjatek(u.hostname)) return 'ostrzezenie';
+        // Tresc mieszana psuje https niezaleznie od certyfikatu (mieszana-tresc.js).
+        const mieszana = karta && karta.widok
+          ? mieszanaTresc.stan(karta.widok.webContents.id) : 'brak';
+        if (mieszana === 'aktywna') return 'niebezpieczna';
+        if (mieszana === 'bierna') return 'ostrzezenie';
+        return 'bezpieczna';
       }
       return 'niebezpieczna';
     } catch {
@@ -581,7 +589,7 @@ class MenedzerKart {
         prywatna: k.prywatna,
         grupa: k.grupa,
         powiekszenie: k.powiekszenie,
-        bezpieczenstwo: this._stanBezpieczenstwa(k.url),
+        bezpieczenstwo: this._stanBezpieczenstwa(k.url, k),
         zakladka: zakladki.czyZakladka(k.url), // stan gwiazdki w pasku adresu
         mozeWstecz: k.widok.webContents.navigationHistory.canGoBack(),
         mozeDalej: k.widok.webContents.navigationHistory.canGoForward(),

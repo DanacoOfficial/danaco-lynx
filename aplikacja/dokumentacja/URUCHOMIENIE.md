@@ -5,7 +5,7 @@ description: >-
   modułu AI danaco-lynx-ai. Wymagania, skróty klawiszowe, testy, pakiety.
 product: Danaco Core CRS
 version: v0.2.0
-date: 04.09.2026
+date: 16.09.2026
 mark: Danaco Core CRS
 ---
 
@@ -22,7 +22,7 @@ mark: Danaco Core CRS
 
 ```bash
 # 1. Pobierz katalog projektu (np. z serwera danaco-system)
-#    scp -r danaco-system:/opt/danaco/lynx ./lynx
+#    scp -r danaco-system:/srv/danaco/danaco-lynx/aplikacja ./lynx
 cd lynx/app
 
 # 2. Zainstaluj zależności (pobiera Electrona)
@@ -64,14 +64,14 @@ Pełen wykaz jest w samej przeglądarce: **`lynx://skroty`**. Najczęstsze:
 
 Panel Danaco AI nie działa bez usługi **`danaco-lynx-ai`** na danaco-system
 (port 8791, sieć WireGuard). Opis usługi, protokołu i konfiguracji:
-`/opt/danaco/lynx-ai/CZYTAJ.md`.
+`/srv/danaco/danaco-lynx/ai/CZYTAJ.md`.
 
 ```bash
 # stan usługi
 ss -ltn | grep 8791
 
 # kontrola protokołu bez zużycia subskrypcji
-cd /opt/danaco/lynx-ai && ./smoke_test.py
+cd /srv/danaco/danaco-lynx/ai && ./smoke_test.py
 
 # wykaz kont widzianych przez rdzeń
 python3 klient_test.py --port 8791 --token "$(cat konfiguracja/token)" --konta
@@ -103,7 +103,7 @@ python3 test/audyt-pamieci.py          # procesy i RSS
 ## Budowanie pakietów instalacyjnych
 
 Konfiguracja electron-buildera jest w `app/package.json` (sekcja `build`);
-wyjście trafia do `/opt/danaco/lynx/_backups/dist/`.
+wyjście trafia do `app/dist/`.
 
 ```bash
 cd app
@@ -158,7 +158,7 @@ tą drogą wykonano zrzuty ekranu do weryfikacji wyglądu.
 Xvfb :77 -screen 0 1600x1000x24 &
 
 # uruchomienie (sandbox Chromium wymaga roota, więc na serwerze go wyłączamy)
-cd /opt/danaco/lynx/app
+cd /srv/danaco/danaco-lynx/aplikacja/app
 DISPLAY=:77 ./node_modules/.bin/electron . --no-sandbox --disable-gpu
 
 # zrzut ekranu

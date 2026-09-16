@@ -113,6 +113,8 @@ contextBridge.exposeInMainWorld('lynx', {
     stan: () => ipcRenderer.invoke('tarcza:stan'),
   },
 
+  mieszanaTresc: () => ipcRenderer.invoke('strona:mieszana-tresc'),
+
   // Menedzer zadan (procesy, pamiec, procesor)
   zadania: { spis: () => ipcRenderer.invoke('zadania:spis') },
 

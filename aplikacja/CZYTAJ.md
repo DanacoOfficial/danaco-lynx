@@ -6,7 +6,7 @@ description: >-
   co zostało do wykonania.
 product: Danaco Core CRS
 version: v0.2.0
-date: 04.09.2026
+date: 16.09.2026
 mark: Danaco Core CRS
 ---
 
@@ -23,7 +23,7 @@ subskrypcyjnych jednocześnie**.
 | zrozumieć, jak to jest zbudowane | `dokumentacja/ARCHITEKTURA.md` |
 | uruchomić, zbudować albo sprawdzić | `dokumentacja/URUCHOMIENIE.md` |
 | wdrożyć wydanie 0.2.0 | `dokumentacja/WDROZENIE-0.2.0.md` |
-| poznać rdzeń modułu AI | `/opt/danaco/lynx-ai/CZYTAJ.md` |
+| poznać rdzeń modułu AI | `/srv/danaco/danaco-lynx/ai/CZYTAJ.md` |
 | sprawdzić decyzję licencyjną wtyczek | `DECYZJA-LICENCJA-ECE.md` |
 
 ## Co jest w katalogu
@@ -36,23 +36,23 @@ dokumentacja/     architektura, uruchomienie, protokół wdrożenia
 wydania/          pakiety instalacyjne i sumy kontrolne
 ```
 
-Rdzeń modułu AI to **osobna usługa**: `/opt/danaco/lynx-ai` (port 8791).
+Rdzeń modułu AI to **osobna usługa**: `/srv/danaco/danaco-lynx/ai` (port 8791).
 Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 
 ## Szybkie sprawdzenie
 
 ```bash
 cd app
-npm test                       # moduły, hasła, rozszerzenia
-node test/pobierania.test.js    # wznawianie przerwanych pobrań
-node test/zakladki-pliki.test.js  # wymiana zakładek z innymi przeglądarkami
+npm install                    # przy pierwszym uruchomieniu
+npm test                       # 82 sprawdzenia, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
-python3 test/przeglad-powloki.py   # 48 sprawdzeń funkcji
+python3 test/przeglad-powloki.py   # 51 sprawdzeń funkcji
 python3 test/przeglad-stron.py     # 20 stron lynx://
+python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 ```
 
-Rdzeń AI: `cd /opt/danaco/lynx-ai && ./smoke_test.py` (13 sprawdzeń, bez
+Rdzeń AI: `cd /srv/danaco/danaco-lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez
 zużycia subskrypcji).
 
 ## Co doszło 04.09.2026
@@ -65,6 +65,19 @@ zużycia subskrypcji).
 - **Skróty wyszukiwarek w omniboksie** — `lex`, `g`, `dd`, `b`, `br`, `sp`.
 - **Sesja przeżywa awarię** — migawka co 30 s, plus „Przywróć poprzednią sesję".
 
+## Co doszło 16.09.2026
+
+- **Wykrywanie treści mieszanej** — strona po https dociągająca zasoby po http
+  nie pokazuje się już jako bezpieczna; kłódka rozróżnia treść aktywną
+  (skrypt, arkusz, ramka) od biernej (obraz, czcionka), a panel wymienia hosty.
+- **Materiał mTLS poza instalatorem** — klucz prywatny klienta nie jedzie już
+  w AppImage ani w pakiecie NSIS; wskazuje się go per stacja.
+- **Stany puste powłoki** — strona startowa na świeżym profilu pokazuje
+  „Pierwsze kroki", pusty wątek panelu AI opisuje narzędzia kontekstu strony,
+  a pasek zakładek bez zakładek zwija się zamiast zajmować wiersz.
+- **Rdzeń AI jako usługa systemd** — `danaco-lynx-ai.service` zainstalowany
+  i włączony; bez niego panel stoi na „ŁĄCZENIE…" bez czterech torów.
+
 ## Czego przeglądarka NIE robi
 
 - **Nie synchronizuje danych między urządzeniami.** Przeniesienie profilu jest
@@ -75,12 +88,18 @@ zużycia subskrypcji).
 - **Nie zapisuje haseł bez szyfrowania systemowego.** Przy braku keyringa moduł
   odmawia zapisu, zamiast trzymać hasło jawnym tekstem.
 
-## Stan na 04.09.2026
+## Stan na 16.09.2026
 
-Kod i pakiety 0.2.0 są gotowe i sprawdzone w `/opt/danaco/lynx-test`.
-**Produkcja `/opt/danaco/lynx` pozostaje na 0.1.0** — przepięcie i instalacja
-usługi `danaco-lynx-ai` w systemd wymagają uprawnień roota i czekają na
-Operatora; polecenia są w `dokumentacja/WDROZENIE-0.2.0.md`.
+Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/srv/danaco/danaco-lynx/aplikacja`.
+Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja 0.1.0
+pozostaje osiągalna w commicie bazowym historii git.
+
+Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 8791
+nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
+`dokumentacja/WDROZENIE-0.2.0.md`.
+
+Weryfikacja: 82 sprawdzenia `npm test`, 51 sprawdzeń przeglądu powłoki,
+20 stron `lynx://`, audyt konsoli bez błędów i ostrzeżeń, smoke-test rdzenia AI.
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

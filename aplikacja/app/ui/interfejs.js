@@ -283,8 +283,10 @@ function aktualizujPasekAdresu(karta) {
 
   const opisy = {
     bezpieczna: 'Połączenie szyfrowane (HTTPS), certyfikat prawidłowy',
-    ostrzezenie: 'HTTPS z ręcznym wyjątkiem certyfikatu — zachowaj ostrożność',
-    niebezpieczna: 'Połączenie nieszyfrowane lub nieznane',
+    ostrzezenie: 'HTTPS z ręcznym wyjątkiem certyfikatu albo treścią mieszaną '
+      + '(obrazy, czcionki po http) — zachowaj ostrożność',
+    niebezpieczna: 'Połączenie nieszyfrowane albo strona HTTPS wczytująca '
+      + 'skrypty po http — szczegóły poniżej',
     lokalna: 'Strona wewnętrzna Danaco Lynx',
     nieznana: 'Stan połączenia nieznany',
   };
@@ -537,6 +539,15 @@ klodka.addEventListener('click', async (zd) => {
   dodaj('Powiększenie', Math.round((kartaAktywna.powiekszenie || 1) * 100) + '%');
   const tarcza = await window.lynx.tarcza.podsumowanie();
   dodaj('Zablokowane żądania', String(tarcza.razem));
+
+  // Treść mieszana: strona po https, która dociągnęła zasoby po http.
+  const mieszana = await window.lynx.mieszanaTresc();
+  if (mieszana.aktywne.length) {
+    dodaj('Treść mieszana — aktywna', mieszana.aktywne.join(', '));
+  }
+  if (mieszana.bierne.length) {
+    dodaj('Treść mieszana — bierna', mieszana.bierne.join(', '));
+  }
 });
 
 el('klodka-uprawnienia').addEventListener('click', () => window.lynx.nowaKarta('lynx://uprawnienia'));
