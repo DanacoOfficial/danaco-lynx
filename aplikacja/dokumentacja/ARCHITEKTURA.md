@@ -584,6 +584,14 @@ z pominięciem powłoki.
 
 ## 9. Pułapki potwierdzone w praktyce
 
+**Budowa pakietów mieści się w `/tmp`, a `/tmp` to tmpfs 3,8 GB.** `fpm` (deb)
+i NSIS rozpakowują się do katalogu tymczasowego; przy kilku uruchomionych
+instancjach testowych (każda trzyma rozpakowany AppImage) miejsce się kończy
+i budowa pada na `ENOSPC` w środku pakowania, a uruchomienie AppImage kończy
+się cicho — proces wstaje, ale port debugowania nie odpowiada. Lekarstwo:
+`TMPDIR` na dysku (`/var/tmp` albo katalog w projekcie) dla budowy i dla
+`--appimage-extract-and-run`.
+
 **`shell.openPath` nie wraca na serwerze bez pulpitu.** Przyciski „Otwórz plik"
 (pobierania) i „Otwórz zrzut" (zrzuty) wołają `shell.openPath`, który pod Xvfb
 uruchamia `xdg-open` i **nie rozwiązuje obietnicy**, bo nie ma domyślnej
