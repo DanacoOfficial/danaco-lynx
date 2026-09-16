@@ -65,7 +65,7 @@
       listaEl.textContent = '';
       if (!pozycje || pozycje.length === 0) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak pobrań.'; listaEl.appendChild(p); return;
+        p.textContent = 'Brak pobrań. Pliki pobrane w Lynksie trafiają tutaj razem z postępem i przyciskiem otwarcia katalogu.'; listaEl.appendChild(p); return;
       }
       for (const p of pozycje) listaEl.appendChild(budujPozycje(p));
     }

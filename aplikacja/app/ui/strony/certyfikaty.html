@@ -46,7 +46,7 @@
       listaEl.textContent = '';
       if (!wyjatki || wyjatki.length === 0) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak zapisanych wyjątków certyfikatów.'; listaEl.appendChild(p); return;
+        p.textContent = 'Brak zapisanych wyjątków certyfikatów. Wyjątek dodaje się ze strony ostrzeżenia i obejmuje wyłącznie wskazany host.'; listaEl.appendChild(p); return;
       }
       for (const w of wyjatki) {
         const el = document.createElement('div'); el.className = 'wyjatek';

@@ -195,7 +195,7 @@
       listaEl.textContent = '';
       if (!lista.length) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak zapisanych danych logowania.'; listaEl.appendChild(p); return;
+        p.textContent = 'Brak zapisanych danych logowania. Przy pierwszym logowaniu na stronie Lynx zaproponuje zapis — hasła szyfruje kluczem systemowym.'; listaEl.appendChild(p); return;
       }
       for (const w of lista) listaEl.appendChild(wierszWpisu(w));
     }

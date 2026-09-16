@@ -69,7 +69,7 @@
       listaEl.textContent = '';
       if (!wpisy || wpisy.length === 0) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak wpisow w historii.'; listaEl.appendChild(p); return;
+        p.textContent = 'Brak wpisów w historii. Karty prywatne nie zostawiają tu śladu.'; listaEl.appendChild(p); return;
       }
       let ostatniDzien = null;
       for (const w of wpisy) {
