@@ -391,6 +391,17 @@ Panel AI jest opisany dla czytnika ekranu: `role="tablist"` na przełączniku ko
 `role="tab"` z `aria-selected` na każdym torze, `aria-label` na ikonach paska.
 Formanty wyłączone audyt pomija — WCAG 1.4.3 ich nie obejmuje.
 
+### Polszczyzna interfejsu
+
+Tekst widoczny dla Operatora ma **pełną diakrytykę**; identyfikatory, klasy CSS
+i kody błędów zostają bez ogonków (`blad` jako klasa i kod, `Błąd:` już jako
+komunikat). Rozróżnienie sprawdza się porównaniem ze słownikiem form używanych
+w samym interfejsie: słowo zapisane gdzie indziej z diakrytyką, a w widocznym
+tekście bez niej, jest błędem; słowo występujące wyłącznie bez ogonków (nazwa
+zmiennej) nie. Badany jest tekst HTML, atrybuty `title`, `aria-label`
+i `placeholder` oraz napisy w skryptach zawierające spację — pojedyncze słowo
+bez spacji to zwykle identyfikator, nie zdanie.
+
 ## 6. Strony wewnętrzne
 
 Biała lista w `protokol.js`; strony z internetu nie mają do nich dostępu.
