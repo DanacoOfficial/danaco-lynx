@@ -125,7 +125,13 @@ class MenedzerKart {
       sandbox: true,
     };
     // Karta prywatna dostaje osobna sesje w pamieci (bez trwalego profilu).
-    if (o.prywatna && this.opcje.sesjaPrywatna) webPreferences.session = this.opcje.sesjaPrywatna;
+    if (o.prywatna && this.opcje.sesjaPrywatna) {
+      webPreferences.session = this.opcje.sesjaPrywatna;
+    } else if (typeof this.opcje.sesjaKonta === 'function') {
+      // Konto inne niz glowne ma wlasna sesje: ciasteczka i magazyny osobno.
+      const sesja = this.opcje.sesjaKonta();
+      if (sesja) webPreferences.session = sesja;
+    }
 
     const widok = new WebContentsView({ webPreferences });
     const karta = {
@@ -673,12 +679,31 @@ class MenedzerKart {
   odtworzSesje(pozycje) {
     if (!Array.isArray(pozycje) || pozycje.length === 0) return 0;
     let pierwsza = null;
+    const odtworzone = [];
     for (const p of pozycje) {
       const id = this.nowaKarta(p.url, { przypieta: Boolean(p.przypieta), grupa: p.grupa || null, wTle: true });
+      odtworzone.push(id);
       if (pierwsza == null) pierwsza = id;
     }
+    // Zapamietane do ewentualnego przelaczenia kontekstu (przestrzenie).
+    this._ostatnioOdtworzone = odtworzone;
     if (pierwsza != null) this.przelaczKarte(pierwsza);
     return pozycje.length;
+  }
+
+  /** Zamyka karty spoza ostatnio odtworzonego zestawu (przypiete zostaja). */
+  zamknijPozaOdtworzonymi() {
+    const zostawic = new Set(this._ostatnioOdtworzone || []);
+    if (!zostawic.size) return 0;
+    let zamkniete = 0;
+    for (const id of [...this.kolejnosc]) {
+      if (zostawic.has(id)) continue;
+      const k = this.karty.get(id);
+      if (!k || k.przypieta) continue;
+      this.zamknijKarte(id);
+      zamkniete += 1;
+    }
+    return zamkniete;
   }
 
   // Zdarzenia stanu

@@ -133,7 +133,7 @@ contextBridge.exposeInMainWorld('lynx', {
     poprzedniaSesja: () => ipcRenderer.invoke('przestrzenie:poprzednia-sesja'),
     przywrocPoprzednia: () => ipcRenderer.invoke('przestrzenie:przywroc-poprzednia'),
     zapisz: (nazwa, opcje) => ipcRenderer.invoke('przestrzenie:zapisz', nazwa, opcje),
-    otworz: (id) => ipcRenderer.invoke('przestrzenie:otworz', id),
+    otworz: (id, opcje) => ipcRenderer.invoke('przestrzenie:otworz', id, opcje),
     usun: (id) => ipcRenderer.invoke('przestrzenie:usun', id),
   },
 

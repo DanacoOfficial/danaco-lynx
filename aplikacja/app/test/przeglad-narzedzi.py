@@ -233,6 +233,29 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Przestrzen jako przelaczenie kontekstu ---
+    ocen(ui, "window.lynx.nowaKarta('lynx://skroty')")
+    time.sleep(2)
+    zapis = ocen(ui, "window.lynx.przestrzenie.zapisz('Proba przelaczenia').then(p => JSON.stringify(p))")
+    ocen(ui, "window.lynx.nowaKarta('lynx://notatki')")
+    ocen(ui, "window.lynx.nowaKarta('lynx://zrzuty')")
+    time.sleep(2.5)
+    przed_kart = ocen(ui, "document.querySelectorAll('.karta').length")
+    ident_p = ''
+    try:
+        ident_p = json.loads(zapis)['id']
+    except Exception:
+        pass
+    odtworzone = ocen(ui, "window.lynx.przestrzenie.otworz('%s', {przelacz: true}).then(x => x)" % ident_p)
+    time.sleep(3)
+    po_kartach = ocen(ui, "document.querySelectorAll('.karta').length")
+    sprawdz('przelaczenie na przestrzen zamyka dotychczasowe karty',
+            isinstance(przed_kart, int) and isinstance(po_kartach, int)
+            and isinstance(odtworzone, int) and po_kartach == odtworzone,
+            (przed_kart, po_kartach, odtworzone))
+    if ident_p:
+        ocen(ui, "window.lynx.przestrzenie.usun('%s')" % ident_p)
+
     # --- Foldery zakladek ---
     ocen(ui, "window.lynx.nowaKarta('lynx://zakladki')")
     time.sleep(3)
@@ -340,6 +363,23 @@ def main():
                      % ident) == 'none')
     ocen(ui, "window.lynx.konta.przelacz('domyslne')")
     time.sleep(1.2)
+    # Sesja Chromium: magazyn strony nie przechodzi miedzy kontami.
+    ocen(ui, "window.lynx.konta.przelacz('domyslne')")
+    time.sleep(1.5)
+    ocen(ui, "window.lynx.nowaKarta('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2.5)
+    ocen(ui, "window.lynx.konsola.wykonaj(\"localStorage.setItem('konto','glowne') || 'ok'\")")
+    time.sleep(0.5)
+    ocen(ui, "window.lynx.konta.przelacz('%s')" % ident)
+    time.sleep(1.5)
+    ocen(ui, "window.lynx.nowaKarta('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2.5)
+    obce = ocen(ui, "window.lynx.konsola.wykonaj(\"String(localStorage.getItem('konto'))\")"
+                    ".then(w => w.wynik)")
+    sprawdz('konto ma wlasna sesje Chromium (magazyn strony)', str(obce).strip() == 'null', obce)
+
+    ocen(ui, "window.lynx.konta.przelacz('domyslne')")
+    time.sleep(1.5)
     sprawdz('powrot na konto glowne przywraca jego zakladki',
             ocen(ui, "window.lynx.listaZakladek().then(l => l.length)") == w_glownym)
     ocen(ui, "window.lynx.konta.usun('%s')" % ident)

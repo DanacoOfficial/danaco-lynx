@@ -78,8 +78,16 @@
       akcje.className = 'akcje';
       const otworz = document.createElement('button');
       otworz.className = 'glowny';
-      otworz.textContent = 'Otwórz';
+      otworz.textContent = 'Dołóż karty';
+      otworz.title = 'Otwiera karty przestrzeni obok dotychczasowych';
       otworz.addEventListener('click', () => most.przestrzenieOtworz(p.id));
+
+      // Przelaczenie kontekstu: karty przestrzeni zostaja, reszta (poza
+      // przypietymi) sie zamyka - o to chodzi w przestrzeni roboczej.
+      const przelacz = document.createElement('button');
+      przelacz.textContent = 'Przełącz na tę przestrzeń';
+      przelacz.title = 'Zamyka dotychczasowe karty (przypięte zostają)';
+      przelacz.addEventListener('click', () => most.przestrzenieOtworz(p.id, { przelacz: true }));
       const nadpisz = document.createElement('button');
       nadpisz.textContent = 'Nadpisz bieżącymi';
       nadpisz.addEventListener('click', async () => {
@@ -93,7 +101,7 @@
         await most.przestrzenieUsun(p.id);
         wczytaj();
       });
-      akcje.append(otworz, nadpisz, usun);
+      akcje.append(otworz, przelacz, nadpisz, usun);
       li.appendChild(akcje);
       lista.appendChild(li);
     }

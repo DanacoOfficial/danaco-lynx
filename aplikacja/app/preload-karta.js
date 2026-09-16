@@ -116,7 +116,7 @@ if (window.location.protocol === 'lynx:') {
     przestrzeniePoprzedniaSesja: () => ipcRenderer.invoke('przestrzenie:poprzednia-sesja'),
     przestrzeniePrzywrocPoprzednia: () => ipcRenderer.invoke('przestrzenie:przywroc-poprzednia'),
     przestrzenieZapisz: (nazwa, opcje) => ipcRenderer.invoke('przestrzenie:zapisz', nazwa, opcje),
-    przestrzenieOtworz: (id) => ipcRenderer.invoke('przestrzenie:otworz', id),
+    przestrzenieOtworz: (id, opcje) => ipcRenderer.invoke('przestrzenie:otworz', id, opcje),
     przestrzenieUsun: (id) => ipcRenderer.invoke('przestrzenie:usun', id),
 
     // Notatnik i lista do przeczytania

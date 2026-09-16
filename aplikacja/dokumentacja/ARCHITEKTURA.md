@@ -212,6 +212,13 @@ tego awaria albo zabicie procesu zabierały wszystkie otwarte karty — zdarzeni
 `close` wtedy nie przychodzi. Sprawdzone twardym zabiciem procesu: trzy karty
 wróciły po ponownym starcie.
 
+### Przestrzeń jako zmiana kontekstu
+
+Strona przestrzeni ma dwa przyciski: **Dołóż karty** (dawne zachowanie) oraz
+**Przełącz na tę przestrzeń**, które po odtworzeniu zestawu zamyka pozostałe
+karty (przypięte zostają). Bez tego przestrzeń tylko dosypywała karty do stosu
+i nie była zmianą kontekstu (audyt 16.09.2026).
+
 ### Przeniesienie pracy na inny komputer
 
 `dane.js` zapisuje do jednego pliku JSON zakładki, notatki, listę do przeczytania,
@@ -284,6 +291,11 @@ dane sprzed wprowadzenia kont nie zniknęły). Przełączenie konta wywołuje
 `wczytajDaneKonta()`, które podpina `historia`, `zakladki`, `grupy`,
 `przestrzenie`, `notatki`, `zrzuty`, `hasla`, `aplikacje` i powiększenia do
 katalogu nowego konta — zmienia się cały zestaw danych, nie tylko skórka.
+
+Konto inne niż główne dostaje też **własną sesję Chromium**
+(`persist:konto-<id>`): ciasteczka, magazyny stron i pamięć podręczna są
+osobne, więc jedno konto nie widzi zalogowań drugiego. Konto główne zostaje na
+sesji domyślnej, żeby zalogowania sprzed wprowadzenia kont nie przepadły.
 
 Personalizacja konta: barwa akcentu (nadpisuje token `--dn-zloto-500`
 w powłoce), motyw, widoczność przycisków wstążki oraz układ pulpitu
@@ -659,7 +671,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 53 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 55 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

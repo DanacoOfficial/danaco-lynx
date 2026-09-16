@@ -83,6 +83,8 @@ function wysokoscPaska() {
 /** @type {MenedzerKart|null} */ let karty = null;
 /** @type {KlientAI|null} */ let ai = null;
 /** @type {import('electron').Session|null} */ let sesjaPrywatna = null;
+/** Sesja Chromium konta aktywnego (ciasteczka i magazyny osobno per konto). */
+/** @type {import('electron').Session|null} */ let sesjaKonta = null;
 let panelOtwarty = false;
 /** Dok konsoli u dolu okna (panel inspekcji strony). */
 let konsolaOtwarta = false;
@@ -152,6 +154,21 @@ function przelaczKonsole(wymus) {
 function wczytajDaneKonta() {
   const katalog = konta.katalogKonta();
   if (!katalog) return;
+  // Sesja Chromium konta: wlasne ciasteczka, magazyny i pamiec podreczna.
+  // Konto glowne zostaje na sesji domyslnej, zeby zalogowania sprzed
+  // wprowadzenia kont nie przepadly (audyt 16.09.2026).
+  const aktywne = konta.aktywne();
+  const idKonta = aktywne ? aktywne.id : 'domyslne';
+  if (idKonta === 'domyslne') {
+    sesjaKonta = null;
+  } else {
+    sesjaKonta = session.fromPartition('persist:konto-' + idKonta);
+    blokada.podepnijSesje(sesjaKonta);
+    mieszanaTresc.podepnijSesje(sesjaKonta);
+    uprawnienia.podepnijSesje(sesjaKonta);
+    siec.podepnijSesje(sesjaKonta);
+    pobierania.podepnijSesje(sesjaKonta);
+  }
   // Zapis historii jest odlozony - przed zmiana katalogu trzeba go domknac,
   // inaczej wpisy poprzedniego konta trafilyby do pliku nowego.
   if (typeof historia.utrwalTeraz === 'function') historia.utrwalTeraz();
@@ -316,6 +333,9 @@ function utworzOkno() {
   karty = new MenedzerKart(okno, widokUI, {
     preloadKarty: path.join(__dirname, 'preload-karta.js'),
     sesjaPrywatna,
+    // Menedzer kart pyta o sesje przy KAZDEJ nowej karcie - po przelaczeniu
+    // konta kolejne karty ida na jego sesje.
+    sesjaKonta: () => sesjaKonta,
     naPelnyEkranStrony: (wlaczony) => {
       pelnyEkranStrony = wlaczony;
       rozmiesc();
@@ -939,10 +959,15 @@ function zarejestrujIpc() {
   });
   ipcMain.handle('przestrzenie:zapisz', (_zd, nazwa, opcje) =>
     przestrzenie.zapisz(nazwa, karty ? karty.zrzucSesje() : [], opcje || {}));
-  ipcMain.handle('przestrzenie:otworz', (_zd, id) => {
+  ipcMain.handle('przestrzenie:otworz', (_zd, id, opcje) => {
     const p = przestrzenie.pobierz(String(id || ''));
     if (!p || !karty) return 0;
-    return karty.odtworzSesje(p.karty);
+    // 'przelacz' zamyka dotychczasowe karty (poza przypietymi): przestrzen
+    // robocza ma byc zmiana kontekstu, a nie dosypaniem kart do stosu
+    // (audyt 16.09.2026). Domyslnie zostaje dawne zachowanie - dokladanie.
+    const ile = karty.odtworzSesje(p.karty);
+    if (opcje && opcje.przelacz) karty.zamknijPozaOdtworzonymi();
+    return ile;
   });
   ipcMain.handle('przestrzenie:usun', (_zd, id) => przestrzenie.usun(String(id || '')));
 
