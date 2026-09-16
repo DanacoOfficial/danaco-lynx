@@ -517,6 +517,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 20 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |
+| `app/test/audyt-dostepnosci-stron.py` | formanty 20 stron `lynx://`: nazwa dostępna, obecność w kolejności Tab, elementy klikalne bez roli i bez fokusu, obrazy bez `alt`, powtórzone identyfikatory; port CDP z `LYNX_PORT` | jw. |
 
 `npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
 pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.

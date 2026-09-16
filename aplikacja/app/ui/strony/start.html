@@ -194,14 +194,14 @@
   function wypelnij(idSekcji, idKafli, pozycje) {
     const pojemnik = el(idKafli);
     pojemnik.textContent = '';
-    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return false; }
+    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return 0; }
     el(idSekcji).classList.remove('ukryty');
     for (const p of pozycje) pojemnik.appendChild(kafel(p.nazwa, p.adres));
-    return true;
+    return pozycje.length;
   }
 
   // --- Pierwsze kroki ---
-  // Bez zakladek, historii i listy do przeczytania strona nie ma czego pokazac.
+  // Przy pustej lub prawie pustej stronie Operator dostaje wejscia w funkcje.
   // Zamiast pustego ekranu Operator dostaje zestaw wejsc w funkcje przegladarki.
   const PIERWSZE_KROKI = [
     { tytul: 'Panel Danaco AI', skrot: 'Ctrl+E', cel: 'lynx://ai',
@@ -283,7 +283,10 @@
   Promise.all([zakladkiGotowe, czestoGotowe, czytanieGotowe].map(
     (p) => p.catch(() => false),
   )).then((wyniki) => {
-    if (!wyniki.some(Boolean)) pokazPierwszeKroki();
+    // Prog, nie zero: profil z jednym kaflem historii to wciaz pusty ekran,
+    // a wskazowki znikaly wtedy razem z jedynym wpisem.
+    const kafli = wyniki.reduce((s, w) => s + (Number(w) || 0), 0);
+    if (kafli < 3) pokazPierwszeKroki();
   });
 </script>
 </body>

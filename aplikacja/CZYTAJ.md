@@ -52,6 +52,7 @@ python3 test/przeglad-stron.py     # 20 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
 python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
+python3 test/audyt-dostepnosci-stron.py # dostepnosc klawiaturowa 20 stron
 #   audyt stron puszczać PO przeglądzie powłoki — na świeżym profilu część
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```
