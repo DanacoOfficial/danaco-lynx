@@ -666,9 +666,22 @@ znajdowały niczego z diakrytyką.
 - **Synchronizacja między urządzeniami.** Dane zostają na komputerze.
 - **Pełny silnik reguł filtrów** (EasyList) — patrz uzasadnienie w § 4.
 - **`chrome.identity`, `chrome.gcm`, sync i polityki korporacyjne** w MV3 —
-  Electron ich nie implementuje.
-- **Klucz licencyjny `electron-chrome-extensions`** — decyzja niezmieniona,
-  działamy na natywnym `session.extensions`.
+  Electron ich nie implementuje (sprawdzone na linii 41).
+- **Klucz licencyjny `electron-chrome-extensions`** — nie jest wykupiony i nie
+  jest potrzebny, ale **warstwa `chrome.*` z tej biblioteki DZIAŁA**, na opcji
+  **GPL-3.0** (`rozszerzenia.js`, pole `license`, nadpisywalne zmienną
+  `LYNX_ECE_LICENSE`). Strona `lynx://rozszerzenia` melduje to wprost:
+  „Silnik: session.extensions (natywny Electron) • warstwa
+  electron-chrome-extensions: aktywna". Tor natywny jest podstawowy, warstwa
+  `chrome.*` go uzupełnia.
+
+  **Warunek brzegowy z decyzji Operatora** (`DECYZJA-LICENCJA-ECE.md`,
+  30.07.2026): obowiązki GPL-3.0 powstają przy **rozpowszechnianiu poza
+  holding**. Dopóki Lynx jest narzędziem wewnętrznym, obowiązku publikacji
+  źródeł nie ma. Gdyby miał trafić do klientów, partnerów albo publicznie —
+  decyzję licencyjną trzeba otworzyć na nowo. Pakiety na
+  `hub.danaco-core.pl/wydania/` stoją za `basic_auth` i są przeznaczone dla
+  stacji holdingu, więc mieszczą się w tym warunku.
 - **Szczegóły certyfikatu po kliknięciu kłódki** (wystawca, termin ważności,
   łańcuch zaufania). Panel kłódki podaje dziś adres, powiększenie, liczbę
   zablokowanych żądań i hosty treści mieszanej. Odczyt samego certyfikatu
