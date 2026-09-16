@@ -10,9 +10,10 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node test/rdzen.test.js && node test/hasla.test.js && node test/rozszerzenia.test.js && node test/pobierania.test.js && node test/zakladki-pliki.test.js",
+    "test": "node test/rdzen.test.js && node test/hasla.test.js && node test/rozszerzenia.test.js && node test/pobierania.test.js && node test/zakladki-pliki.test.js && node test/lacznik.test.mjs",
     "test:rdzen": "node test/rdzen.test.js",
-    "pack": "electron-builder --linux AppImage --win nsis"
+    "pack": "electron-builder --linux AppImage --win nsis",
+    "test:lacznik": "node test/lacznik.test.mjs"
   },
   "devDependencies": {
     "electron": "^37.0.0",
