@@ -16,7 +16,7 @@
     "test:lacznik": "node test/lacznik.test.mjs"
   },
   "devDependencies": {
-    "electron": "^37.0.0",
+    "electron": "^37.10.3",
     "electron-builder": "^26.0.0"
   },
   "build": {
