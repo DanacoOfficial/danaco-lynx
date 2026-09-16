@@ -598,6 +598,7 @@ function zarejestrujIpc() {
   ipcMain.handle('pobierania:wznow', (_zd, id) => pobierania.wznow(id));
   ipcMain.handle('pobierania:anuluj', (_zd, id) => pobierania.anuluj(id));
   ipcMain.handle('pobierania:otworz-folder', (_zd, id) => pobierania.otworzFolder(id));
+  ipcMain.handle('pobierania:otworz-plik', (_zd, id) => pobierania.otworzPlik(id));
   ipcMain.handle('pobierania:usun', (_zd, id) => pobierania.usun(id));
   ipcMain.handle('pobierania:wyczysc', () => pobierania.wyczysc());
 
@@ -696,6 +697,7 @@ function zarejestrujIpc() {
   ipcMain.handle('zrzuty:pdf', () => zrzuty.doPdf(karty && karty.aktywnaTresc()));
   ipcMain.handle('zrzuty:lista', () => zrzuty.lista());
   ipcMain.handle('zrzuty:otworz-folder', (_zd, id) => zrzuty.otworzFolder(String(id || '')));
+  ipcMain.handle('zrzuty:otworz-plik', (_zd, id) => zrzuty.otworzPlik(id));
   ipcMain.handle('zrzuty:usun', (_zd, id) => zrzuty.usun(String(id || '')));
 
   // Tarcza prywatnosci

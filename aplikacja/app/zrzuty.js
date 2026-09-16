@@ -148,6 +148,14 @@ function otworzFolder(id) {
   return true;
 }
 
+/** Otwiera zrzut w domyslnej przegladarce obrazow systemu. */
+async function otworzPlik(id) {
+  const w = magazyn.dane.zrzuty.find((x) => x.id === id);
+  if (!w || !fs.existsSync(w.sciezka)) return false;
+  const blad = await shell.openPath(w.sciezka);
+  return !blad;
+}
+
 /** Usuwa wpis oraz plik z dysku. */
 function usun(id) {
   const w = magazyn.dane.zrzuty.find((x) => x.id === id);
@@ -158,4 +166,4 @@ function usun(id) {
   return true;
 }
 
-module.exports = { inicjuj, zrzut, doPdf, lista, otworzFolder, usun };
+module.exports = { inicjuj, zrzut, doPdf, lista, otworzFolder, otworzPlik, usun };

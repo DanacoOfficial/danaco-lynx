@@ -39,6 +39,7 @@ if (window.location.protocol === 'lynx:') {
     pobieraniaWznow: (id) => ipcRenderer.invoke('pobierania:wznow', id),
     pobieraniaAnuluj: (id) => ipcRenderer.invoke('pobierania:anuluj', id),
     pobieraniaOtworzFolder: (id) => ipcRenderer.invoke('pobierania:otworz-folder', id),
+    pobieraniaOtworzPlik: (id) => ipcRenderer.invoke('pobierania:otworz-plik', id),
     pobieraniaUsun: (id) => ipcRenderer.invoke('pobierania:usun', id),
     pobieraniaWyczysc: () => ipcRenderer.invoke('pobierania:wyczysc'),
 
@@ -107,6 +108,7 @@ if (window.location.protocol === 'lynx:') {
     zrzutyWykonaj: (opcje) => ipcRenderer.invoke('zrzuty:wykonaj', opcje),
     zrzutyPdf: () => ipcRenderer.invoke('zrzuty:pdf'),
     zrzutyOtworzFolder: (id) => ipcRenderer.invoke('zrzuty:otworz-folder', id),
+    zrzutyOtworzPlik: (id) => ipcRenderer.invoke('zrzuty:otworz-plik', id),
     zrzutyUsun: (id) => ipcRenderer.invoke('zrzuty:usun', id),
 
     // Tarcza prywatnosci

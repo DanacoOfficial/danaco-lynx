@@ -584,6 +584,13 @@ z pominięciem powłoki.
 
 ## 9. Pułapki potwierdzone w praktyce
 
+**`shell.openPath` nie wraca na serwerze bez pulpitu.** Przyciski „Otwórz plik"
+(pobierania) i „Otwórz zrzut" (zrzuty) wołają `shell.openPath`, który pod Xvfb
+uruchamia `xdg-open` i **nie rozwiązuje obietnicy**, bo nie ma domyślnej
+aplikacji. Na stacji Operatora to działa; przy pomiarach na serwerze nie należy
+tego brać za zawieszenie przeglądarki — powłoka i strona odpowiadają dalej.
+Ścieżka „pliku nie ma" wraca `false` od razu (sprawdzone).
+
 Rzeczy, które wyglądały na działające, a nie działały. Każda kosztowała osobną
 diagnozę — zapisane, żeby nie kosztowały drugi raz.
 

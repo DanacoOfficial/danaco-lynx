@@ -239,6 +239,17 @@ function otworzFolder(id) {
   return false;
 }
 
+/** Otwiera pobrany plik w domyslnej aplikacji systemu. */
+async function otworzPlik(id) {
+  id = Number(id);
+  const r = aktywne.get(id);
+  const sciezka = r ? r.stan.sciezka : (historia.find((p) => p.id === id) || {}).sciezka;
+  if (!sciezka || !fs.existsSync(sciezka)) return false;
+  // openPath zwraca pusty napis przy powodzeniu, komunikat bledu przy porazce.
+  const blad = await shell.openPath(sciezka);
+  return !blad;
+}
+
 /** Usuwa pozycje z historii pobieran (nie dotyczy plikow na dysku). */
 function usun(id) {
   id = Number(id);
@@ -256,4 +267,5 @@ function wyczysc() {
   return true;
 }
 
-module.exports = { inicjuj, podepnijSesje, lista, pauza, wznow, anuluj, otworzFolder, usun, wyczysc };
+module.exports = { inicjuj, podepnijSesje, lista, pauza, wznow, anuluj,
+  otworzFolder, otworzPlik, usun, wyczysc };

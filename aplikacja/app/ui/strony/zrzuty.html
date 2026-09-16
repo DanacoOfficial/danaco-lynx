@@ -57,6 +57,9 @@
 
       const akcje = document.createElement('div');
       akcje.className = 'akcje';
+      const otworz = document.createElement('button');
+      otworz.textContent = 'Otwórz zrzut';
+      otworz.addEventListener('click', () => most.zrzutyOtworzPlik(z.id));
       const folder = document.createElement('button');
       folder.textContent = 'Pokaż w folderze';
       folder.addEventListener('click', () => most.zrzutyOtworzFolder(z.id));
@@ -70,7 +73,7 @@
         await most.zrzutyUsun(z.id);
         wczytaj();
       });
-      akcje.append(zrodlo, folder, usun);
+      akcje.append(otworz, zrodlo, folder, usun);
       li.appendChild(akcje);
       lista.appendChild(li);
     }
