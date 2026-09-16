@@ -62,6 +62,8 @@ export class PanelAI {
     this.pracujace = new Set();
     /** Tory, ktorych konto zglosilo wyczerpany limit subskrypcji. */
     this.wyczerpane = new Set();
+    /** @type {Map<string, {tekst:string, kontekst:object|null}>} */
+    this.ostatniePolecenie = new Map();
     this.dolaczajKontekst = false;
 
     this.wezly = {
@@ -344,6 +346,9 @@ export class PanelAI {
 
     const wpis = this._dopisz(this.torBiezacy,
       { rola: 'operator', tekst, czas: Date.now() });
+    // Ostatnie polecenie toru: przy wyczerpanym limicie powtarzamy je na
+    // wolnym torze, zeby operator nie przepisywal go recznie.
+    this.ostatniePolecenie.set(this.torBiezacy, { tekst, kontekst: doWyslania || null });
     const stan = await window.lynx.ai.polecenie(tekst, {
       tor: this.torBiezacy,
       kontekst: doWyslania
@@ -476,13 +481,30 @@ export class PanelAI {
             const i = watek.indexOf(bieg.wpis);
             if (i >= 0) watek.splice(i, 1);
           }
+          // Cztery tory istnieja wlasnie po to, zeby wyczerpany limit nie
+          // zatrzymywal pracy: przechodzimy na pierwszy wolny tor sami i
+          // mowimy o tym wprost (audyt 16.09.2026).
+          const wolny = (this.tory || []).find((t) => t.id !== tor
+            && !this.wyczerpane.has(t.id) && t.zalogowany !== false);
           this._dopisz(tor, {
             rola: 'blad',
-            tekst: 'To konto wyczerpało limit subskrypcji. Przełącz tor na inne konto '
-              + 'przyciskiem u góry panelu.',
+            tekst: wolny
+              ? 'To konto wyczerpało limit subskrypcji. Przełączam tor na „'
+                + (wolny.etykieta || wolny.id) + '".'
+              : 'To konto wyczerpało limit subskrypcji, a pozostałe tory też są '
+                + 'wyczerpane albo niezalogowane.',
             czas: Date.now(),
           });
           this._odswiezTory();
+          if (wolny) {
+            this.przelaczTor(wolny.id);
+            // Polecenie, ktore padlo na limicie, powtarzamy na nowym torze -
+            // operator nie musi go przepisywac.
+            const poprzednie = this.ostatniePolecenie.get(tor);
+            if (poprzednie && poprzednie.tekst) {
+              this.wyslij(poprzednie.tekst, poprzednie.kontekst || undefined);
+            }
+          }
           break;
         }
         this._dopisz(tor, {

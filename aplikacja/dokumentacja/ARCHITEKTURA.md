@@ -129,6 +129,15 @@ dołączana; ustawienie `aiKontekstDomyslnie` to zmienia.
 Do modelu idzie **wyciąg czytnika**, nie surowy HTML: bez nawigacji, reklam
 i skryptów. Mniej tokenów i lepsza odpowiedź.
 
+### Wyczerpany limit konta
+
+Po ramce `blad` z kodem `limit_konta` panel sam przechodzi na pierwszy wolny,
+zalogowany tor i powtarza na nim ostatnie polecenie (panel trzyma je per tor).
+Wcześniej operator dostawał komunikat „przełącz tor przyciskiem u góry" i musiał
+przepisać polecenie ręcznie — przy czterech kontach to była praca dla człowieka
+bez powodu. **Uwaga:** ścieżka jest sprawdzona przeglądem kodu, nie biegiem na
+wyczerpanym koncie — wywołanie limitu wprost zużyłoby cudzą subskrypcję.
+
 ### Trwałość rozmów
 
 Historia każdego toru leży w katalogu jego konta (`historia-rozmowy.json`,
