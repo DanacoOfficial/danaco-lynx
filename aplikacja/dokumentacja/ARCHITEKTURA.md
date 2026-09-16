@@ -585,6 +585,14 @@ muszą padać w powłoce.
 **Prywatność karty rozstrzyga karta, która nawigowała**, nie karta aktywna.
 Karta w tle potrafi nawigować sama (przekierowanie, odświeżenie).
 
+**Selektor identyfikatora wygrywa z każdą klasą stanu.** Kłódka miała zapas
+`#klodka::before { content: '?' }` obok reguł `.klodka-bezpieczna::before`
+i pozostałych. Swoistość identyfikatora jest wyższa niż klasy, więc znak zapasu
+wygrywał **zawsze** — kłódka pokazywała „?" niezależnie od tego, czy połączenie
+było szyfrowane. Stan i tak niesie klasa (`karty.js:_stanBezpieczenstwa`), więc
+zapas był zbędny. Mylące było to, że podpowiedź kłódki opisywała stan
+prawidłowo: błąd siedział wyłącznie w warstwie znaku.
+
 **Dopasowanie tekstu musi znosić brak polskich znaków.** Operator pisze „skroty",
 a wpis nazywa się „Skróty klawiszowe"; bez normalizacji wyszukiwarki nie
 znajdowały niczego z diakrytyką.

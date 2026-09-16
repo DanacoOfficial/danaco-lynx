@@ -275,12 +275,15 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   font-size: 12px;
   border-radius: var(--dn-r-xs);
 }
-#klodka::before { content: '?'; }
-.klodka-bezpieczna::before { content: '🔒'; }
-.klodka-ostrzezenie::before { content: '⚠'; color: var(--dn-ostrz-fg); }
-.klodka-niebezpieczna::before { content: '⚠'; color: var(--dn-blad-fg); }
-.klodka-lokalna::before { content: '◈'; color: var(--dn-akcent-txt); }
-.klodka-nieznana::before { content: '○'; color: var(--dn-tekst-3); }
+/* Znaki kłódki zapisane escape'em, jak reszta formantów w tym arkuszu.
+   Stan niesie klasa; wcześniejszy zapas `#klodka::before { content: '?' }`
+   wygrywał swoistością z każdą z reguł stanu, więc kłódka pokazywała „?"
+   niezależnie od połączenia. Stan nieznany ma własną klasę i własny znak. */
+.klodka-bezpieczna::before { content: '\1F512'; }
+.klodka-ostrzezenie::before { content: '\26A0'; color: var(--dn-ostrz-fg); }
+.klodka-niebezpieczna::before { content: '\26A0'; color: var(--dn-blad-fg); }
+.klodka-lokalna::before { content: '\25C8'; color: var(--dn-akcent-txt); }
+.klodka-nieznana::before { content: '\25CB'; color: var(--dn-tekst-3); }
 
 .przycisk-ai {
   flex: 0 0 auto;
