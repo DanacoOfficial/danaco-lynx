@@ -60,7 +60,11 @@ const ODSTEP_ZAPISU_SESJI_MS = 30 * 1000;
 /** Laczna wysokosc paska gornego z uwzglednieniem paska zakladek. */
 function wysokoscPaska() {
   const w = WYSOKOSCI[ustawienia.pobierz('gestoscInterfejsu')] || WYSOKOSCI.zwykla;
-  return w.kart + w.adresu + (ustawienia.pobierz('paskaZakladek') === false ? 0 : w.zakladek);
+  // Pasek zakladek bez zakladek nie ma czego pokazac, wiec nie zabiera wiersza
+  // z obszaru strony. Wraca sam, gdy pojawi sie pierwsza zakladka.
+  const paskaWlaczony = ustawienia.pobierz('paskaZakladek') !== false;
+  const czyJakiesZakladki = zakladki.lista().length > 0;
+  return w.kart + w.adresu + (paskaWlaczony && czyJakiesZakladki ? w.zakladek : 0);
 }
 
 /** @type {BaseWindow|null} */ let okno = null;
@@ -147,7 +151,12 @@ function zapiszSesjeJesliSieZmienila(wymus) {
   przestrzenie.zapiszOstatniaSesje(pozycje);
 }
 
-function rozglosZakladki() { rozglos('zakladki:zmiana', zakladki.lista()); }
+function rozglosZakladki() {
+  rozglos('zakladki:zmiana', zakladki.lista());
+  // Pierwsza zakladka rozwija pasek, ostatnia go zwija - obszar kart musi
+  // zostac przeliczony, inaczej widok karty zaslania pasek albo zostawia luke.
+  rozmiesc();
+}
 
 /** Przelacza zakladke dla aktywnej karty (skrot Ctrl+D / gwiazdka). */
 /** Otwiera karty z sesji poprzedniego uruchomienia (menu i paleta). */

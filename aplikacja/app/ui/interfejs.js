@@ -311,13 +311,10 @@ gwiazdka.addEventListener('click', () => window.lynx.przelaczZakladke());
 
 function renderujPasekZakladek(lista) {
   wierszZakladek.textContent = '';
-  if (!lista || lista.length === 0) {
-    const pusto = document.createElement('span');
-    pusto.className = 'zakladki-pusto';
-    pusto.textContent = 'Brak zakładek — dodaj bieżącą stronę gwiazdką w pasku adresu.';
-    wierszZakladek.appendChild(pusto);
-    return;
-  }
+  // Bez zakladek pasek znika zamiast pokazywac zachete - proces glowny nie
+  // rezerwuje wtedy na niego wiersza (main.js:wysokoscPaska).
+  wierszZakladek.classList.toggle('ukryty', !lista || lista.length === 0);
+  if (!lista || lista.length === 0) return;
   for (const z of lista) {
     const przycisk = document.createElement('button');
     przycisk.className = 'zakladka-pasek';

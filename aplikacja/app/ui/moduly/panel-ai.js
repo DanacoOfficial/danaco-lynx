@@ -39,6 +39,16 @@ const NARZEDZIA = {
   pytanie: { kontekst: 'strona', polecenie: null },
 };
 
+/** Opis narzedzi kontekstu strony pokazywany w pustym watku. */
+const WPROWADZENIE = [
+  ['Streszcz', 'teza, fakty i wnioski otwartej strony w punktach'],
+  ['Wyjaśnij', 'zaznaczony fragment prostym językiem, z rozwinięciem terminów'],
+  ['Tłumacz', 'treść strony na polski, z zachowaniem akapitów'],
+  ['Tabela', 'dane ze strony w kolumnach dobranych do treści'],
+  ['Ryzyka', 'zobowiązania, terminy, kary i klauzule niedozwolone'],
+  ['Pytanie', 'własne polecenie do treści strony'],
+];
+
 export class PanelAI {
   constructor() {
     this.torBiezacy = 'core';
@@ -79,7 +89,7 @@ export class PanelAI {
     this.dolaczajKontekst = Boolean(ustawienia.aiKontekstDomyslnie);
     this.wezly.kontekst.setAttribute('aria-pressed', String(this.dolaczajKontekst));
     this._odswiezTory();
-    this._systemowa('Panel Danaco AI gotowy. Skrót: Ctrl+E.');
+    this._odswiezWprowadzenie();
     // Po przeladowaniu powloki polaczenie juz stoi i ramka `powitanie` nie
     // przyjdzie ponownie - watek trzeba doczytac tutaj.
     if (stan.stan === 'online') this._doczytajWatek(this.torBiezacy);
@@ -174,7 +184,10 @@ export class PanelAI {
 
   _dopisz(tor, wpis) {
     this._watek(tor).push(wpis);
-    if (tor === this.torBiezacy) this._dorysuj(wpis);
+    if (tor === this.torBiezacy) {
+      this._dorysuj(wpis);
+      this._odswiezWprowadzenie();
+    }
     return wpis;
   }
 
@@ -186,6 +199,53 @@ export class PanelAI {
   _przerysujWatek() {
     this.wezly.historia.textContent = '';
     for (const wpis of this._watek(this.torBiezacy)) this._dorysuj(wpis);
+    this._odswiezWprowadzenie();
+  }
+
+  /**
+   * Wprowadzenie w pustym watku. Panel bez rozmowy pokazywal jeden wiersz
+   * komunikatu na calej wysokosci, wiec Operator nie wiedzial, co panel potrafi
+   * ani czym rozni sie tor od toru.
+   */
+  _odswiezWprowadzenie() {
+    const stare = this.wezly.historia.querySelector('.ai-wprowadzenie');
+    const pusty = !this._watek(this.torBiezacy).some((w) => w.rola !== 'systemowa');
+    if (!pusty) { if (stare) stare.remove(); return; }
+    if (stare) return;
+
+    const blok = document.createElement('div');
+    blok.className = 'ai-wprowadzenie';
+
+    const tor = this.tory.find((t) => t.id === this.torBiezacy);
+    const naglowek = document.createElement('p');
+    naglowek.className = 'wprowadzenie-naglowek';
+    naglowek.textContent = tor
+      ? 'Tor ' + tor.etykieta + ' — osobna rozmowa na osobnym koncie.'
+      : 'Osobna rozmowa na każdym z czterech kont.';
+    blok.appendChild(naglowek);
+
+    const lista = document.createElement('ul');
+    lista.className = 'wprowadzenie-lista';
+    for (const [nazwa, opis] of WPROWADZENIE) {
+      const pozycja = document.createElement('li');
+      const klucz = document.createElement('span');
+      klucz.className = 'nazwa';
+      klucz.textContent = nazwa;
+      const wartosc = document.createElement('span');
+      wartosc.className = 'opis';
+      wartosc.textContent = opis;
+      pozycja.append(klucz, wartosc);
+      lista.appendChild(pozycja);
+    }
+    blok.appendChild(lista);
+
+    const stopka = document.createElement('p');
+    stopka.className = 'wprowadzenie-stopka';
+    stopka.textContent = 'Treść otwartej strony trafia do modelu wyłącznie '
+      + 'na jawne polecenie — przyciskiem narzędzia albo przełącznikiem kontekstu.';
+    blok.appendChild(stopka);
+
+    this.wezly.historia.appendChild(blok);
   }
 
   _dorysuj(wpis) {

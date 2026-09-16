@@ -319,7 +319,6 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   color: var(--dn-tekst-2);
   white-space: nowrap;
 }
-.zakladki-pusto { font-size: var(--dn-fs-sm); color: var(--dn-tekst-3); }
 
 /* ============================ WARSTWY PODRECZNE ============================ */
 .popover {
@@ -675,6 +674,49 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   word-break: break-word;
 }
 .wiadomosc .czas { font-size: var(--dn-fs-xs); color: var(--dn-tekst-3); }
+
+/* Wprowadzenie w pustym watku - znika po pierwszej wiadomosci rozmowy. */
+.ai-wprowadzenie {
+  margin: auto 0;
+  padding: var(--dn-od-4);
+  border: 1px solid var(--dn-obrys-subtelny);
+  border-radius: var(--dn-r-md);
+  background: var(--dn-powierzchnia);
+}
+.ai-wprowadzenie .wprowadzenie-naglowek {
+  margin: 0 0 var(--dn-od-3);
+  font-size: var(--dn-fs-sm);
+  font-weight: var(--dn-fw-medium);
+  color: var(--dn-tekst-2);
+}
+.ai-wprowadzenie .wprowadzenie-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dn-od-2);
+}
+.ai-wprowadzenie .wprowadzenie-lista li {
+  display: flex;
+  gap: var(--dn-od-2);
+  font-size: var(--dn-fs-xs);
+  line-height: var(--dn-lh-bazowy);
+}
+.ai-wprowadzenie .wprowadzenie-lista .nazwa {
+  flex: 0 0 72px;
+  font-weight: var(--dn-fw-medium);
+  color: var(--dn-akcent-txt);
+}
+.ai-wprowadzenie .wprowadzenie-lista .opis { color: var(--dn-tekst-3); }
+.ai-wprowadzenie .wprowadzenie-stopka {
+  margin: var(--dn-od-3) 0 0;
+  padding-top: var(--dn-od-3);
+  border-top: 1px solid var(--dn-obrys-subtelny);
+  font-size: var(--dn-fs-xs);
+  line-height: var(--dn-lh-bazowy);
+  color: var(--dn-tekst-3);
+}
 .od-uzytkownika { align-self: flex-end; background: var(--dn-marka); color: var(--dn-tekst-inv); }
 [data-theme="dark"] .od-uzytkownika { color: var(--dn-tekst); }
 .od-rdzenia { align-self: flex-start; background: var(--dn-powierzchnia-2); border: 1px solid var(--dn-obrys-subtelny); }

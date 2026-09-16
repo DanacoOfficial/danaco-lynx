@@ -65,6 +65,35 @@
       color: var(--dn-tekst-3);
       overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     }
+
+    /* Pierwsze kroki - widoczne tylko na profilu bez zakladek, historii
+       i listy do przeczytania, gdy strona nie ma czego pokazac. */
+    .wskazowka {
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: var(--dn-od-4);
+      background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys);
+      border-radius: var(--dn-r-md);
+      transition: border-color var(--dn-czas-2) var(--dn-ease),
+                  transform var(--dn-czas-2) var(--dn-ease);
+    }
+    button.wskazowka:hover { border-color: var(--dn-akcent-obrys); transform: translateY(-1px); }
+    .wskazowka .tytul {
+      display: flex;
+      align-items: center;
+      gap: var(--dn-od-2);
+      font-weight: var(--dn-fw-medium);
+      color: var(--dn-tekst);
+    }
+    .wskazowka .opis {
+      display: block;
+      margin-top: var(--dn-od-1);
+      font-size: var(--dn-fs-xs);
+      color: var(--dn-tekst-3);
+      line-height: var(--dn-lh-bazowy);
+    }
   </style>
 </head>
 <body>
@@ -109,6 +138,11 @@
     <section id="sekcja-czytanie" class="ukryty">
       <h2>Do przeczytania</h2>
       <div class="kafle" id="kafle-czytanie"></div>
+    </section>
+
+    <section id="sekcja-poczatek" class="ukryty">
+      <h2>Pierwsze kroki</h2>
+      <div class="kafle" id="kafle-poczatek"></div>
     </section>
   </main>
 
@@ -160,17 +194,66 @@
   function wypelnij(idSekcji, idKafli, pozycje) {
     const pojemnik = el(idKafli);
     pojemnik.textContent = '';
-    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return; }
+    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return false; }
     el(idSekcji).classList.remove('ukryty');
     for (const p of pozycje) pojemnik.appendChild(kafel(p.nazwa, p.adres));
+    return true;
   }
 
-  most.zakladkiLista().then((lista) => {
-    wypelnij('sekcja-zakladki', 'kafle-zakladki',
+  // --- Pierwsze kroki ---
+  // Bez zakladek, historii i listy do przeczytania strona nie ma czego pokazac.
+  // Zamiast pustego ekranu Operator dostaje zestaw wejsc w funkcje przegladarki.
+  const PIERWSZE_KROKI = [
+    { tytul: 'Panel Danaco AI', skrot: 'Ctrl+E', cel: 'lynx://ai',
+      opis: 'Cztery konta subskrypcyjne naraz. Streszczenie, tłumaczenie i analiza otwartej strony.' },
+    { tytul: 'Paleta poleceń', skrot: 'Ctrl+K', cel: null,
+      opis: 'Każda funkcja powłoki z klawiatury, bez szukania po menu.' },
+    { tytul: 'Zakładki', skrot: 'Ctrl+D', cel: 'lynx://zakladki',
+      opis: 'Gwiazdka w pasku adresu dodaje bieżącą stronę. Kafle pojawią się tutaj.' },
+    { tytul: 'Tarcza prywatności', skrot: null, cel: 'lynx://tarcza',
+      opis: 'Filtr żądań do domen śledzących. Licznik blokad przy ikonie w pasku.' },
+    { tytul: 'Menedżer haseł', skrot: null, cel: 'lynx://hasla',
+      opis: 'Hasło szyfrowane kluczem systemowym. Generator i autouzupełnianie formularzy.' },
+    { tytul: 'Spis skrótów', skrot: null, cel: 'lynx://skroty',
+      opis: 'Około czterdziestu skrótów klawiszowych powłoki w jednym miejscu.' },
+  ];
+
+  function wskazowka(poz) {
+    // Pozycja bez celu nawigacji jest samym opisem skrotu - wtedy element nie
+    // udaje przycisku, bo wygaszony przycisk czyta sie jak funkcja zepsuta.
+    const przycisk = document.createElement(poz.cel ? 'button' : 'div');
+    przycisk.className = 'wskazowka';
+    const tytul = document.createElement('span');
+    tytul.className = 'tytul';
+    const nazwa = document.createElement('span');
+    nazwa.textContent = poz.tytul;
+    tytul.appendChild(nazwa);
+    if (poz.skrot) {
+      const klawisz = document.createElement('kbd');
+      klawisz.textContent = poz.skrot;
+      tytul.appendChild(klawisz);
+    }
+    const opis = document.createElement('span');
+    opis.className = 'opis';
+    opis.textContent = poz.opis;
+    przycisk.append(tytul, opis);
+    if (poz.cel) przycisk.addEventListener('click', () => most.nawiguj(poz.cel));
+    return przycisk;
+  }
+
+  function pokazPierwszeKroki() {
+    const pojemnik = el('kafle-poczatek');
+    pojemnik.textContent = '';
+    for (const poz of PIERWSZE_KROKI) pojemnik.appendChild(wskazowka(poz));
+    el('sekcja-poczatek').classList.remove('ukryty');
+  }
+
+  const zakladkiGotowe = most.zakladkiLista().then((lista) => {
+    return wypelnij('sekcja-zakladki', 'kafle-zakladki',
       lista.slice(0, 12).map((z) => ({ nazwa: z.tytul || z.url, adres: z.url })));
   });
 
-  most.historiaLista({ limit: 500 }).then((wpisy) => {
+  const czestoGotowe = most.historiaLista({ limit: 500 }).then((wpisy) => {
     // Czestosc liczona z historii: ile razy pojawil sie dany adres.
     const licznik = new Map();
     for (const w of wpisy) {
@@ -186,13 +269,21 @@
       .sort((a, b) => b[1].ile - a[1].ile)
       .slice(0, 12)
       .map(([adres, w]) => ({ nazwa: w.tytul || adres, adres }));
-    wypelnij('sekcja-czesto', 'kafle-czesto', najczestsze);
+    return wypelnij('sekcja-czesto', 'kafle-czesto', najczestsze);
   });
 
-  most.czytanieLista().then((pozycje) => {
-    wypelnij('sekcja-czytanie', 'kafle-czytanie',
+  const czytanieGotowe = most.czytanieLista().then((pozycje) => {
+    return wypelnij('sekcja-czytanie', 'kafle-czytanie',
       pozycje.filter((p) => !p.przeczytana).slice(0, 8)
         .map((p) => ({ nazwa: p.tytul, adres: p.url })));
+  });
+
+  // Blad mostu traktujemy jak brak danych - strona ma pokazac wejscia w funkcje,
+  // a nie zostac pusta.
+  Promise.all([zakladkiGotowe, czestoGotowe, czytanieGotowe].map(
+    (p) => p.catch(() => false),
+  )).then((wyniki) => {
+    if (!wyniki.some(Boolean)) pokazPierwszeKroki();
   });
 </script>
 </body>
