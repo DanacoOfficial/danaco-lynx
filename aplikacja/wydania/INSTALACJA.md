@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916b.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916c.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916b.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916b.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916b.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916c.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916c.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916b.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916b.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916b.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916c.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
@@ -50,8 +50,11 @@ Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
   profilu; pasek zakładek bez zakładek nie zajmuje już wiersza.
 - **Konto z wyczerpanym limitem jest oznaczone od razu** po uruchomieniu —
   wcześniej panel pokazywał je jako gotowe do czasu zmarnowania polecenia.
-- **Kontrast powłoki na progu WCAG AA** w obu motywach; przełącznik kont
-  opisany dla czytnika ekranu.
+- **Kontrast całego interfejsu na progu WCAG AA** w obu motywach — powłoki
+  i wszystkich 20 stron wewnętrznych; przełącznik kont opisany dla czytnika
+  ekranu.
+- **Polskie znaki w tekście interfejsu.** Część etykiet, komunikatów
+  i podpowiedzi była pisana bez ogonków.
 
 ## Wymóg: tunel WireGuard
 
