@@ -395,9 +395,15 @@ przeglądarce, w obu motywach, i kończy się kodem 1, gdy cokolwiek spadnie pon
 progu.
 
 Strony wewnętrzne pilnuje `app/test/audyt-kontrastu-stron.py` — bada **każdy
-węzeł niosący własny tekst** na wszystkich 20 stronach, w obu motywach (878
-pomiarów). Węzły bez własnego tekstu pomija, inaczej ten sam napis byłby liczony
-tyle razy, ile ma nad sobą pojemników.
+węzeł niosący własny tekst** na wszystkich 20 stronach, w obu motywach. Węzły
+bez własnego tekstu pomija, inaczej ten sam napis byłby liczony tyle razy, ile
+ma nad sobą pojemników.
+
+**Audyt puszczać na profilu z danymi, nie na świeżym.** Na pustym profilu bada
+około 880 węzłów, na profilu po przeglądzie powłoki — około 1420. Różnicę
+stanowią elementy, które powstają dopiero przy danych: odznaki przy zrzutach,
+wpisy historii, kafle zakładek. Jedna z usterek (odznaka informacyjna, 4,31 na
+`--dn-info-dk`) ujawniła się wyłącznie w tym drugim biegu.
 
 Pułapki, które audyty wyłapały i które warto znać przy dobieraniu barw:
 
@@ -510,7 +516,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 20 stron `lynx://` | jw. |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
-| `app/test/audyt-kontrastu-stron.py` | 878 pomiarów: każdy węzeł z własnym tekstem na 20 stronach `lynx://`, w obu motywach | jw. |
+| `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 20 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |
 
 `npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
 pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.
@@ -542,7 +548,7 @@ wartości tego samego rzędu.
 
 Weryfikacja z pełnego łańcucha (16.09.2026, Xvfb + CDP): start bez błędów,
 połączenie z rdzeniem, cztery tory w panelu, przegląd powłoki 51/51, przegląd
-stron 20/20, audyty kontrastu 36 i 878 pomiarów bez usterki. Bieg modelu
+stron 20/20, audyty kontrastu 36 i 1420 pomiarów bez usterki. Bieg modelu
 sprawdzony na torze z wolnym limitem; tor `core` ma w tym tygodniu wyczerpany
 limit subskrypcji (reset 21.09.2026) i rdzeń zgłasza to jako `limit_konta`.
 

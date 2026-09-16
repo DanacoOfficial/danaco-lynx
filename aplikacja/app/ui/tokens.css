@@ -54,7 +54,9 @@
   --dn-sukces-txt: #1F7A50;  --dn-sukces: #2E9E6A;  --dn-sukces-dk: #4CAF7D;
   --dn-ostrz-txt:  #8A6212;  --dn-ostrz:  #C68A1E;  --dn-ostrz-dk:  #E0A63C;
   --dn-blad-txt:   #B23A34;  --dn-blad:   #C0453F;  --dn-blad-dk:   #E06A66;
-  --dn-info-txt:   #2E5C94;  --dn-info:   #3B6FB0;  --dn-info-dk:   #5B9BD8;
+  /* -dk sluzy jako TEKST na ciemnym tle. Wczesniejsze #5B9BD8 dawalo na
+     odznace informacyjnej 4,31 przy progu AA 4,5 (audyt-kontrastu-stron.py). */
+  --dn-info-txt:   #2E5C94;  --dn-info:   #3B6FB0;  --dn-info-dk:   #6EAAE4;
 
   /* ------------------------------------------------------------------ *
    * TYPOGRAFIA                                                          *
