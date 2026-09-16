@@ -10,8 +10,8 @@ magazyn-spraw.json
 *.docx
 *.doc
 
-# wydania binarne — powstają z kodu
-wydania/
+# wydania binarne — powstają z kodu. Same pakiety odcinają wzorce rozszerzeń
+# poniżej; instrukcja instalacji i sumy kontrolne to dokumenty i zostają w historii.
 wydania-publiczne/
 *.AppImage
 *.exe

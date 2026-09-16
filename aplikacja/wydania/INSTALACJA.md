@@ -1,0 +1,86 @@
+---
+name: danaco-lynx-instalacja-020
+description: >-
+  Instalacja przeglądarki Danaco Lynx 0.2.0 na stacji roboczej: pakiety,
+  weryfikacja sum kontrolnych, wymóg tunelu WireGuard, moduł Danaco AI.
+product: Danaco Core CRS
+version: v0.2.0
+date: 16.09.2026
+mark: Danaco Core CRS
+---
+
+# Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
+
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916a.txt`.
+
+| Plik | System |
+|---|---|
+| `Danaco-Lynx-0.2.0-linux-x64-20260916a.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916a.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916a.exe` | Windows x64 |
+
+## Linux — AppImage
+
+```bash
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916a.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916a.AppImage
+```
+
+Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
+
+## Linux — deb
+
+```bash
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916a.deb
+```
+
+Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
+
+## Co nowego w wydaniu 2026-09-16
+
+- **Kłódka rozpoznaje treść mieszaną** — strona po https, która dociąga skrypt
+  albo obrazek po http, nie pokazuje się już jako bezpieczna. Panel kłódki
+  wymienia hosty tych zasobów z nazwy.
+- **Materiał mTLS nie jedzie w instalatorze.** Wcześniejsze pakiety niosły klucz
+  prywatny klienta; stacje korzystające z kanału `wss://` wskazują go teraz
+  zmiennymi `LYNX_RDZEN_TLS_CA`, `LYNX_RDZEN_TLS_CERT`, `LYNX_RDZEN_TLS_KLUCZ`
+  albo ustawieniami `rdzenTlsCa`, `rdzenTlsCert`, `rdzenTlsKlucz`. Stacje
+  pracujące po `ws://` w tunelu WireGuard nie wymagają żadnego działania.
+- **Strona startowa i panel AI podpowiadają, od czego zacząć** na świeżym
+  profilu; pasek zakładek bez zakładek nie zajmuje już wiersza.
+
+## Wymóg: tunel WireGuard
+
+Moduł **Danaco AI** łączy się z rdzeniem `ws://10.66.0.1:8791` przez sieć
+WireGuard do serwera danaco-system. Bez tunelu przeglądarka działa normalnie,
+a panel czytelnie raportuje `offline` i ponawia próby.
+
+Konfiguracja peera stacji roboczej jest opisana w instrukcji wydania 0.1.0
+(`INSTALACJA.md` przy pakietach `20260730`) — procedura się nie zmieniła.
+
+## Token dostępu
+
+**Nic nie trzeba wpisywać.** Wydanie wewnętrzne ma wbudowany token klienta
+`operator-lynx` (decyzja Operatora o instalacji bezobsługowej, jak przy wydaniu
+`20260730b`). Pole tokenu w `lynx://ustawienia` → Danaco AI zostaje na wypadek,
+gdyby token trzeba było wymienić.
+
+## Pierwsze uruchomienie
+
+Po starcie panel Danaco AI (skrót **Ctrl+E**) powinien pokazać `ONLINE` i cztery
+zakładki kont: **Core**, **Group**, **E-Admin**, **Com.pl**. Kropka przy nazwie
+mówi o stanie: zielona — gotowy, bursztynowa — pracuje, czerwona — konto
+niezalogowane albo z wyczerpanym limitem.
+
+Pełen wykaz skrótów i gestów: **`lynx://skroty`**. Wersje składników i katalog
+profilu: **`lynx://informacje`**.
+
+## Przeniesienie pracy ze starej stacji
+
+`lynx://ustawienia` → Dane przeglądania → **Zapisz dane do pliku**, a na nowej
+stacji **Wczytaj dane z pliku**. Plik przenosi zakładki, notatki, listę do
+przeczytania, przestrzenie robocze, grupy kart i ustawienia wyglądu.
+**Nie przenosi haseł** — szyfruje je klucz systemowy konkretnego komputera.
+
+*Danaco Core CRS v0.2.0*
+*© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*
