@@ -82,18 +82,18 @@ po `ws://` na łączu WireGuard nie wymagają żadnego działania.
 ### 2.3. Pakiety na stronę pobrań
 
 **Pakiety są już zbudowane i sprawdzone** — leżą w `/srv/danaco/danaco-lynx/aplikacja/wydania`
-razem z `SHA256SUMS-20260916l.txt` i są opublikowane na `hub.danaco-core.pl/wydania/`:
+razem z `SHA256SUMS-20260916m.txt` i są opublikowane na `hub.danaco-core.pl/wydania/`:
 
 | Plik | Rozmiar |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916l.AppImage` | 114 MB |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916l.exe` | 93 MB |
-| `danaco-lynx_0.2.0_amd64_20260916l.deb` | 89 MB |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916m.AppImage` | 114 MB |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916m.exe` | 93 MB |
+| `danaco-lynx_0.2.0_amd64_20260916m.deb` | 89 MB |
 
-Wydanie `20260916l` stoi na Electronie 41.10.7 (Chrome/146.0.7680.216) i niesie
+Wydanie `20260916m` stoi na Electronie 41.10.7 (Chrome/146.0.7680.216) i niesie
 skrót powiększenia na `Ctrl+=`, wskazówki na ubogiej stronie startowej,
 podpowiadające komunikaty pustych stron, kopiowanie odpowiedzi modelu oraz
-otwieranie pobranego pliku i zrzutu wprost z listy. Poprzednie wydania z tego dnia zostały
+otwieranie pobranego pliku i zrzutu wprost z listy oraz filtr na stronie skrótów. Poprzednie wydania z tego dnia zostały
 usunięte z obu miejsc, żeby nie krążyły pakiety tej samej wersji na różnym kodzie.
 
 AppImage uruchomiono kontrolnie pod Xvfb: powłoka wstaje, panel łączy się
@@ -159,7 +159,7 @@ Katalog `wydania-publiczne/` jest serwowany przez Caddy pod
 `hub.danaco-core.pl/wydania/` (blok `handle_path /wydania/*`, dostęp za
 `basic_auth`, konto `operator`). Leżały w nim **pakiety 0.1.0
 z 30.07.2026**, zbudowane jeszcze z `extraResources` wnoszącym katalog `tls`
-(stan sprzed 16.09.2026 — dziś leży tam wydanie `20260916l`).
+(stan sprzed 16.09.2026 — dziś leży tam wydanie `20260916m`).
 
 Sprawdzone bez rozpakowywania całości — wykaz zawartości pakietu `deb`:
 
@@ -174,7 +174,7 @@ Klucz prywatny klienta był więc do pobrania przez sieć każdemu, kto zna has�
 konta `operator`.
 
 **WYKONANE 16.09.2026.** Pakiety 0.1.0 zdjęte ze strony pobrań, w ich miejsce
-kolejne wydania z tego dnia — obecnie `20260916l` — które katalogu `tls` nie zawierają (sprawdzone wykazem
+kolejne wydania z tego dnia — obecnie `20260916m` — które katalogu `tls` nie zawierają (sprawdzone wykazem
 zawartości `deb`: zero trafień na `resources/tls`). Katalog zachowuje
 dotychczasowe prawa `0640` i pozostaje za `basic_auth`. Materiał WireGuard
 i APK e-Administratora **nietknięte** — są tam celowo, jako droga
