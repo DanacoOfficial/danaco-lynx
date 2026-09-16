@@ -447,6 +447,15 @@ class MenedzerKart {
     const wc = this.aktywnaTresc();
     const tekst = String(kod || '').trim();
     if (!wc || !tekst) return { ok: false, blad: 'brak aktywnej karty' };
+    // BEZPIECZENSTWO: na stronach lynx:// dziala uprzywilejowany most
+    // (hasla, ustawienia, konta). Wiersz polecen sluzy do badania stron WWW,
+    // wiec tam go nie wpuszczamy - wklejony skrypt siegnalby magazynu hasel.
+    if (/^lynx:/i.test(wc.getURL())) {
+      const opis = 'Wiersz poleceń nie działa na stronach wewnętrznych lynx:// '
+        + '— mają uprzywilejowany most do danych przeglądarki.';
+      this._dopiszKonsole(this._aktywna(), { poziom: 'error', tekst: opis });
+      return { ok: false, blad: opis };
+    }
     const karta = this._aktywna();
     this._dopiszKonsole(karta, { poziom: 'polecenie', tekst });
     try {
@@ -647,6 +656,31 @@ class MenedzerKart {
         karta.favikona = dane;
         this._wyslijStan();
       });
+    });
+    // Nieudana nawigacja i awaria renderera: dotad karta zostawala pusta bez
+    // slowa wyjasnienia (audyt 16.09.2026). Teraz powloka dostaje komunikat
+    // z przyczyna i adresem, a karta - tytul mowiacy, co sie stalo.
+    wc.on('did-fail-load', (_zd, kod, opis, url, glownaRamka) => {
+      // -3 to ABORTED: zwykle wlasne przerwanie nawigacji, nie awaria.
+      if (!glownaRamka || kod === -3) return;
+      karta.laduje = false;
+      karta.tytul = 'Nie wczytano strony';
+      this._doUI('ui:powiadomienie', {
+        rodzaj: 'blad',
+        tekst: 'Nie udało się wczytać ' + (url || 'strony') + ' — ' + (opis || 'błąd sieci')
+          + ' (' + kod + ')',
+      });
+      this._wyslijStan();
+    });
+    wc.on('render-process-gone', (_zd, szczegoly) => {
+      karta.laduje = false;
+      karta.tytul = 'Karta przestała działać';
+      this._doUI('ui:powiadomienie', {
+        rodzaj: 'blad',
+        tekst: 'Karta przestała działać (' + (szczegoly && szczegoly.reason ? szczegoly.reason : 'nieznany powód')
+          + '). Odśwież ją skrótem Ctrl+R.',
+      });
+      this._wyslijStan();
     });
     wc.on('did-start-loading', () => { karta.laduje = true; this._wyslijStan(); });
     wc.on('did-stop-loading', () => { karta.laduje = false; this._wyslijStan(); });

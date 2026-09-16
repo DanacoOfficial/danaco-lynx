@@ -77,6 +77,10 @@ def main():
     sprawdz('dok konsoli otwiera sie',
             ocen(ui, "!document.getElementById('dok-konsoli').classList.contains('ukryty')") is True)
 
+    # Wiersz polecen dziala tylko na stronach WWW - na lynx:// jest zablokowany
+    # (uprzywilejowany most). Przed proba przechodzimy wiec na zwykla strone.
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2.5)
     ocen(ui, "window.lynx.konsola.wyczysc()")
     wynik = ocen(ui, "window.lynx.konsola.wykonaj('2+2').then(w => JSON.stringify(w))")
     sprawdz('wiersz polecen liczy wyrazenie', isinstance(wynik, str) and '"4"' in wynik, wynik)
@@ -113,6 +117,13 @@ def main():
                      " return !document.getElementById('panel-ai').classList.contains('ukryty') })()") is True)
     ocen(ui, "window.lynx.przelaczPanel(false)")
     ocen(ui, "window.lynx.konsola.wyczysc()")
+
+    zablokowane = ocen(ui, "window.lynx.nawiguj('lynx://skroty')"
+                           ".then(() => new Promise(r => setTimeout(r, 2000)))"
+                           ".then(() => window.lynx.konsola.wykonaj('2+2'))"
+                           ".then(w => JSON.stringify(w))")
+    sprawdz('wiersz polecen zablokowany na stronach lynx://',
+            '"ok":false' in str(zablokowane), zablokowane)
 
     # --- Podglad sieci ---
     ocen(ui, "window.lynx.siec.wyczysc()")

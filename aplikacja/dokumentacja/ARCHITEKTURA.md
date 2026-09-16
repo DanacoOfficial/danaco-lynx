@@ -294,6 +294,30 @@ JSON `{"nieprzeczytane": N}` także licznik), **YouTube** i **usługi Danaco**.
 Po dane z sieci chodzi proces główny (`pulpit.js`) — strony `lynx://` mają CSP
 bez połączeń wychodzących.
 
+### Naprawy po audycie wielomodułowym (16.09.2026)
+
+Sześć równoległych audytów (interfejs, doświadczenie, funkcje, AI, jakość,
+bezpieczeństwo) z osobnym weryfikatorem dla każdego zakresu dało 68 ustaleń:
+48 potwierdzonych, 19 częściowych, 1 obalone. Naprawione od razu:
+
+- **Panel AI zakrywał pasek narzędzi.** Panel zaczyna się pod paskiem
+  (`top: var(--wysokosc-paska)`), a powłoka mierzy wysokość paska i podaje ją
+  jako zmienną CSS — tej samej zmiennej używają menu, podpowiedzi omniboksu
+  i pasek znajdowania, więc przy kartach pionowych i pasku zakładek nie
+  rozjeżdżają się już z paskiem.
+- **Odznaka pobierań nigdy się nie zapalała:** powłoka liczyła stan `trwa`,
+  a moduł emituje `w-toku`.
+- **Nieudana nawigacja i awaria renderera** kończyły się pustą kartą bez słowa;
+  teraz `did-fail-load` i `render-process-gone` dają powiadomienie z przyczyną.
+- **Konsola w motywie ciemnym** używała tokenów `-txt` (dla jasnego tła);
+  zamienione na warianty `-fg` — kontrast wrócił nad próg AA.
+- **Wiersz poleceń zablokowany na stronach `lynx://`** — mają uprzywilejowany
+  most do haseł i ustawień, więc wklejony skrypt nie ma tam czego szukać.
+- **Pasek kart z klawiatury:** roving `tabindex`, strzałki, Home/End, Enter,
+  Delete oraz `scrollIntoView` aktywnej karty.
+- **Historia:** zapis odłożony (1,5 s) i atomowy przez `.tmp` + `rename`,
+  z natychmiastowym domknięciem przed zamknięciem programu i przed zmianą konta.
+
 ### Menu podręczne powłoki
 
 Prawy przycisk w pasku adresu i polach panelu daje wytnij/kopiuj/wklej,
@@ -605,7 +629,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 44 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 45 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

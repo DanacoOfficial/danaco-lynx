@@ -152,6 +152,9 @@ function przelaczKonsole(wymus) {
 function wczytajDaneKonta() {
   const katalog = konta.katalogKonta();
   if (!katalog) return;
+  // Zapis historii jest odlozony - przed zmiana katalogu trzeba go domknac,
+  // inaczej wpisy poprzedniego konta trafilyby do pliku nowego.
+  if (typeof historia.utrwalTeraz === 'function') historia.utrwalTeraz();
   historia.inicjuj(katalog);
   zakladki.inicjuj(katalog);
   grupy.inicjuj(katalog);
@@ -1172,6 +1175,7 @@ app.whenReady().then(async () => {
 });
 
 app.on('before-quit', async () => {
+  if (typeof historia.utrwalTeraz === 'function') historia.utrwalTeraz();
   if (timerUspiania) { clearInterval(timerUspiania); timerUspiania = null; }
   if (timerSesji) { clearInterval(timerSesji); timerSesji = null; }
   if (ustawienia.pobierz('czyscPrzyZamknieciu') === true) {

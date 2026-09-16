@@ -372,7 +372,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 
 #menu-podreczne {
   position: fixed;
-  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) - 4px);
+  top: calc(var(--wysokosc-paska, calc(var(--wysokosc-kart) + var(--wysokosc-adresu))) - 4px);
   right: var(--dn-od-3);
   min-width: 264px;
   padding: var(--dn-od-2);
@@ -406,7 +406,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Podpowiedzi omniboksu */
 #podpowiedzi {
   position: fixed;
-  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) - 6px);
+  top: calc(var(--wysokosc-paska, calc(var(--wysokosc-kart) + var(--wysokosc-adresu))) - 6px);
   left: 50%;
   transform: translateX(-50%);
   width: min(720px, 74vw);
@@ -492,7 +492,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Pasek znajdowania */
 #pasek-znajdz {
   position: fixed;
-  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) + var(--dn-od-2));
+  top: calc(var(--wysokosc-paska, calc(var(--wysokosc-kart) + var(--wysokosc-adresu))) + var(--dn-od-2));
   right: var(--dn-od-4);
   display: flex;
   align-items: center;
@@ -542,9 +542,13 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 @keyframes wjazd { from { opacity: 0; transform: translateY(8px); } }
 
 /* ============================ PANEL DANACO AI ============================ */
+/* Panel zaczyna sie POD paskiem gornym: inaczej zakrywal prawe 400 px paska
+   narzedzi razem z przyciskiem, ktorym zostal otwarty (audyt 16.09.2026). */
 #panel-ai {
   position: fixed;
-  top: 0; right: 0; bottom: 0;
+  top: var(--wysokosc-paska, calc(var(--wysokosc-kart) + var(--wysokosc-adresu)));
+  right: 0;
+  bottom: 0;
   width: var(--szerokosc-panelu);
   display: flex;
   flex-direction: column;
@@ -922,10 +926,10 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 }
 #konsola-lista .konsola-tresc { flex: 1; }
 #konsola-lista .konsola-zrodlo { flex: 0 0 auto; opacity: .8; }
-#konsola-lista .wpis-blad { color: var(--dn-blad-txt); }
-#konsola-lista .wpis-ostrzezenie { color: var(--dn-ostrz-txt); }
-#konsola-lista .wpis-polecenie { color: var(--dn-info-txt); font-weight: 600; }
-#konsola-lista .wpis-wynik { color: var(--dn-sukces-txt); }
+#konsola-lista .wpis-blad { color: var(--dn-blad-fg); }
+#konsola-lista .wpis-ostrzezenie { color: var(--dn-ostrz-fg); }
+#konsola-lista .wpis-polecenie { color: var(--dn-info-fg); font-weight: 600; }
+#konsola-lista .wpis-wynik { color: var(--dn-sukces-fg); }
 
 #konsola-wiersz {
   display: flex;
@@ -984,7 +988,7 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
   text-overflow: ellipsis;
   font-family: var(--dn-ff-mono);
 }
-#siec-tabela tr.wpis-blad td { color: var(--dn-blad-txt); }
+#siec-tabela tr.wpis-blad td { color: var(--dn-blad-fg); }
 
 /* Zakladka "Magazyn": ciasteczka i magazyny strony */
 #magazyn-widok { flex: 1; overflow: auto; padding: var(--dn-od-2); }

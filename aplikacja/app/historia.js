@@ -27,14 +27,44 @@ function inicjuj(katalogUserData) {
   licznikId = wpisy.reduce((maks, w) => Math.max(maks, Number(w.id) || 0), 0);
 }
 
-function _utrwal() {
+/**
+ * Zapis odlozony i atomowy. Historia rosla do tysiecy wpisow, a kazda
+ * nawigacja i kazda zmiana tytulu przepisywala caly plik synchronicznie
+ * na sciezce krytycznej (audyt 16.09.2026). Teraz zapisy z jednej chwili
+ * skladaja sie w jeden, plik idzie przez .tmp i rename, a zamkniecie
+ * programu ma wersje natychmiastowa.
+ */
+const ODSTEP_ZAPISU_MS = 1500;
+let timerZapisu = null;
+
+function _zapiszTeraz() {
   if (!sciezkaPliku) return;
+  const tmp = sciezkaPliku + '.tmp';
   try {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
-    fs.writeFileSync(sciezkaPliku, JSON.stringify(wpisy, null, 0), 'utf8');
+    fs.writeFileSync(tmp, JSON.stringify(wpisy, null, 0), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, sciezkaPliku);
   } catch (blad) {
     dz.ostrzezenie('Blad zapisu:', blad.message);
+    try { fs.unlinkSync(tmp); } catch { /* plik tymczasowy moze nie istniec */ }
   }
+}
+
+function _utrwal() {
+  if (!sciezkaPliku) return;
+  if (timerZapisu) return;
+  timerZapisu = setTimeout(() => {
+    timerZapisu = null;
+    _zapiszTeraz();
+  }, ODSTEP_ZAPISU_MS);
+  // Odlozony zapis nie moze trzymac programu przy zamykaniu.
+  if (typeof timerZapisu.unref === 'function') timerZapisu.unref();
+}
+
+/** Natychmiastowy zapis - przed zamknieciem programu i przy zmianie konta. */
+function utrwalTeraz() {
+  if (timerZapisu) { clearTimeout(timerZapisu); timerZapisu = null; }
+  _zapiszTeraz();
 }
 
 /** Rejestruje odwiedziny; pomija adresy inne niz http(s). */
@@ -101,4 +131,5 @@ function wyczysc(odKiedy) {
   return { ok: true, usuniete: przed - wpisy.length };
 }
 
-module.exports = { inicjuj, dodaj, lista, usun, wyczysc };
+module.exports = {
+  utrwalTeraz, inicjuj, dodaj, lista, usun, wyczysc };

@@ -72,6 +72,10 @@ function renderujKarty(lista) {
     wezel.classList.toggle('prywatna', karta.prywatna);
     wezel.setAttribute('role', 'tab');
     wezel.setAttribute('aria-selected', String(karta.aktywna));
+    // Wzorzec tablist: fokus dostaje karta aktywna, po reszcie chodza strzalki.
+    // Bez tego pasek mial role ARIA, ale nie dalo sie po nim chodzic klawiatura
+    // (audyt 16.09.2026).
+    wezel.tabIndex = karta.aktywna ? 0 : -1;
     wezel.draggable = true;
     wezel.dataset.id = String(karta.id);
     wezel.title = karta.url || karta.tytul;
@@ -128,6 +132,28 @@ function renderujKarty(lista) {
     }
 
     wezel.addEventListener('click', () => window.lynx.przelaczKarte(karta.id));
+    wezel.addEventListener('keydown', (zd) => {
+      const kroki = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+      if (zd.key === 'Enter' || zd.key === ' ') {
+        zd.preventDefault();
+        window.lynx.przelaczKarte(karta.id);
+        return;
+      }
+      if (zd.key === 'Delete' && !karta.przypieta) {
+        zd.preventDefault();
+        window.lynx.zamknijKarte(karta.id);
+        return;
+      }
+      const krok = kroki[zd.key];
+      if (!krok && zd.key !== 'Home' && zd.key !== 'End') return;
+      zd.preventDefault();
+      const indeks = lista.indexOf(karta);
+      const cel = zd.key === 'Home' ? 0
+        : zd.key === 'End' ? lista.length - 1
+        : Math.min(lista.length - 1, Math.max(0, indeks + krok));
+      const sasiad = listaKart.children[cel];
+      if (sasiad) { sasiad.focus(); window.lynx.przelaczKarte(lista[cel].id); }
+    });
     // Srodkowy przycisk myszy zamyka karte - zwyczaj przegladarek.
     wezel.addEventListener('auxclick', (zd) => {
       if (zd.button === 1 && !karta.przypieta) window.lynx.zamknijKarte(karta.id);
@@ -147,6 +173,10 @@ function renderujKarty(lista) {
     });
 
     listaKart.appendChild(wezel);
+    // Aktywna karta ma byc widoczna takze wtedy, gdy pasek sie przewinal.
+    if (karta.aktywna && typeof wezel.scrollIntoView === 'function') {
+      wezel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 
   if (kartaAktywna) aktualizujPasekAdresu(kartaAktywna);
@@ -659,7 +689,10 @@ function rysujPobierania(lista) {
 }
 
 window.lynx.naPobierania((lista) => {
-  const trwajace = (lista || []).filter((p) => p.stan === 'trwa' || p.stan === 'wstrzymane');
+  // Stany pochodza z pobierania.js: 'w-toku' | 'wstrzymane' | 'ukonczone' |
+  // 'anulowane' | 'przerwane' | 'blad'. Odznaka liczyla nieistniejace 'trwa'
+  // i nigdy sie nie zapalala (audyt 16.09.2026).
+  const trwajace = (lista || []).filter((p) => p.stan === 'w-toku' || p.stan === 'wstrzymane');
   const odznaka = el('odznaka-pobierania');
   odznaka.textContent = String(trwajace.length);
   odznaka.classList.toggle('ukryty', trwajace.length === 0);
@@ -796,6 +829,21 @@ paleta.ustawDynamiczne(() => karty.map((k) => ({
   akcja: () => window.lynx.przelaczKarte(k.id),
 })));
 
+// Wysokosc paska gornego trafia do zmiennej CSS: warstwy podreczne, panel AI
+// i pasek znajdowania kotwicza sie do niej zamiast do sumy stalych wysokosci.
+// Bez tego przy pasku pionowym (brak wiersza kart) albo przy widocznym pasku
+// zakladek wszystkie te warstwy mijaly sie z paskiem (audyt 16.09.2026).
+function zmierzPasek() {
+  const pasek = el('pasek-gorny');
+  if (!pasek) return;
+  document.documentElement.style.setProperty('--wysokosc-paska', pasek.offsetHeight + 'px');
+}
+zmierzPasek();
+window.addEventListener('resize', zmierzPasek);
+if (typeof ResizeObserver === 'function') {
+  new ResizeObserver(zmierzPasek).observe(el('pasek-gorny'));
+}
+
 // USTAWIENIA POWLOKI (motyw, gestosc, pasek zakladek)
 function zastosujUstawieniaPowloki(ust) {
   const pokazZakladki = ust.paskaZakladek !== false;
@@ -812,6 +860,7 @@ function zastosujUstawieniaPowloki(ust) {
   // Pasek kart pionowo: wiersz kart staje sie kolumna z lewej, a proces
   // glowny wycina obszar karty o te sama szerokosc (SZEROKOSC_KART_PIONOWO).
   document.documentElement.dataset.karty = ust.kartyPionowo === true ? 'pionowo' : 'poziomo';
+  zmierzPasek();
 }
 
 // ====================== KONTO I PERSONALIZACJA ======================
