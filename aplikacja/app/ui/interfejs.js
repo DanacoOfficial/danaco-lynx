@@ -1053,6 +1053,7 @@ async function przelaczKonsole(wymus) {
   dokKonsoli.classList.toggle('ukryty', !otwarta);
   if (otwarta) {
     if (zakladkaDoku === 'siec') await rysujSiec();
+    else if (zakladkaDoku === 'magazyn') await rysujMagazyn();
     else { await odswiezKonsole(); konsolaPole.focus(); }
   }
   return otwarta;
@@ -1113,24 +1114,73 @@ async function rysujSiec() {
   }
 }
 
+// ---- Zakladka "Magazyn": ciasteczka i magazyny strony ----
+const magazynWidok = el('magazyn-widok');
+const magazynLista = el('magazyn-lista');
+
+async function rysujMagazyn() {
+  const spis = await window.lynx.magazynStrony.spis();
+  const wiersze = [
+    ...spis.ciastka.map((c) => ({ rodzaj: 'ciastko', nazwa: c.nazwa, wartosc: c.wartosc,
+      opis: c.domena + c.sciezka + (c.tylkoHttp ? ' · httpOnly' : '') })),
+    ...spis.lokalny.map((w) => ({ rodzaj: 'lokalny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'localStorage' })),
+    ...spis.sesyjny.map((w) => ({ rodzaj: 'sesyjny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'sessionStorage' })),
+  ];
+  el('magazyn-podsumowanie').textContent = wiersze.length
+    ? `${spis.ciastka.length} ciasteczek · ${spis.lokalny.length} kluczy localStorage · ${spis.sesyjny.length} sessionStorage`
+    : 'ta strona nic nie trzyma w przeglądarce';
+  magazynLista.textContent = '';
+  const fraza = konsolaFiltr.value.trim().toLowerCase();
+  for (const w of wiersze) {
+    if (fraza && !(w.nazwa + ' ' + w.wartosc).toLowerCase().includes(fraza)) continue;
+    const tr = document.createElement('tr');
+    const kom = (tekst, klasa) => {
+      const td = document.createElement('td');
+      td.textContent = tekst;
+      if (klasa) td.className = klasa;
+      return td;
+    };
+    tr.append(kom(w.opis), kom(w.nazwa), kom(w.wartosc, 'magazyn-wartosc'));
+    const akcje = document.createElement('td');
+    const usun = document.createElement('button');
+    usun.className = 'drugorzedny';
+    usun.textContent = 'Usuń';
+    usun.addEventListener('click', async () => {
+      await window.lynx.magazynStrony.usun(w.rodzaj, w.nazwa);
+      await rysujMagazyn();
+    });
+    akcje.append(usun);
+    tr.append(akcje);
+    magazynLista.append(tr);
+  }
+}
+
 function pokazZakladkeDoku(nazwa) {
   zakladkaDoku = nazwa;
   const konsola = nazwa === 'konsola';
   konsolaLista.classList.toggle('ukryty', !konsola);
   el('konsola-wiersz').classList.toggle('ukryty', !konsola);
   el('konsola-poziom').parentElement.classList.toggle('ukryty', !konsola);
-  siecWidok.classList.toggle('ukryty', konsola);
-  el('zakladka-konsola').classList.toggle('wybrana', konsola);
-  el('zakladka-siec').classList.toggle('wybrana', !konsola);
-  el('zakladka-konsola').setAttribute('aria-selected', String(konsola));
-  el('zakladka-siec').setAttribute('aria-selected', String(!konsola));
-  if (konsola) rysujKonsole(); else rysujSiec();
+  siecWidok.classList.toggle('ukryty', nazwa !== 'siec');
+  magazynWidok.classList.toggle('ukryty', nazwa !== 'magazyn');
+  for (const [id, klucz] of [['zakladka-konsola', 'konsola'], ['zakladka-siec', 'siec'],
+    ['zakladka-magazyn', 'magazyn']]) {
+    el(id).classList.toggle('wybrana', nazwa === klucz);
+    el(id).setAttribute('aria-selected', String(nazwa === klucz));
+  }
+  if (nazwa === 'siec') rysujSiec();
+  else if (nazwa === 'magazyn') rysujMagazyn();
+  else rysujKonsole();
 }
 
 el('zakladka-konsola').addEventListener('click', () => pokazZakladkeDoku('konsola'));
 el('zakladka-siec').addEventListener('click', () => pokazZakladkeDoku('siec'));
+el('zakladka-magazyn').addEventListener('click', () => pokazZakladkeDoku('magazyn'));
 
-konsolaFiltr.addEventListener('input', () => { if (zakladkaDoku === 'siec') rysujSiec(); });
+konsolaFiltr.addEventListener('input', () => {
+  if (zakladkaDoku === 'siec') rysujSiec();
+  else if (zakladkaDoku === 'magazyn') rysujMagazyn();
+});
 konsolaFiltr.addEventListener('input', rysujKonsole);
 konsolaPoziom.addEventListener('change', rysujKonsole);
 el('konsola-wyczysc').addEventListener('click', async () => {
@@ -1205,7 +1255,9 @@ konsolaPole.addEventListener('keydown', (zd) => {
 // Konsola pokazuje komunikaty AKTYWNEJ karty - przelaczenie karty odswieza bufor.
 window.lynx.naKarty(() => {
   if (dokKonsoli.classList.contains('ukryty')) return;
-  if (zakladkaDoku === 'siec') rysujSiec(); else odswiezKonsole();
+  if (zakladkaDoku === 'siec') rysujSiec();
+  else if (zakladkaDoku === 'magazyn') rysujMagazyn();
+  else odswiezKonsole();
 });
 
 // Skroty obslugiwane w powloce (menu aplikacji nie widzi Escape w rendererze).

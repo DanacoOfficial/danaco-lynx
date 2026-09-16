@@ -151,6 +151,7 @@
     <div id="dok-zakladki" role="tablist" aria-label="Widok doku">
       <button id="zakladka-konsola" role="tab" aria-selected="true" class="wybrana">Konsola</button>
       <button id="zakladka-siec" role="tab" aria-selected="false">Sieć</button>
+      <button id="zakladka-magazyn" role="tab" aria-selected="false">Magazyn</button>
     </div>
     <label class="drobne">Poziom
       <select id="konsola-poziom" aria-label="Filtr poziomu komunikatów">
@@ -178,6 +179,16 @@
       <tbody id="siec-lista"></tbody>
     </table>
   </div>
+  <div id="magazyn-widok" class="ukryty">
+    <div id="magazyn-podsumowanie" class="drobne">brak danych</div>
+    <table id="magazyn-tabela">
+      <thead>
+        <tr><th>Rodzaj</th><th>Nazwa</th><th>Wartość</th><th></th></tr>
+      </thead>
+      <tbody id="magazyn-lista"></tbody>
+    </table>
+  </div>
+
   <form id="konsola-wiersz">
     <span class="znak-zachety" aria-hidden="true">&gt;</span>
     <input id="konsola-pole" type="text" spellcheck="false" autocomplete="off"

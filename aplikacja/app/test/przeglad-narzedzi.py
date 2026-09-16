@@ -131,6 +131,21 @@ def main():
             ocen(ui, "window.lynx.siec.wyczysc().then(() => window.lynx.siec.podsumowanie()).then(s => s.zadan)") == 0)
     ocen(ui, "document.getElementById('zakladka-konsola').click()")
 
+    # --- Magazyn strony ---
+    ocen(ui, "window.lynx.konsola.wykonaj(\"localStorage.setItem('proba-lynx','wartosc-123') || 'ok'\")")
+    time.sleep(0.6)
+    spis = ocen(ui, "window.lynx.magazynStrony.spis()"
+                    ".then(s => JSON.stringify(s.lokalny.map(w => w.nazwa)))")
+    sprawdz('magazyn lokalny widoczny w spisie', 'proba-lynx' in str(spis), spis)
+    wiersze = ocen(ui, "(async () => { document.getElementById('zakladka-magazyn').click();"
+                       " await new Promise(r => setTimeout(r, 700));"
+                       " return document.getElementById('magazyn-lista').children.length })()")
+    sprawdz('tabela magazynu pokazuje wiersze', isinstance(wiersze, int) and wiersze >= 1, wiersze)
+    sprawdz('usuwanie klucza magazynu dziala',
+            ocen(ui, "window.lynx.magazynStrony.usun('lokalny','proba-lynx')"
+                     ".then(() => window.lynx.magazynStrony.spis()).then(s => s.lokalny.length)") == 0)
+    ocen(ui, "document.getElementById('zakladka-konsola').click()")
+
     # --- Narzedzia deweloperskie ---
     # Stan wyjsciowy: zamkniete (poprzedni przebieg mogl je zostawic otwarte).
     if ocen(ui, "window.lynx.narzedzia.stan()") is True:

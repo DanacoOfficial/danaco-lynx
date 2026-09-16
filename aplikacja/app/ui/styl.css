@@ -985,3 +985,20 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
   font-family: var(--dn-ff-mono);
 }
 #siec-tabela tr.wpis-blad td { color: var(--dn-blad-txt); }
+
+/* Zakladka "Magazyn": ciasteczka i magazyny strony */
+#magazyn-widok { flex: 1; overflow: auto; padding: var(--dn-od-2); }
+#magazyn-podsumowanie { margin-bottom: 6px; }
+#magazyn-tabela { width: 100%; border-collapse: collapse; font-size: var(--dn-fs-sm); }
+#magazyn-tabela th, #magazyn-tabela td {
+  text-align: left;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+  vertical-align: top;
+}
+#magazyn-tabela th { position: sticky; top: 0; background: var(--dn-panel); }
+#magazyn-tabela .magazyn-wartosc {
+  font-family: var(--dn-ff-mono);
+  max-width: 40vw;
+  overflow-wrap: anywhere;
+}

@@ -534,6 +534,48 @@ function zarejestrujIpc() {
     }),
   }));
 
+  // Magazyn strony: ciasteczka z sesji oraz localStorage/sessionStorage karty.
+  ipcMain.handle('magazyn-strony:spis', async () => {
+    const wc = karty && karty.aktywnaTresc();
+    if (!wc) return { url: '', ciastka: [], lokalny: [], sesyjny: [] };
+    const url = wc.getURL();
+    let ciastka = [];
+    if (/^https?:/i.test(url)) {
+      try {
+        ciastka = (await session.defaultSession.cookies.get({ url })).map((c) => ({
+          nazwa: c.name, wartosc: c.value, domena: c.domain, sciezka: c.path,
+          bezpieczne: Boolean(c.secure), tylkoHttp: Boolean(c.httpOnly),
+          wygasa: c.expirationDate ? Math.round(c.expirationDate * 1000) : 0,
+        }));
+      } catch { ciastka = []; }
+    }
+    // Wartosci skracamy: panel ma pokazac, co lezy w magazynie, a nie
+    // przeciagac przez IPC kilku megabajtow stanu aplikacji webowej.
+    const odczyt = `(() => { const zbierz = (m) => { try { return Object.keys(m)
+        .slice(0, 200).map((k) => ({ nazwa: k, wartosc: String(m.getItem(k)).slice(0, 300) })); }
+      catch (e) { return []; } };
+      return { lokalny: zbierz(localStorage), sesyjny: zbierz(sessionStorage) }; })()`;
+    let magazyny = { lokalny: [], sesyjny: [] };
+    try { magazyny = await wc.executeJavaScript(odczyt, true); } catch { /* strona bez magazynu */ }
+    return { url, ciastka, lokalny: magazyny.lokalny || [], sesyjny: magazyny.sesyjny || [] };
+  });
+  ipcMain.handle('magazyn-strony:usun', async (_zd, rodzaj, nazwa) => {
+    const wc = karty && karty.aktywnaTresc();
+    if (!wc) return false;
+    const url = wc.getURL();
+    if (rodzaj === 'ciastko') {
+      try { await session.defaultSession.cookies.remove(url, String(nazwa)); return true; }
+      catch { return false; }
+    }
+    const magazyn = rodzaj === 'sesyjny' ? 'sessionStorage' : 'localStorage';
+    try {
+      await wc.executeJavaScript(
+        `(() => { try { ${magazyn}.removeItem(${JSON.stringify(String(nazwa))}); return true; }
+          catch (e) { return false; } })()`, true);
+      return true;
+    } catch { return false; }
+  });
+
   ipcMain.handle('siec:lista', () => {
     const wc = karty && karty.aktywnaTresc();
     return wc ? siec.lista(wc.id) : [];
