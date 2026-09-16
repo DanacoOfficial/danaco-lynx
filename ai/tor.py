@@ -13,6 +13,8 @@ z doklejonym polem `tor`.
 """
 from __future__ import annotations
 
+import json
+import os
 import queue
 import re
 import threading
@@ -25,6 +27,10 @@ from silnik import BladSilnika, SilnikAtrapa, SilnikClaude, srodowisko_claude
 
 # Twarde ograniczenia toru — bieg bez końca nie może zablokować konta.
 LIMIT_KOLEJKI = 20
+# Ile wpisów historii trzymamy w pamięci i na dysku. Bez limitu historia toru
+# rosła bez końca — przy dłuższej pracy zajmowała pamięć procesu i nic jej nie
+# przycinało (audyt 16.09.2026).
+LIMIT_HISTORII = 200
 LIMIT_CZASU_BIEGU_S = 1800.0
 # Odstęp odpytywania kolejki zdarzeń silnika; kompromis między opóźnieniem
 # strumienia a obciążeniem procesora przy czterech torach naraz.
@@ -71,8 +77,46 @@ class Tor:
         # Wyczerpanie limitu konta: ustawiane po rozpoznaniu odpowiedzi, zdejmowane
         # przy pierwszym udanym biegu. Stan pamięci procesu, nie plik.
         self.limit_wyczerpany = False
-        # Historia rozmowy w pamięci procesu: [{'rola','tekst','czas'}].
+        # Historia rozmowy: [{'rola','tekst','czas'}]. Trzymana w pamięci
+        # i odkładana na dysk, żeby restart usługi nie kasował czterech wątków
+        # rozmowy (audyt 16.09.2026).
         self.historia: list[dict] = []
+        self._plik_historii = os.path.join(self.katalog_konta, 'historia-rozmowy.json')
+        self._wczytaj_historie()
+
+    # ── trwałość historii ──────────────────────────────────────────────────
+    def _wczytaj_historie(self) -> None:
+        try:
+            with open(self._plik_historii, 'r', encoding='utf-8') as plik:
+                dane = json.load(plik)
+            if isinstance(dane, list):
+                self.historia = dane[-LIMIT_HISTORII:]
+        except FileNotFoundError:
+            self.historia = []
+        except Exception as blad:  # uszkodzony plik nie może zatrzymać toru
+            if self._dziennik:
+                self._dziennik.zapisz({'zdarzenie': 'historia_nieczytelna',
+                                       'tor': self.id, 'blad': str(blad)})
+            self.historia = []
+
+    def _zapisz_historie(self) -> None:
+        if len(self.historia) > LIMIT_HISTORII:
+            self.historia = self.historia[-LIMIT_HISTORII:]
+        tymczasowy = self._plik_historii + '.tmp'
+        try:
+            os.makedirs(os.path.dirname(self._plik_historii), exist_ok=True)
+            with open(tymczasowy, 'w', encoding='utf-8') as plik:
+                json.dump(self.historia, plik, ensure_ascii=False)
+            os.replace(tymczasowy, self._plik_historii)
+            os.chmod(self._plik_historii, 0o600)
+        except Exception as blad:
+            if self._dziennik:
+                self._dziennik.zapisz({'zdarzenie': 'historia_niezapisana',
+                                       'tor': self.id, 'blad': str(blad)})
+            try:
+                os.unlink(tymczasowy)
+            except OSError:
+                pass
 
     # ── cykl życia ─────────────────────────────────────────────────────────
     def start(self) -> None:
@@ -127,6 +171,7 @@ class Tor:
                 self._silnik = None
         self.sesja = None
         self.historia = []
+        self._zapisz_historie()
 
     def stan(self) -> dict:
         return {
@@ -196,6 +241,7 @@ class Tor:
             )
 
         self.historia.append({'rola': 'operator', 'tekst': tekst, 'czas': time.time()})
+        self._zapisz_historie()
         self._rozglos(self.id, {'typ': 'start', 'id_biegu': bieg,
                                 'klient': zadanie.get('klient'),
                                 'kontekst': bool(kontekst)})
@@ -285,6 +331,7 @@ class Tor:
 
         self.limit_wyczerpany = False
         self.historia.append({'rola': 'asystent', 'tekst': tekst, 'czas': time.time()})
+        self._zapisz_historie()
         self._rozglos(self.id, {
             'typ': 'wynik', 'id_biegu': bieg, 'tekst': tekst,
             'czas_s': czas, 'tury': dane.get('num_turns'),

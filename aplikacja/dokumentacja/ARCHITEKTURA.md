@@ -129,6 +129,14 @@ dołączana; ustawienie `aiKontekstDomyslnie` to zmienia.
 Do modelu idzie **wyciąg czytnika**, nie surowy HTML: bez nawigacji, reklam
 i skryptów. Mniej tokenów i lepsza odpowiedź.
 
+### Trwałość rozmów
+
+Historia każdego toru leży w katalogu jego konta (`historia-rozmowy.json`,
+prawa 0600, zapis atomowy przez `.tmp` + `replace`) i wraca po restarcie
+usługi; wcześniej żyła wyłącznie w pamięci procesu, więc restart kasował
+cztery wątki rozmowy. Bufor jest przycinany do 200 wpisów — wcześniej rósł
+bez ograniczenia (audyt 16.09.2026).
+
 ### Rola modelu
 
 `konfiguracja/system-lynx.md` po stronie rdzenia nadaje modelowi rolę asystenta
