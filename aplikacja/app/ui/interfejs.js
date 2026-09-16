@@ -198,8 +198,13 @@ function menuKarty(karta, x, y) {
       akcja: () => przypiszDoGrupy(karta, g.id),
     })),
     { nazwa: 'Nowa grupa z tej karty…', akcja: () => nowaGrupaZKarty(karta) },
-    ...(karta.grupa ? [{ nazwa: 'Usuń z grupy',
-      akcja: () => przypiszDoGrupy(karta, null) }] : []),
+    ...(karta.grupa ? [
+      { nazwa: 'Usuń z grupy', akcja: () => przypiszDoGrupy(karta, null) },
+      { nazwa: 'Zmień nazwę grupy…', akcja: () => zmienNazweGrupy(karta.grupa) },
+      { nazwa: 'Zmień barwę grupy', akcja: () => zmienBarweGrupy(karta.grupa) },
+      { nazwa: 'Zamknij karty tej grupy', akcja: () => zamknijGrupe(karta.grupa) },
+      { nazwa: 'Rozwiąż grupę', akcja: () => rozwiazGrupe(karta.grupa) },
+    ] : []),
     { rozdzielnik: true },
     { nazwa: 'Zamknij pozostałe', akcja: () => window.lynx.zamknijPozostale(karta.id) },
     { nazwa: 'Zamknij karty na prawo', akcja: () => window.lynx.zamknijNaPrawo(karta.id) },
@@ -224,6 +229,49 @@ async function nowaGrupaZKarty(karta) {
   await odswiezGrupy();
   await window.lynx.grupaKarty(karta.id, grupa.id);
   powiadom('Założono grupę „' + grupa.nazwa + '".', 'sukces');
+}
+
+/** Zmiana nazwy grupy - grupy dotad nie mialy zadnego menedzera. */
+async function zmienNazweGrupy(idGrupy) {
+  const grupa = grupy.get(idGrupy);
+  if (!grupa) return;
+  const nazwa = await zapytajOTekst('Nowa nazwa grupy', grupa.nazwa);
+  if (!nazwa) return;
+  await window.lynx.grupy.zmien(idGrupy, { nazwa });
+  await odswiezGrupy();
+  renderujKarty(karty);
+  powiadom('Grupa nazywa się teraz „' + nazwa + '".', 'sukces');
+}
+
+/** Kolejna barwa z palety - bez osobnego okna wyboru. */
+async function zmienBarweGrupy(idGrupy) {
+  const grupa = grupy.get(idGrupy);
+  if (!grupa) return;
+  const klucze = Object.keys(BARWY_GRUP);
+  const nastepna = klucze[(klucze.indexOf(grupa.barwa) + 1) % klucze.length];
+  await window.lynx.grupy.zmien(idGrupy, { barwa: nastepna });
+  await odswiezGrupy();
+  renderujKarty(karty);
+  powiadom('Barwa grupy: ' + nastepna);
+}
+
+/** Zamyka wszystkie karty grupy (przypiete zostaja - tak jak wszedzie indziej). */
+async function zamknijGrupe(idGrupy) {
+  const doZamkniecia = karty.filter((k) => k.grupa === idGrupy && !k.przypieta);
+  for (const k of doZamkniecia) await window.lynx.zamknijKarte(k.id);
+  powiadom('Zamknięto kart: ' + doZamkniecia.length);
+}
+
+/** Rozwiazuje grupe: karty zostaja, tracą tylko przynaleznosc. */
+async function rozwiazGrupe(idGrupy) {
+  const grupa = grupy.get(idGrupy);
+  for (const k of karty.filter((x) => x.grupa === idGrupy)) {
+    await window.lynx.grupaKarty(k.id, null);
+  }
+  await window.lynx.grupy.usun(idGrupy);
+  await odswiezGrupy();
+  renderujKarty(karty);
+  powiadom('Rozwiązano grupę' + (grupa ? ' „' + grupa.nazwa + '"' : '') + '.');
 }
 
 /**

@@ -54,15 +54,24 @@
 
       const tdDecyzja = document.createElement('td');
       const wybor = document.createElement('select');
-      for (const [wartosc, etykieta] of [['zgoda', 'Zezwolone'], ['odmowa', 'Zablokowane']]) {
+      // 'pytaj' kasuje zapamietana decyzje: przy nastepnej prosbie strona
+      // znow zapyta. Dotad jedyna droga powrotu bylo usuniecie wpisu.
+      for (const [wartosc, etykieta] of [['zgoda', 'Zezwolone'], ['odmowa', 'Zablokowane'],
+        ['pytaj', 'Pytaj za każdym razem']]) {
         const opcja = document.createElement('option');
         opcja.value = wartosc;
         opcja.textContent = etykieta;
         if (p.decyzja === wartosc) opcja.selected = true;
         wybor.appendChild(opcja);
       }
-      wybor.addEventListener('change', () =>
-        most.uprawnieniaUstaw(p.origin, p.uprawnienie, wybor.value));
+      wybor.addEventListener('change', async () => {
+        if (wybor.value === 'pytaj') {
+          await most.uprawnieniaUsun(p.klucz);
+          wczytaj();
+          return;
+        }
+        await most.uprawnieniaUstaw(p.origin, p.uprawnienie, wybor.value);
+      });
       tdDecyzja.appendChild(wybor);
       tr.appendChild(tdDecyzja);
 
