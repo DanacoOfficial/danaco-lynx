@@ -98,7 +98,9 @@ usunięte z obu miejsc, żeby nie krążyły pakiety tej samej wersji na różny
 
 AppImage uruchomiono kontrolnie pod Xvfb: powłoka wstaje, panel łączy się
 z rdzeniem AI (`online`, cztery tory), strona `lynx://pobierania` się otwiera. Na serwerze AppImage
-wymaga `--appimage-extract-and-run` jako **pierwszej** flagi (brak FUSE);
+wymaga `--appimage-extract-and-run` jako **pierwszej** flagi (brak FUSE)
+i `TMPDIR` wskazującego dysk (np. `/var/tmp/...`), bo rozpakowanie do `/tmp`
+przepełnia tmpfs;
 u Operatora, z FUSE, wystarczy dwuklik.
 
 **Przed publikacją sprawdź, czy pakiety są nowsze niż kod.** Każda poprawka
