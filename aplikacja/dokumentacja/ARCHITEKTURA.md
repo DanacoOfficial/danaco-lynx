@@ -316,6 +316,15 @@ dokumentu nie przejmuje. Zapis karty czyszczony jest przy `did-navigate`, żeby
 ostrzeżenie nie przeszło na następną stronę. Panel kłódki wymienia hosty z nazwy
 (`strona:mieszana-tresc`), więc ostrzeżenie da się sprawdzić.
 
+**Zasięg tego wskaźnika jest z założenia wąski.** Karty pracują na domyślnych
+ustawieniach Chromium (`webSecurity: true`, `allowRunningInsecureContent: false`),
+a te same blokują treść aktywną i podnoszą albo blokują bierną, zanim żądanie
+dojdzie do obserwatora. Moduł jest więc **drugą linią**, obejmującą to, co przez
+tę blokadę przechodzi — nie podstawowym mechanizmem obrony. Sprawdzony testem
+jednostkowym na atrapie sesji (`app/test/mieszana-tresc.test.js`, 11 sprawdzeń);
+**na żywej stronie z treścią mieszaną nie był ćwiczony**, bo wymaga witryny,
+której Chromium nie odetnie wcześniej.
+
 ### Materiał mTLS nie jedzie w pakiecie
 
 Katalog `app/tls/` jest **wyłączony z instalatora**. Wcześniej `extraResources`
