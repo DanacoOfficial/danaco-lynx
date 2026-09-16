@@ -12,7 +12,7 @@ mark: Danaco Core CRS
 
 # Danaco Lynx
 
-Firmowa przeglądarka Grupy Danaco: powłoka na silniku Chromium przez Electron 37,
+Firmowa przeglądarka Grupy Danaco: powłoka na silniku Chromium przez Electron 41,
 z wbudowanym **modułem Danaco AI** pracującym na **czterech kontach
 subskrypcyjnych jednocześnie**.
 

@@ -13,7 +13,7 @@ mark: Danaco Core CRS
 # Danaco Lynx — architektura
 
 Firmowa przeglądarka Grupy Danaco: powłoka na silniku Chromium poprzez
-**Electron 37.x**, z wbudowanym **modułem Danaco AI** pracującym na czterech
+**Electron 41.x**, z wbudowanym **modułem Danaco AI** pracującym na czterech
 kontach subskrypcyjnych jednocześnie.
 
 ## Spis treści
@@ -546,11 +546,33 @@ koszt osobnego renderera Chromium; po to jest usypianie kart bezczynnych.
 Poprzedni pomiar (04.09.2026) dawał 7 / 808 MB, 19 / 2066 MB i 6 / 719 MB —
 wartości tego samego rzędu.
 
-Weryfikacja z pełnego łańcucha (16.09.2026, Xvfb + CDP): start bez błędów,
+Weryfikacja z pełnego łańcucha (16.09.2026, Electron 41.10.7, Xvfb + CDP): start bez błędów,
 połączenie z rdzeniem, cztery tory w panelu, przegląd powłoki 51/51, przegląd
 stron 20/20, audyty kontrastu 36 i 1420 pomiarów bez usterki. Bieg modelu
 sprawdzony na torze z wolnym limitem; tor `core` ma w tym tygodniu wyczerpany
 limit subskrypcji (reset 21.09.2026) i rdzeń zgłasza to jako `limit_konta`.
+
+### Podniesienie Electrona: 37 → 41
+
+Linia 37 miała otwarte zgłoszenie bezpieczeństwa bez poprawki w tej samej linii.
+Podniesienie przebiegło dwoma krokami, bo **40.x ma własne, osobne zgłoszenie**
+(`GHSA-9f4c-93c8-jc8g`, obejście `allow-popups` w ramce w piaskownicy, zakres
+`40.0.0-alpha.2 – 41.10.2`). Dopiero **41.10.7** daje `npm audit` bez ani jednej
+podatności. `npm` podpowiadał skok na 44.4.1; wybraliśmy najmniejszy, który
+zamyka zgłoszenie, żeby ograniczyć zakres zmian do oceny.
+
+Powierzchnia API, na której stoi powłoka — `BaseWindow`, `WebContentsView`,
+`session.extensions`, `webRequest` — przeszła bez zmian w kodzie. Nie trzeba
+było poprawić ani jednej linii.
+
+**Pomyłka warta zapamiętania:** przy pierwszym przebiegu przegląd powłoki dał
+50/51 na sprawdzeniu „bieg w tle kończy się i czeka na powrót". Wyglądało to na
+regresję strumienia AI po podniesieniu. Rozstrzygnięcie wymagało rozdzielenia
+warstw: rdzeń odpytany wprost odpowiedział w 2,9 s, a panel w przeglądarce
+dostał odpowiedź w 1,9 s i wyrysował ją w wątku. Sprawdzenie ma okno 30 s i
+bywa ciasne, gdy bieg modelu trafi na wolniejszą chwilę. Powtórny przebieg:
+51/51. Zanim uzna się taki wynik za regresję wydania, trzeba odpytać rdzeń
+z pominięciem powłoki.
 
 ## 9. Pułapki potwierdzone w praktyce
 
@@ -647,16 +669,6 @@ znajdowały niczego z diakrytyką.
   Electron ich nie implementuje.
 - **Klucz licencyjny `electron-chrome-extensions`** — decyzja niezmieniona,
   działamy na natywnym `session.extensions`.
-- **Podniesienie Electrona z linii 37 do 40+.** Doradztwo bezpieczeństwa
-  `npm audit` obejmuje całą linię 37 i wskazuje jako pierwsze naprawione
-  wydanie 40.10.3 — w linii 37 poprawki nie ma, więc zamknięcie zgłoszenia
-  wymaga skoku o trzy wydania główne. Próba podniesienia na danaco-system
-  przerwała się na braku miejsca na dysku (macierz zajęta w 96%, wolne 3,5 GB
-  przy zapotrzebowaniu pobrania i rozpakowania ~1 GB), a przerwana instalacja
-  zostawia niesprawne `node_modules`. Do wykonania po zwolnieniu miejsca;
-  baterię weryfikacyjną (82 sprawdzenia jednostkowe, 51 przeglądu powłoki,
-  20 stron, audyt konsoli i kontrastu) mamy gotową i wystarczającą, żeby taki
-  skok ocenić.
 - **Szczegóły certyfikatu po kliknięciu kłódki** (wystawca, termin ważności,
   łańcuch zaufania). Panel kłódki podaje dziś adres, powiększenie, liczbę
   zablokowanych żądań i hosty treści mieszanej. Odczyt samego certyfikatu

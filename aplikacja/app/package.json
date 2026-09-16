@@ -16,13 +16,13 @@
     "test:lacznik": "node test/lacznik.test.mjs"
   },
   "devDependencies": {
-    "electron": "^37.10.3",
+    "electron": "41.10.7",
     "electron-builder": "^26.0.0"
   },
   "build": {
     "appId": "pl.danaco.lynx",
     "productName": "Danaco Lynx",
-    "electronVersion": "37.10.3",
+    "electronVersion": "41.10.7",
     "directories": {
       "output": "dist",
       "buildResources": "build"
