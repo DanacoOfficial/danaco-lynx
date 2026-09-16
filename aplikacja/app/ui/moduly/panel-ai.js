@@ -412,9 +412,12 @@ export class PanelAI {
         if (zd.kod === 'limit_konta') {
           this.wyczerpane.add(tor);
           // Komunikat o limicie splynal juz jako delta - usuwamy go z watku,
-          // zeby nie stal w miejscu odpowiedzi na polecenie operatora.
-          if (bieg && bieg.wpis && bieg.wpis._wezel) {
-            const bable = bieg.wpis._wezel.parentNode;
+          // zeby nie stal w miejscu odpowiedzi na polecenie operatora. Bieg w
+          // tle nie ma wezla DOM, wiec wpis kasujemy niezaleznie od niego -
+          // inaczej wracal przy przelaczeniu na ten tor.
+          if (bieg && bieg.wpis) {
+            const wezel = bieg.wpis._wezel;
+            const bable = wezel && wezel.parentNode;
             if (bable && bable.parentNode) bable.parentNode.removeChild(bable);
             const watek = this._watek(tor);
             const i = watek.indexOf(bieg.wpis);
