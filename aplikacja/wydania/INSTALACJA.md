@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916e.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916f.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916e.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916e.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916e.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916f.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916f.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916f.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916e.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916e.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916f.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916f.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916e.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916f.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
@@ -57,7 +57,9 @@ Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
   i podpowiedzi była pisana bez ogonków.
 - **Kłódka pokazuje stan połączenia.** Wcześniej we wszystkich stanach
   wyświetlała znak zapytania — sam stan był wyliczany prawidłowo, błędna była
-  tylko warstwa znaku.
+  tylko warstwa znaku. Rozpoznaje też treść mieszaną: strona po HTTPS
+  wczytująca skrypty po HTTP nie wygląda już na bezpieczną, nawet jeśli host
+  ma ręczny wyjątek certyfikatu.
 - **Przełącznik kont panelu AI z klawiatury** — strzałki przechodzą między
   torami, **Home** i **End** skaczą na skraj, a **Tab** nie przechodzi już
   przez wszystkie cztery zakładki po drodze do wątku.

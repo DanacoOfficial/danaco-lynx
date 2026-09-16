@@ -79,8 +79,14 @@ zużycia subskrypcji).
   a pasek zakładek bez zakładek zwija się zamiast zajmować wiersz.
 - **Rdzeń AI jako usługa systemd** — `danaco-lynx-ai.service` zainstalowany
   i włączony; bez niego panel stoi na „ŁĄCZENIE…" bez czterech torów.
-- **Kontrast powłoki na progu WCAG AA** w obu motywach, pilnowany osobnym
-  audytem; przełącznik kont opisany dla czytnika ekranu (`aria-selected`).
+- **Kontrast całego interfejsu na progu WCAG AA** w obu motywach — powłoki
+  i 20 stron wewnętrznych — pilnowany dwoma audytami.
+- **Przełącznik kont z klawiatury i dla czytnika ekranu** — strzałki, Home, End,
+  `aria-selected`, roving tabindex.
+- **Kłódka pokazuje stan połączenia** (wcześniej zawsze znak zapytania)
+  i rozpoznaje treść mieszaną, z treścią aktywną ważniejszą od wyjątku
+  certyfikatu.
+- **Polskie znaki w tekście interfejsu** — etykiety, komunikaty i podpowiedzi.
 
 ## Czego przeglądarka NIE robi
 
