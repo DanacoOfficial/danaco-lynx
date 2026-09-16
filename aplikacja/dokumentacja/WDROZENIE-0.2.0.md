@@ -147,16 +147,19 @@ python3 test/przeglad-powloki.py           # 52 sprawdzenia
 DISPLAY=:77 import -window root /tmp/lynx-po-wdrozeniu.png
 ```
 
-Przegląd musi dać **51 zaliczonych, 0 błędów**, a `test/przeglad-stron.py`
-**20/20**. Zrzut ekranu jest częścią protokołu — bez niego krok interfejsu nie
+Przegląd musi dać **52 zaliczone, 0 błędów**, a `test/przeglad-stron.py`
+**20/20**. Dochodzą audyty: `test/audyt-dostepnosci-stron.py` (0 usterek)
+oraz `test/audyt-kontrastu-stron.py` (0 węzłów poniżej progu); oba przyjmują
+`LYNX_PORT`, więc da się je puścić na zbudowanym pakiecie. Zrzut ekranu jest częścią protokołu — bez niego krok interfejsu nie
 jest zamknięty.
 
 ### 2.4. Pakiety 0.1.0 na stronie pobrań niosą klucz mTLS
 
 Katalog `wydania-publiczne/` jest serwowany przez Caddy pod
 `hub.danaco-core.pl/wydania/` (blok `handle_path /wydania/*`, dostęp za
-`basic_auth`, konto `operator`). Leżą w nim **wyłącznie pakiety 0.1.0
-z 30.07.2026**, zbudowane jeszcze z `extraResources` wnoszącym katalog `tls`.
+`basic_auth`, konto `operator`). Leżały w nim **pakiety 0.1.0
+z 30.07.2026**, zbudowane jeszcze z `extraResources` wnoszącym katalog `tls`
+(stan sprzed 16.09.2026 — dziś leży tam wydanie `20260916l`).
 
 Sprawdzone bez rozpakowywania całości — wykaz zawartości pakietu `deb`:
 
@@ -171,7 +174,7 @@ Klucz prywatny klienta był więc do pobrania przez sieć każdemu, kto zna has�
 konta `operator`.
 
 **WYKONANE 16.09.2026.** Pakiety 0.1.0 zdjęte ze strony pobrań, w ich miejsce
-wydanie `20260916g`, które katalogu `tls` nie zawiera (sprawdzone wykazem
+kolejne wydania z tego dnia — obecnie `20260916l` — które katalogu `tls` nie zawierają (sprawdzone wykazem
 zawartości `deb`: zero trafień na `resources/tls`). Katalog zachowuje
 dotychczasowe prawa `0640` i pozostaje za `basic_auth`. Materiał WireGuard
 i APK e-Administratora **nietknięte** — są tam celowo, jako droga
