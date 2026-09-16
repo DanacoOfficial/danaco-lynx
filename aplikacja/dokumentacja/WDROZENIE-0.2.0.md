@@ -161,14 +161,23 @@ ar p danaco-lynx_0.1.0_amd64_20260730b.deb data.tar.xz | tar -tJ | grep tls
 # ./opt/Danaco Lynx/resources/tls/ca.crt
 ```
 
-Klucz prywatny klienta jest więc do pobrania przez sieć każdemu, kto zna
-hasło konta `operator`. Wydania od `20260916b` katalogu `tls` nie zawierają
-(§ 2.2), więc zastąpienie pakietów na stronie pobrań zdejmuje ten materiał
-z endpointu.
+Klucz prywatny klienta był więc do pobrania przez sieć każdemu, kto zna hasło
+konta `operator`.
 
-**Decyzja należy do Operatora** — podmiana zmienia to, co pobierają stacje.
-Do rozważenia razem: wymiana samego materiału mTLS, skoro dotychczasowy był
-rozdawany w instalatorze.
+**WYKONANE 16.09.2026.** Pakiety 0.1.0 zdjęte ze strony pobrań, w ich miejsce
+wydanie `20260916g`, które katalogu `tls` nie zawiera (sprawdzone wykazem
+zawartości `deb`: zero trafień na `resources/tls`). Katalog zachowuje
+dotychczasowe prawa `0640` i pozostaje za `basic_auth`. Materiał WireGuard
+i APK e-Administratora **nietknięte** — są tam celowo, jako droga
+provisioningu stacji.
+
+Źródła 0.1.0 zostają w commicie bazowym repozytorium, więc pakiet da się
+odtworzyć, gdyby był potrzebny.
+
+**Do wykonania przez Operatora: wymiana samego materiału mTLS.** Klucz był
+rozdawany w instalatorze przez półtora miesiąca, więc należy go traktować jako
+ujawniony niezależnie od tego, że pakiety już go nie niosą. Wymaga dostępu do
+CA Danaco.
 
 ## 5. Czego wdrożenie nie zamyka
 
