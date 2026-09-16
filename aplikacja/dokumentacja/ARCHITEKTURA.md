@@ -109,6 +109,13 @@ ignorowane i wszystko trafia do wspólnej sesji. Dotychczasowy klient
 `eadmin-rdzen.js` zostaje w drzewie jako implementacja odniesienia tej ścieżki;
 `main.js` używa `ai-rdzen.js`.
 
+W tej samej roli został `ui/eadmin/lacznik.js` — łącznik **HTTP** panelu z 0.1.0.
+Powłoka 0.2.0 go **nie ładuje** (`ui/index.html` nie ma do niego odwołania,
+`ustawienia.js` trzyma tylko klucze, których on używał). Jego test
+(`app/test/lacznik.test.mjs`, 5 sprawdzeń) pilnuje więc implementacji
+odniesienia, a nie ścieżki, którą chodzi produkt — warto o tym pamiętać,
+czytając łączną liczbę sprawdzeń.
+
 ### Narzędzia kontekstu strony
 
 Sześć przycisków nad wątkiem: **Streszcz**, **Wyjaśnij** (zaznaczenie),
