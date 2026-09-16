@@ -94,6 +94,28 @@
       color: var(--dn-tekst-3);
       line-height: var(--dn-lh-bazowy);
     }
+    /* Widzety pulpitu: pogoda, poczta, YouTube, uslugi Danaco. */
+    .widzety {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    .widzet {
+      text-align: left;
+      border: 1px solid var(--dn-obrys);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--dn-panel);
+      cursor: pointer;
+      color: inherit;
+      font: inherit;
+    }
+    .widzet:hover { border-color: var(--dn-zloto-500); }
+    .widzet:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }
+    .widzet .tytul { display: block; font-weight: 600; margin-bottom: 4px; }
+    .widzet .glowna { display: block; font-size: 22px; line-height: 1.2; }
+    .widzet .drobne { display: block; color: var(--dn-tekst-3); font-size: 12px; margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -124,6 +146,16 @@
       <button data-cel="lynx://ai">Konta AI</button>
       <button data-cel="lynx://skroty">Skróty</button>
     </div>
+
+    <section id="sekcja-widzety" class="ukryty">
+      <h2>Pulpit</h2>
+      <div class="widzety" id="widzety"></div>
+    </section>
+
+    <section id="sekcja-moje" class="ukryty">
+      <h2>Moje kafle</h2>
+      <div class="kafle" id="kafle-moje"></div>
+    </section>
 
     <section id="sekcja-zakladki">
       <h2>Zakładki</h2>
@@ -173,6 +205,81 @@
 
   for (const przycisk of document.querySelectorAll('.szybkie button')) {
     przycisk.addEventListener('click', () => most.nawiguj(przycisk.dataset.cel));
+  }
+
+  // --- Widzety i wlasne kafle pulpitu (personalizacja konta) ---
+  function widzet(tytul, glowna, drobne, akcja) {
+    const b = document.createElement('button');
+    b.className = 'widzet';
+    const t = document.createElement('span');
+    t.className = 'tytul';
+    t.textContent = tytul;
+    const g = document.createElement('span');
+    g.className = 'glowna';
+    g.textContent = glowna;
+    const d = document.createElement('span');
+    d.className = 'drobne';
+    d.textContent = drobne;
+    b.append(t, g, d);
+    if (akcja) b.addEventListener('click', akcja);
+    return b;
+  }
+
+  async function rysujPulpit() {
+    const konto = await most.kontaAktywne();
+    if (!konto) return;
+    const p = (konto.personalizacja && konto.personalizacja.pulpit) || {};
+    const widoczne = p.widzety || {};
+    const pojemnik = el('widzety');
+    pojemnik.textContent = '';
+
+    if (widoczne.pogoda !== false) {
+      const kafelek = widzet('Pogoda', '…', p.miasto || 'Warszawa',
+        () => most.nawiguj('https://open-meteo.com/'));
+      pojemnik.appendChild(kafelek);
+      most.pulpitPogoda(p.miasto).then((w) => {
+        if (w && w.ok) {
+          kafelek.querySelector('.glowna').textContent = w.temperatura + ' °C';
+          kafelek.querySelector('.drobne').textContent = w.miasto + ' · ' + w.opis + ' · wiatr ' + w.wiatr + ' km/h';
+        } else {
+          kafelek.querySelector('.glowna').textContent = '—';
+          kafelek.querySelector('.drobne').textContent = (w && w.blad) || 'brak danych';
+        }
+      });
+    }
+
+    if (widoczne.poczta !== false) {
+      const adres = p.poczta || 'https://mail.danaco-core.pl';
+      const kafelek = widzet('Skrzynka', 'Otwórz', adres.replace(/^https?:\/\//, ''),
+        () => most.nawiguj(adres));
+      pojemnik.appendChild(kafelek);
+      if (p.zrodloPoczty) {
+        most.pulpitPoczta(p.zrodloPoczty).then((w) => {
+          if (w && w.ok) {
+            kafelek.querySelector('.glowna').textContent = w.nieprzeczytane + ' nieprzeczytanych';
+            kafelek.querySelector('.drobne').textContent = w.tytul || adres;
+          }
+        });
+      }
+    }
+
+    if (widoczne.youtube !== false) {
+      pojemnik.appendChild(widzet('YouTube', 'Otwórz', 'szybkie wejście',
+        () => most.nawiguj('https://www.youtube.com/')));
+    }
+
+    if (widoczne.uslugi !== false) {
+      pojemnik.appendChild(widzet('Usługi Danaco', 'Hub · LEX · Mail', 'dostępność i wejścia',
+        () => most.nawiguj('lynx://danaco')));
+    }
+
+    el('sekcja-widzety').classList.toggle('ukryty', pojemnik.children.length === 0);
+
+    const moje = Array.isArray(p.kafle) ? p.kafle : [];
+    const cel = el('kafle-moje');
+    cel.textContent = '';
+    for (const k of moje) cel.appendChild(kafel(k.nazwa, k.adres));
+    el('sekcja-moje').classList.toggle('ukryty', moje.length === 0);
   }
 
   // --- Kafle ---
@@ -288,6 +395,9 @@
     const kafli = wyniki.reduce((s, w) => s + (Number(w) || 0), 0);
     if (kafli < 3) pokazPierwszeKroki();
   });
+
+  // Pulpit personalizowany: widzety i wlasne kafle konta aktywnego.
+  rysujPulpit().catch(() => { /* brak mostu - pulpit po prostu sie nie pokaze */ });
 </script>
 </body>
 </html>

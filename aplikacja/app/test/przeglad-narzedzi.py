@@ -262,6 +262,12 @@ def main():
             ocen(ui, "window.lynx.listaZakladek().then(l => l.length)") == w_glownym)
     ocen(ui, "window.lynx.konta.usun('%s')" % ident)
 
+    # --- Pulpit personalizowany ---
+    ocen(ui, "window.lynx.nawiguj('lynx://start')")
+    time.sleep(4)
+    widzety = ocen(ui, "window.lynx.konta.aktywne().then(k => k ? 1 : 0)")
+    sprawdz('konto aktywne dostepne dla pulpitu', widzety == 1, widzety)
+
     # --- Uslugi Grupy Danaco ---
     spis = ocen(ui, "window.lynx.nowaKarta('lynx://danaco').then(() => true)")
     sprawdz('strona uslug otwiera sie', spis is True, spis)

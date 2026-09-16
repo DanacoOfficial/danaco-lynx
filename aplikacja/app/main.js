@@ -31,6 +31,7 @@ const siec = require('./siec');
 const aplikacje = require('./aplikacje');
 const uslugi = require('./uslugi');
 const konta = require('./konta');
+const pulpit = require('./pulpit');
 const grupy = require('./grupy');
 const przestrzenie = require('./przestrzenie');
 const notatki = require('./notatki');
@@ -572,6 +573,10 @@ function zarejestrujIpc() {
   ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
   ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
   ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
+  // Widzety pulpitu: pogoda i skrzynka (strony lynx:// nie wychodza do sieci).
+  ipcMain.handle('pulpit:pogoda', (_zd, miasto) => pulpit.pogoda(miasto, Date.now()));
+  ipcMain.handle('pulpit:poczta', (_zd, adres) => pulpit.poczta(adres));
+
   // Konta uzytkownika: wlasne dane i personalizacja.
   ipcMain.handle('konta:lista', () => konta.lista());
   ipcMain.handle('konta:aktywne', () => konta.aktywne());

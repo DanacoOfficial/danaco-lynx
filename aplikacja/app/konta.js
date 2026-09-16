@@ -27,6 +27,9 @@ function domyslnaPersonalizacja() {
       widzety: { pogoda: true, poczta: true, youtube: true, uslugi: true },
       miasto: 'Warszawa',
       poczta: 'https://mail.danaco-core.pl',
+      // Wlasne zrodlo JSON z liczba nieprzeczytanych: {"nieprzeczytane": 7}.
+      // Puste = kafel skrzynki bez odpytywania czegokolwiek.
+      zrodloPoczty: '',
     },
   };
 }

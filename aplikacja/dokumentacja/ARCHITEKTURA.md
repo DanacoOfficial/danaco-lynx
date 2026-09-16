@@ -272,6 +272,35 @@ i pozwala usunąć pojedynczy wpis.
 Pełne DevTools Chromium otwiera `F12` albo `Ctrl+Shift+I` (tryb dokowany
 z prawej), a menu podręczne strony ma „Zbadaj element" i „Pokaż źródło strony".
 
+### Konta użytkownika
+
+`konta.js` trzyma listę kont w `konta.json`, a **każde konto ma własny katalog
+danych** (`userData/konta/<id>`; konto główne zostaje w korzeniu profilu, żeby
+dane sprzed wprowadzenia kont nie zniknęły). Przełączenie konta wywołuje
+`wczytajDaneKonta()`, które podpina `historia`, `zakladki`, `grupy`,
+`przestrzenie`, `notatki`, `zrzuty`, `hasla`, `aplikacje` i powiększenia do
+katalogu nowego konta — zmienia się cały zestaw danych, nie tylko skórka.
+
+Personalizacja konta: barwa akcentu (nadpisuje token `--dn-zloto-500`
+w powłoce), motyw, widoczność przycisków wstążki oraz układ pulpitu
+(widżety, własne kafle, miasto pogody, adres skrzynki).
+
+### Pulpit i integracje
+
+Strona startowa czyta personalizację konta i pokazuje widżety: **pogodę**
+(open-meteo, bez klucza; zapytanie zawiera wyłącznie nazwę miasta, odpowiedź
+trzymana 15 minut), **skrzynkę** (kafel wejścia, a przy podanym własnym źródle
+JSON `{"nieprzeczytane": N}` także licznik), **YouTube** i **usługi Danaco**.
+Po dane z sieci chodzi proces główny (`pulpit.js`) — strony `lynx://` mają CSP
+bez połączeń wychodzących.
+
+### Menu podręczne powłoki
+
+Prawy przycisk w pasku adresu i polach panelu daje wytnij/kopiuj/wklej,
+„Wklej i przejdź" oraz szybkie wejścia (nowa karta, odśwież, konsola,
+ustawienia). Wcześniej menu podręczne miały wyłącznie strony, a w powłoce
+prawy przycisk nie robił nic.
+
 ### Pionowy pasek kart
 
 Ustawienie **Karty → pasek kart jako kolumna z lewej** (`kartyPionowo`)
@@ -525,6 +554,8 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://dane-witryn` | spis witryn trzymających ciasteczka i magazyny, usuwanie per witryna |
 | `lynx://zadania` | menedżer zadań: pamięć i procesor każdej karty i procesu pomocniczego |
 | `lynx://aplikacje` | witryny zainstalowane jako aplikacje: dodanie, uruchomienie w osobnym oknie, usunięcie |
+| `lynx://konta` | konta użytkownika: zakładanie, przełączanie, barwa akcentu, wstążka narzędzi, układ pulpitu |
+| `lynx://danaco` | usługi Grupy Danaco z bieżącą dostępnością (Hub, LEX, Mail, witryna, rdzenie AI i Pilota) |
 | `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
 | `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge |
 | `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery |
@@ -574,7 +605,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 37 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 44 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

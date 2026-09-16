@@ -33,6 +33,10 @@ if (window.location.protocol === 'lynx:') {
     zakladkiImportujPlik: () => ipcRenderer.invoke('zakladki:importuj-plik'),
     zakladkiEksportujPlik: () => ipcRenderer.invoke('zakladki:eksportuj-plik'),
 
+    // Widzety pulpitu
+    pulpitPogoda: (miasto) => ipcRenderer.invoke('pulpit:pogoda', miasto),
+    pulpitPoczta: (adres) => ipcRenderer.invoke('pulpit:poczta', adres),
+
     // Konta uzytkownika i personalizacja
     kontaLista: () => ipcRenderer.invoke('konta:lista'),
     kontaAktywne: () => ipcRenderer.invoke('konta:aktywne'),

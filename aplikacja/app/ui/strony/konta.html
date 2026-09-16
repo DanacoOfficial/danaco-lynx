@@ -70,6 +70,11 @@
     <label style="display:block;margin-top:10px">Adres skrzynki pocztowej
       <input id="poczta" type="text" placeholder="https://mail.danaco-core.pl" style="width:min(420px,100%)">
     </label>
+    <label style="display:block;margin-top:10px">Źródło liczby nieprzeczytanych (JSON)
+      <input id="zrodlo-poczty" type="text" placeholder="https://…/nieprzeczytane.json" style="width:min(420px,100%)">
+    </label>
+    <p class="podtytul" style="margin:4px 0 0">Adres ma zwracać <code>{"nieprzeczytane": 7}</code>.
+      Puste pole oznacza sam kafel wejścia do skrzynki, bez odpytywania.</p>
 
     <h3>Własne kafle pulpitu</h3>
     <div id="kafle"></div>
@@ -227,6 +232,7 @@
     el('motyw-konta').value = konto.personalizacja.motyw || '';
     el('miasto').value = konto.personalizacja.pulpit.miasto || '';
     el('poczta').value = konto.personalizacja.pulpit.poczta || '';
+    el('zrodlo-poczty').value = konto.personalizacja.pulpit.zrodloPoczty || '';
     rysujKafle();
   }
 
@@ -239,6 +245,7 @@
   el('motyw-konta').addEventListener('change', (z) => zapisz({ personalizacja: { motyw: z.target.value } }));
   el('miasto').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { miasto: z.target.value.trim() } } }));
   el('poczta').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { poczta: z.target.value.trim() } } }));
+  el('zrodlo-poczty').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { zrodloPoczty: z.target.value.trim() } } }));
   el('kafel-dodaj').addEventListener('click', async () => {
     const nazwa = el('kafel-nazwa').value.trim();
     const adres = el('kafel-adres').value.trim();
