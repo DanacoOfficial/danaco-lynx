@@ -21,7 +21,7 @@ PORT = __import__('os').environ.get('LYNX_PORT', '9222')
 STRONY = ['start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawienia',
           'rozszerzenia', 'hasla', 'czytnik', 'notatki', 'zrzuty', 'przestrzenie',
           'uprawnienia', 'dane-witryn', 'zadania', 'ai', 'tarcza', 'skroty',
-          'informacje', 'ostrzezenie-cert']
+          'informacje', 'aplikacje', 'ostrzezenie-cert']
 
 
 def cele():

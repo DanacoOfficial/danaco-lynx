@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - witryny zainstalowane jako aplikacje (lynx://aplikacje) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Aplikacje witryn</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .pasek-narzedzi { display: flex; align-items: center; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+    .adres { color: var(--dn-tekst-3); font-size: 12px; word-break: break-all; }
+    .stan-otwarta { color: var(--dn-sukces-txt); font-size: 12px; }
+    td.akcje { white-space: nowrap; text-align: right; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Aplikacje witryn</h1>
+      <p class="podtytul">Witryna zainstalowana jako aplikacja otwiera się w osobnym
+        oknie bez paska kart — zachowuje się jak program, a nie jak jedna z dwudziestu
+        kart. Odsyłacze poza jej domenę trafiają do przeglądarki systemowej.</p>
+    </div>
+  </div>
+
+  <div class="pasek-narzedzi">
+    <input id="nowy-adres" type="text" placeholder="https://przyklad.pl" aria-label="Adres witryny" style="flex:1;min-width:240px">
+    <input id="nowa-nazwa" type="text" placeholder="Nazwa (opcjonalnie)" aria-label="Nazwa aplikacji">
+    <button id="dodaj" class="glowny">Dodaj aplikację</button>
+  </div>
+  <p id="komunikat" class="podtytul"></p>
+
+  <table>
+    <thead>
+      <tr><th>Aplikacja</th><th>Adres</th><th></th></tr>
+    </thead>
+    <tbody id="ciało"></tbody>
+  </table>
+  <p id="pusto" class="podtytul">Nie zainstalowano jeszcze żadnej aplikacji.
+    Adres bieżącej strony dodasz też z menu Lynx: „Zainstaluj stronę jako aplikację”.</p>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  function komunikat(tekst) { el('komunikat').textContent = tekst || ''; }
+
+  function przycisk(etykieta, klasa, akcja) {
+    const b = document.createElement('button');
+    b.textContent = etykieta;
+    if (klasa) b.className = klasa;
+    b.addEventListener('click', akcja);
+    return b;
+  }
+
+  async function rysuj() {
+    const pozycje = await most.aplikacjeLista();
+    const ciało = el('ciało');
+    ciało.textContent = '';
+    el('pusto').hidden = pozycje.length > 0;
+    for (const p of pozycje) {
+      const tr = document.createElement('tr');
+
+      const tdNazwa = document.createElement('td');
+      tdNazwa.textContent = p.nazwa;
+      if (p.otwarta) {
+        const stan = document.createElement('div');
+        stan.className = 'stan-otwarta';
+        stan.textContent = 'okno otwarte';
+        tdNazwa.appendChild(stan);
+      }
+      tr.appendChild(tdNazwa);
+
+      const tdAdres = document.createElement('td');
+      tdAdres.className = 'adres';
+      tdAdres.textContent = p.url;
+      tr.appendChild(tdAdres);
+
+      const tdAkcje = document.createElement('td');
+      tdAkcje.className = 'akcje';
+      tdAkcje.appendChild(przycisk('Uruchom', 'glowny', async () => {
+        const w = await most.aplikacjeUruchom(p.id);
+        komunikat(w && w.ok ? 'Otwarto okno aplikacji ' + p.nazwa : (w && w.blad) || 'Nie udało się otworzyć.');
+        rysuj();
+      }));
+      tdAkcje.appendChild(przycisk('Usuń', 'drugorzedny', async () => {
+        await most.aplikacjeUsun(p.id);
+        komunikat('Usunięto aplikację ' + p.nazwa);
+        rysuj();
+      }));
+      tr.appendChild(tdAkcje);
+      ciało.appendChild(tr);
+    }
+  }
+
+  el('dodaj').addEventListener('click', async () => {
+    const url = el('nowy-adres').value.trim();
+    const nazwa = el('nowa-nazwa').value.trim();
+    const wynik = await most.aplikacjeZainstaluj({ url, nazwa });
+    if (wynik && wynik.ok) {
+      el('nowy-adres').value = '';
+      el('nowa-nazwa').value = '';
+      komunikat('Dodano aplikację ' + wynik.nazwa);
+    } else {
+      komunikat((wynik && wynik.blad) || 'Nie udało się dodać aplikacji.');
+    }
+    rysuj();
+  });
+
+  rysuj();
+</script>
+</body>
+</html>

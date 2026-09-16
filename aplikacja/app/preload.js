@@ -45,6 +45,12 @@ contextBridge.exposeInMainWorld('lynx', {
     stan: () => ipcRenderer.invoke('narzedzia:stan'),
     inspekcja: (x, y) => ipcRenderer.invoke('narzedzia:inspekcja', x, y),
   },
+  aplikacje: {
+    lista: () => ipcRenderer.invoke('aplikacje:lista'),
+    zainstaluj: (wpis) => ipcRenderer.invoke('aplikacje:zainstaluj', wpis),
+    usun: (id) => ipcRenderer.invoke('aplikacje:usun', id),
+    uruchom: (id) => ipcRenderer.invoke('aplikacje:uruchom', id),
+  },
   siec: {
     lista: () => ipcRenderer.invoke('siec:lista'),
     podsumowanie: () => ipcRenderer.invoke('siec:podsumowanie'),

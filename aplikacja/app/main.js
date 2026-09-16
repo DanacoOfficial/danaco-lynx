@@ -27,6 +27,7 @@ const historia = require('./historia');
 const zakladki = require('./zakladki');
 const pobierania = require('./pobierania');
 const siec = require('./siec');
+const aplikacje = require('./aplikacje');
 const grupy = require('./grupy');
 const przestrzenie = require('./przestrzenie');
 const notatki = require('./notatki');
@@ -514,6 +515,25 @@ function zarejestrujIpc() {
   ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
   ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
   ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
+  // Witryny zainstalowane jako aplikacje (osobne okno bez paska kart).
+  ipcMain.handle('aplikacje:lista', () => aplikacje.lista());
+  ipcMain.handle('aplikacje:zainstaluj', (_zd, wpis) => {
+    const info = karty && karty.aktywnaInfo();
+    const dane = wpis && wpis.url ? wpis : (info ? { url: info.url, nazwa: info.tytul } : null);
+    if (!dane) return { ok: false, blad: 'Brak aktywnej strony.' };
+    return aplikacje.zainstaluj(dane);
+  });
+  ipcMain.handle('aplikacje:usun', (_zd, id) => aplikacje.usun(String(id || '')));
+  ipcMain.handle('aplikacje:uruchom', (_zd, id) => aplikacje.uruchom(String(id || ''), {
+    preload: path.join(__dirname, 'preload-karta.js'),
+    podepnijMenuStrony: (wc) => menuStrony.podepnij(wc, {
+      nowaKarta: (url, opcje) => karty && karty.nowaKarta(url, opcje || {}),
+      doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
+      powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
+      konsola: () => przelaczKonsole(true),
+    }),
+  }));
+
   ipcMain.handle('siec:lista', () => {
     const wc = karty && karty.aktywnaTresc();
     return wc ? siec.lista(wc.id) : [];
@@ -937,6 +957,7 @@ app.whenReady().then(async () => {
   blokada.inicjuj(userData);
   uprawnienia.inicjuj(userData, (zapytanie) => doUI('ui:uprawnienie', zapytanie));
   hasla.inicjuj(userData);
+  aplikacje.inicjuj(userData);
   MenedzerKart.inicjujPowiekszenia(userData);
 
   pobierania.inicjuj(userData, (lista) => rozglos('pobierania:zmiana', lista));

@@ -504,6 +504,12 @@ async function wykonajAkcje(nazwa) {
     case 'nowa-karta-prywatna': window.lynx.nowaKarta('lynx://start', { prywatna: true }); break;
     case 'paleta': paleta.otworz(); break;
     case 'konsola': await przelaczKonsole(); break;
+    case 'zainstaluj-aplikacje': {
+      const w = await window.lynx.aplikacje.zainstaluj();
+      powiadom(w && w.ok ? 'Zainstalowano aplikację ' + w.nazwa : (w && w.blad) || 'Nie udało się.',
+        w && w.ok ? 'sukces' : 'blad');
+      break;
+    }
     case 'narzedzia': {
       const otwarte = await window.lynx.narzedzia.przelacz('prawo');
       powiadom(otwarte ? 'Narzędzia deweloperskie otwarte' : 'Narzędzia deweloperskie zamknięte');

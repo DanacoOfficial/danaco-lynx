@@ -143,6 +143,26 @@ def main():
     sprawdz('zamiana stron podzialu dziala',
             ocen(ui, "window.lynx.podzialZamien()") is True)
 
+    # --- Aplikacje witryn ---
+    adres = 'http://127.0.0.1:%s/json/version' % PORT
+    wynik = ocen(ui, "window.lynx.aplikacje.zainstaluj({url:'%s',nazwa:'Proba CDP'})"
+                     ".then(w => JSON.stringify(w))" % adres)
+    sprawdz('instalacja witryny jako aplikacji', '"ok":true' in str(wynik), wynik)
+    ident = ''
+    try:
+        ident = json.loads(wynik)['id']
+    except Exception:
+        pass
+    sprawdz('aplikacja ma identyfikator z portem', ident.endswith('-' + PORT), ident)
+    uruch = ocen(ui, "window.lynx.aplikacje.uruchom('%s').then(w => JSON.stringify(w))" % ident)
+    sprawdz('okno aplikacji uruchamia sie', '"ok":true' in str(uruch), uruch)
+    time.sleep(1.5)
+    sprawdz('lista zglasza otwarte okno',
+            'true' in str(ocen(ui, "window.lynx.aplikacje.lista()"
+                                   ".then(l => l.filter(p => p.id === '%s').map(p => p.otwarta).join())" % ident)))
+    sprawdz('usuwanie aplikacji zamyka okno',
+            ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
+
     print('\nZaliczone: %d, bledy: %d' % (zaliczone, len(bledy)))
     for b in bledy:
         print('  - ' + b)

@@ -28,6 +28,7 @@ const STRONY = {
   'dane-witryn': 'dane-witryn.html',
   zadania: 'zadania.html',
   ai: 'ai.html',
+  aplikacje: 'aplikacje.html',
 };
 
 // Biala lista zasobow wspoldzielonych: lynx://<dowolna-strona>/<zasob>.

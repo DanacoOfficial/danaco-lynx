@@ -28,7 +28,7 @@ STRONY = [
     'start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawienia',
     'rozszerzenia', 'hasla', 'czytnik', 'notatki', 'zrzuty', 'przestrzenie',
     'uprawnienia', 'dane-witryn', 'zadania', 'ai', 'tarcza', 'skroty',
-    'informacje',
+    'informacje', 'aplikacje',
     'ostrzezenie-cert',
 ]
 

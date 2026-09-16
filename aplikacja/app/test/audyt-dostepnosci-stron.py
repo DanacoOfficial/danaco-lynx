@@ -17,7 +17,7 @@ GOSPODARZ = '127.0.0.1:' + PORT
 STRONY = ['start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawienia',
           'rozszerzenia', 'hasla', 'czytnik', 'notatki', 'zrzuty', 'przestrzenie',
           'uprawnienia', 'dane-witryn', 'zadania', 'ai', 'tarcza', 'skroty',
-          'informacje', 'ostrzezenie-cert']
+          'informacje', 'aplikacje', 'ostrzezenie-cert']
 
 
 def cele():

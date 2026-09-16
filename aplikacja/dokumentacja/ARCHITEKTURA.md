@@ -243,6 +243,40 @@ w `userData/zrzuty`, wpisy w menedżerze `lynx://zrzuty`.
 czego użytkownik oczekuje po tym skrócie w przeglądarce. Anulowanie okna nie
 jest błędem i nie generuje powiadomienia.
 
+### Konsola strony, inspekcja i podgląd sieci
+
+Dok u dołu okna (`Ctrl+Shift+J`, menu Lynx, menu podręczne strony) ma dwie
+zakładki. **Konsola** pokazuje komunikaty `console.*` aktywnej karty z bufora
+w procesie głównym (400 wpisów na kartę, zdarzenie `console-message`), filtr
+poziomu i treści oraz wiersz poleceń wykonywany na stronie. Wyrażenie idzie
+przez `executeJavaScript` **jako skrypt**, nie przez `eval()` — strony
+`lynx://` mają CSP bez `'unsafe-eval'` i `eval` by tam nie przeszedł.
+**Sieć** (`siec.js`) zbiera zapytania sesji przez `onSendHeaders`,
+`onCompleted` i `onErrorOccurred` — metoda, status, rodzaj zasobu, rozmiar
+z `content-length`, czas odpowiedzi; zablokowane przez tarczę widać jako
+`ERR_BLOCKED_BY_CLIENT`. Proces główny kurczy obszar karty o wysokość doku,
+więc panel niczego nie zasłania.
+
+Pełne DevTools Chromium otwiera `F12` albo `Ctrl+Shift+I` (tryb dokowany
+z prawej), a menu podręczne strony ma „Zbadaj element" i „Pokaż źródło strony".
+
+### Widok dzielony
+
+Druga karta obok aktywnej (`Ctrl+Alt+S`). Układ przełącza `Ctrl+Alt+D` albo
+prawy przycisk na ikonie podziału: **pion** (obok siebie) i **poziom** (jeden
+nad drugim). Proporcja pierwszego widoku mieści się w 0.2–0.8, a zamiana stron
+przestawia karty miejscami bez zamykania podziału.
+
+### Witryny jako aplikacje
+
+`aplikacje.js` trzyma listę w `aplikacje.json` i otwiera każdą pozycję
+w osobnym `BrowserWindow` bez paska kart: strona firmowa zachowuje się jak
+program. Okno ma skróty nawigacji (`Alt+←/→`, `Ctrl+R`, `F12`) i menu
+podręczne strony, a odsyłacz poza domenę aplikacji idzie do przeglądarki
+systemowej — okno aplikacji nie zamienia się w drugą przeglądarkę bez paska
+adresu. Instalacja: menu Lynx „Zainstaluj stronę jako aplikację" albo
+`lynx://aplikacje`.
+
 ### Tryb czytnika
 
 `czytnik.js` wykonuje w kontekście strony skrypt wybierający najgęstszy tekstowo
@@ -469,6 +503,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://uprawnienia` | decyzje uprawnień per witryna |
 | `lynx://dane-witryn` | spis witryn trzymających ciasteczka i magazyny, usuwanie per witryna |
 | `lynx://zadania` | menedżer zadań: pamięć i procesor każdej karty i procesu pomocniczego |
+| `lynx://aplikacje` | witryny zainstalowane jako aplikacje: dodanie, uruchomienie w osobnym oknie, usunięcie |
 | `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
 | `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge |
 | `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery |
@@ -518,13 +553,14 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-stron.py` | 20 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
+| `app/test/przeglad-narzedzi.py` | 24 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
-| `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 20 stron `lynx://` | jw. |
+| `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
-| `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 20 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |
-| `app/test/audyt-dostepnosci-stron.py` | formanty 20 stron `lynx://`: nazwa dostępna, obecność w kolejności Tab, elementy klikalne bez roli i bez fokusu, obrazy bez `alt`, powtórzone identyfikatory; port CDP z `LYNX_PORT` | jw. |
+| `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |
+| `app/test/audyt-dostepnosci-stron.py` | formanty 21 stron `lynx://`: nazwa dostępna, obecność w kolejności Tab, elementy klikalne bez roli i bez fokusu, obrazy bez `alt`, powtórzone identyfikatory; port CDP z `LYNX_PORT` | jw. |
 
 `npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
 pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.

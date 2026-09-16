@@ -33,6 +33,12 @@ if (window.location.protocol === 'lynx:') {
     zakladkiImportujPlik: () => ipcRenderer.invoke('zakladki:importuj-plik'),
     zakladkiEksportujPlik: () => ipcRenderer.invoke('zakladki:eksportuj-plik'),
 
+    // Witryny zainstalowane jako aplikacje
+    aplikacjeLista: () => ipcRenderer.invoke('aplikacje:lista'),
+    aplikacjeZainstaluj: (wpis) => ipcRenderer.invoke('aplikacje:zainstaluj', wpis),
+    aplikacjeUsun: (id) => ipcRenderer.invoke('aplikacje:usun', id),
+    aplikacjeUruchom: (id) => ipcRenderer.invoke('aplikacje:uruchom', id),
+
     // Pobierania
     pobieraniaLista: () => ipcRenderer.invoke('pobierania:lista'),
     pobieraniaPauza: (id) => ipcRenderer.invoke('pobierania:pauza', id),
