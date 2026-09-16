@@ -548,12 +548,11 @@ class MenedzerKart {
       const u = new URL(url);
       if (u.protocol === 'lynx:') return 'lokalna';
       if (u.protocol === 'https:') {
-        if (certyfikaty.czyWyjatek(u.hostname)) return 'ostrzezenie';
-        // Tresc mieszana psuje https niezaleznie od certyfikatu (mieszana-tresc.js).
+        // Najciezszy stan pierwszy: wyjatek certyfikatu maskowal tresc aktywna.
         const mieszana = karta && karta.widok
           ? mieszanaTresc.stan(karta.widok.webContents.id) : 'brak';
         if (mieszana === 'aktywna') return 'niebezpieczna';
-        if (mieszana === 'bierna') return 'ostrzezenie';
+        if (mieszana === 'bierna' || certyfikaty.czyWyjatek(u.hostname)) return 'ostrzezenie';
         return 'bezpieczna';
       }
       return 'niebezpieczna';
