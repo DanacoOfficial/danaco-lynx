@@ -327,6 +327,8 @@ function utworzOkno() {
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
       konsola: () => przelaczKonsole(true),
     }),
+    // Zamkniecie karty zwalnia jej bufor podgladu sieci.
+    zwolnijBufory: (idTresci) => siec.wyczysc(idTresci),
   });
 
   // Menu podreczne POWLOKI: pasek adresu, pola panelu AI i wiersz konsoli.

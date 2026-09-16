@@ -874,10 +874,12 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 /* ======================= DOK KONSOLI I INSPEKCJI ======================= */
 /* Dok lezy u dolu okna. Proces glowny kurczy obszar karty o jego wysokosc,
    wiec nie przykrywa tresci strony - inaczej niz warstwy podreczne. */
+/* Dok konsoli konczy sie przed panelem AI, gdy panel jest otwarty - inaczej
+   przykrywal jego dolna czesc razem z polem polecenia (audyt 16.09.2026). */
 #dok-konsoli {
   position: fixed;
   left: 0;
-  right: 0;
+  right: var(--przesuniecie-panelu, 0px);
   bottom: 0;
   height: 260px;
   max-height: 50vh;
@@ -1048,3 +1050,27 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 
 /* Przycisk wylaczony w personalizacji konta znika z paska. */
 .wylaczony-w-koncie { display: none !important; }
+
+
+/* ================== WASKIE OKNO ================== */
+/* Przy oknie ponizej 1100 px panel AI zweza sie, a pasek oddaje najmniej
+   potrzebne przyciski, zeby omnibox nie zostal bez miejsca (audyt 16.09.2026).
+   Szerokosc panelu jest zmienna, wiec proces glowny odcina tyle samo. */
+/* Szerokosci panelu NIE zmieniamy: proces glowny odcina od obszaru karty
+   stala SZEROKOSC_PANELU i rozjazd zostawilby pas powloki pod strona. */
+@media (max-width: 1100px) {
+  #przycisk-start { display: none; }
+}
+
+@media (max-width: 900px) {
+  #przycisk-zrzut,
+  #przycisk-notatki { display: none; }
+  .karta { max-width: 140px; }
+}
+
+@media (max-width: 720px) {
+  #przycisk-podzial,
+  #przycisk-tarcza { display: none; }
+  #wiersz-adresu { gap: 2px; padding: 0 var(--dn-od-2); }
+  .karta { max-width: 110px; }
+}

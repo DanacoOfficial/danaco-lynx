@@ -161,6 +161,17 @@ class MenedzerKart {
       this.kosz = this.kosz.slice(0, POJEMNOSC_KOSZA);
     }
     if (this.podzialId === id) this.podzialId = null;
+    // Bufory diagnostyczne trzymane per webContents zwalniamy PRZED zamknieciem
+    // widoku - potem identyfikator jest juz nie do odczytania i wpisy zostawaly
+    // w pamieci do konca pracy programu (audyt 16.09.2026).
+    if (!karta.widok.webContents.isDestroyed()) {
+      const idTresci = karta.widok.webContents.id;
+      mieszanaTresc.wyczysc(idTresci);
+      if (this.opcje && typeof this.opcje.zwolnijBufory === 'function') {
+        this.opcje.zwolnijBufory(idTresci);
+      }
+    }
+    karta.konsola = [];
     this.okno.contentView.removeChildView(karta.widok);
     karta.widok.webContents.close();
     this.karty.delete(id);

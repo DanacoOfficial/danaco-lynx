@@ -910,6 +910,10 @@ panel.start();
 
 function pokazPanel(otwarty) {
   panelAI.classList.toggle('ukryty', !otwarty);
+  // Dok konsoli ustepuje panelowi: ta sama szerokosc, ktora proces glowny
+  // odcina od obszaru karty.
+  document.documentElement.style.setProperty('--przesuniecie-panelu',
+    otwarty ? 'var(--szerokosc-panelu)' : '0px');
   el('przycisk-ai').classList.toggle('aktywny', otwarty);
   if (otwarty) el('ai-pole').focus();
 }
@@ -1388,6 +1392,9 @@ document.addEventListener('keydown', (zd) => {
     return;
   }
   if (zd.key === 'Escape') {
+    // Menu kartowe jest tworzone dynamicznie, wiec nie ma go w tablicy warstw.
+    const menuKart = document.getElementById('menu-kontekstowe');
+    if (menuKart) { menuKart.remove(); return; }
     if (!dokKonsoli.classList.contains('ukryty')
         && document.activeElement && dokKonsoli.contains(document.activeElement)) {
       przelaczKonsole(false);

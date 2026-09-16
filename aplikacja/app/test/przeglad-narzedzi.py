@@ -223,6 +223,22 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Dok ustepuje panelowi, Escape zamyka menu kartowe ---
+    bez = ocen(ui, "(async () => { await window.lynx.konsola.panel(true);"
+                   " await new Promise(r => setTimeout(r, 400));"
+                   " return Math.round(document.getElementById('dok-konsoli').getBoundingClientRect().right) })()")
+    zpanelem = ocen(ui, "(async () => { await window.lynx.przelaczPanel(true);"
+                        " await new Promise(r => setTimeout(r, 500));"
+                        " return Math.round(document.getElementById('dok-konsoli').getBoundingClientRect().right) })()")
+    sprawdz('dok konsoli ustepuje panelowi AI',
+            isinstance(bez, int) and isinstance(zpanelem, int) and bez - zpanelem == 400, (bez, zpanelem))
+    ocen(ui, "window.lynx.przelaczPanel(false)")
+    sprawdz('Escape zamyka menu kartowe',
+            ocen(ui, "(() => { const m = document.createElement('div'); m.id = 'menu-kontekstowe';"
+                     " document.body.appendChild(m);"
+                     " document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));"
+                     " return !document.getElementById('menu-kontekstowe') })()") is True)
+
     # --- Prywatnosc karty prywatnej wobec modelu ---
     ocen(ui, "window.lynx.nowaKarta('https://example.com/', {prywatna: true})")
     time.sleep(3.5)
