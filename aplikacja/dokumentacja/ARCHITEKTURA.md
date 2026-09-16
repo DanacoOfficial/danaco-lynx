@@ -564,6 +564,16 @@ znajdowały niczego z diakrytyką.
   Electron ich nie implementuje.
 - **Klucz licencyjny `electron-chrome-extensions`** — decyzja niezmieniona,
   działamy na natywnym `session.extensions`.
+- **Podniesienie Electrona z linii 37 do 40+.** Doradztwo bezpieczeństwa
+  `npm audit` obejmuje całą linię 37 i wskazuje jako pierwsze naprawione
+  wydanie 40.10.3 — w linii 37 poprawki nie ma, więc zamknięcie zgłoszenia
+  wymaga skoku o trzy wydania główne. Próba podniesienia na danaco-system
+  przerwała się na braku miejsca na dysku (macierz zajęta w 96%, wolne 3,5 GB
+  przy zapotrzebowaniu pobrania i rozpakowania ~1 GB), a przerwana instalacja
+  zostawia niesprawne `node_modules`. Do wykonania po zwolnieniu miejsca;
+  baterię weryfikacyjną (82 sprawdzenia jednostkowe, 51 przeglądu powłoki,
+  20 stron, audyt konsoli i kontrastu) mamy gotową i wystarczającą, żeby taki
+  skok ocenić.
 - **Szczegóły certyfikatu po kliknięciu kłódki** (wystawca, termin ważności,
   łańcuch zaufania). Panel kłódki podaje dziś adres, powiększenie, liczbę
   zablokowanych żądań i hosty treści mieszanej. Odczyt samego certyfikatu
