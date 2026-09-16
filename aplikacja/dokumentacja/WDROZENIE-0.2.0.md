@@ -82,17 +82,18 @@ po `ws://` na łączu WireGuard nie wymagają żadnego działania.
 ### 2.3. Pakiety na stronę pobrań
 
 **Pakiety są już zbudowane i sprawdzone** — leżą w `/srv/danaco/danaco-lynx/aplikacja/wydania`
-razem z `SHA256SUMS-20260916k.txt` i są opublikowane na `hub.danaco-core.pl/wydania/`:
+razem z `SHA256SUMS-20260916l.txt` i są opublikowane na `hub.danaco-core.pl/wydania/`:
 
 | Plik | Rozmiar |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916k.AppImage` | 114 MB |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916k.exe` | 93 MB |
-| `danaco-lynx_0.2.0_amd64_20260916k.deb` | 89 MB |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916l.AppImage` | 114 MB |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916l.exe` | 93 MB |
+| `danaco-lynx_0.2.0_amd64_20260916l.deb` | 89 MB |
 
-Wydanie `20260916k` stoi na Electronie 41.10.7 (Chrome/146.0.7680.216) i niesie
+Wydanie `20260916l` stoi na Electronie 41.10.7 (Chrome/146.0.7680.216) i niesie
 skrót powiększenia na `Ctrl+=`, wskazówki na ubogiej stronie startowej,
-podpowiadające komunikaty pustych stron i kopiowanie odpowiedzi modelu. Poprzednie wydania z tego dnia zostały
+podpowiadające komunikaty pustych stron, kopiowanie odpowiedzi modelu oraz
+otwieranie pobranego pliku i zrzutu wprost z listy. Poprzednie wydania z tego dnia zostały
 usunięte z obu miejsc, żeby nie krążyły pakiety tej samej wersji na różnym kodzie.
 
 AppImage uruchomiono kontrolnie pod Xvfb: powłoka wstaje, panel łączy się
