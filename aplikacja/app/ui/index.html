@@ -79,6 +79,10 @@
   <button data-strona="lynx://certyfikaty" role="menuitem"><span>Wyjątki certyfikatów</span></button>
   <button data-strona="lynx://uprawnienia" role="menuitem"><span>Uprawnienia stron</span></button>
   <hr>
+  <button data-akcja="konsola" role="menuitem"><span>Konsola strony</span><kbd>Ctrl+Shift+J</kbd></button>
+  <button data-akcja="narzedzia" role="menuitem"><span>Narzędzia deweloperskie</span><kbd>F12</kbd></button>
+  <button data-akcja="podzial-uklad" role="menuitem"><span>Układ widoku dzielonego</span><kbd>Ctrl+Alt+D</kbd></button>
+  <button data-akcja="podzial-zamien" role="menuitem"><span>Zamień strony podziału</span></button>
   <button data-akcja="drukuj-pdf" role="menuitem"><span>Zapisz stronę do PDF</span></button>
   <button data-akcja="paleta" role="menuitem"><span>Paleta poleceń</span><kbd>Ctrl+K</kbd></button>
   <button data-akcja="motyw" role="menuitem"><span>Przełącz motyw</span></button>
@@ -138,6 +142,33 @@
   <label class="przelacznik drobne"><input type="checkbox" id="znajdz-wielkosc"><span>Aa</span></label>
   <button id="znajdz-zamknij" class="ikona" title="Zamknij (Esc)" aria-label="Zamknij pasek znajdowania">✕</button>
 </div>
+
+<!-- Dok konsoli i inspekcji strony -->
+<section id="dok-konsoli" class="ukryty" aria-label="Konsola strony">
+  <div id="konsola-pasek">
+    <strong>Konsola</strong>
+    <label class="drobne">Poziom
+      <select id="konsola-poziom" aria-label="Filtr poziomu komunikatów">
+        <option value="">wszystkie</option>
+        <option value="error">błędy</option>
+        <option value="warning">ostrzeżenia</option>
+        <option value="info">informacje</option>
+      </select>
+    </label>
+    <input id="konsola-filtr" type="text" placeholder="Filtruj tekst…" aria-label="Filtr treści komunikatów">
+    <span class="rozpychacz"></span>
+    <button id="konsola-narzedzia" class="drugorzedny" title="Narzędzia deweloperskie (F12)">DevTools</button>
+    <button id="konsola-wyczysc" class="drugorzedny" title="Wyczyść bufor konsoli">Wyczyść</button>
+    <button id="konsola-zamknij" class="ikona" title="Zamknij konsolę (Ctrl+Shift+J)" aria-label="Zamknij konsolę">✕</button>
+  </div>
+  <ul id="konsola-lista" aria-live="polite"></ul>
+  <form id="konsola-wiersz">
+    <span class="znak-zachety" aria-hidden="true">&gt;</span>
+    <input id="konsola-pole" type="text" spellcheck="false" autocomplete="off"
+           placeholder="Wyrażenie JavaScript wykonywane na stronie" aria-label="Wyrażenie do wykonania na stronie">
+    <button type="submit" class="glowny">Wykonaj</button>
+  </form>
+</section>
 
 <!-- Powiadomienia -->
 <div id="powiadomienia" aria-live="polite"></div>

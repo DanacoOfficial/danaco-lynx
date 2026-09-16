@@ -34,6 +34,26 @@ contextBridge.exposeInMainWorld('lynx', {
   zatrzymaj: () => ipcRenderer.invoke('karta:zatrzymaj'),
   powiekszenie: (kierunek) => ipcRenderer.invoke('karta:powiekszenie', kierunek),
   podzial: (id) => ipcRenderer.invoke('karta:podzial', id),
+  podzialUklad: (uklad) => ipcRenderer.invoke('karta:podzial-uklad', uklad),
+  podzialProporcja: (udzial) => ipcRenderer.invoke('karta:podzial-proporcja', udzial),
+  podzialZamien: () => ipcRenderer.invoke('karta:podzial-zamien'),
+  podzialStan: () => ipcRenderer.invoke('karta:podzial-stan'),
+
+  // Narzedzia deweloperskie i konsola strony
+  narzedzia: {
+    przelacz: (tryb) => ipcRenderer.invoke('narzedzia:przelacz', tryb),
+    stan: () => ipcRenderer.invoke('narzedzia:stan'),
+    inspekcja: (x, y) => ipcRenderer.invoke('narzedzia:inspekcja', x, y),
+  },
+  konsola: {
+    wykonaj: (kod) => ipcRenderer.invoke('konsola:wykonaj', kod),
+    lista: () => ipcRenderer.invoke('konsola:lista'),
+    wyczysc: () => ipcRenderer.invoke('konsola:wyczysc'),
+    naWpis: (funkcja) => nasluch('ui:konsola', funkcja),
+    panel: (wymus) => ipcRenderer.invoke('konsola:panel', wymus),
+    stanPanelu: () => ipcRenderer.invoke('konsola:panel-stan'),
+    naPanel: (funkcja) => nasluch('ui:konsola-panel', funkcja),
+  },
   znajdz: (fraza, opcje) => ipcRenderer.invoke('karta:znajdz', fraza, opcje),
   znajdzKoniec: () => ipcRenderer.invoke('karta:znajdz-koniec'),
   kopiujAdres: () => ipcRenderer.invoke('karta:kopiuj-adres'),

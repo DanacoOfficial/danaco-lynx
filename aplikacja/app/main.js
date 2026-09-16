@@ -53,6 +53,7 @@ const WYSOKOSCI = {
   zwarta: { kart: 32, adresu: 38, zakladek: 26 },
 };
 const SZEROKOSC_PANELU = 400; // panel Danaco AI (px)
+const WYSOKOSC_KONSOLI = 260; // dok konsoli i inspekcji (px)
 /** Odstep sprawdzania kart do uspienia. */
 const ODSTEP_USPIANIA_MS = 5 * 60 * 1000;
 /** Co ile zapisujemy sesje w tle - zamkniecie programu to nie jedyny koniec. */
@@ -74,6 +75,8 @@ function wysokoscPaska() {
 /** @type {KlientAI|null} */ let ai = null;
 /** @type {import('electron').Session|null} */ let sesjaPrywatna = null;
 let panelOtwarty = false;
+/** Dok konsoli u dolu okna (panel inspekcji strony). */
+let konsolaOtwarta = false;
 /** Strona zazadala pelnego ekranu (odtwarzacz wideo) - pasek i panel znikaja. */
 let pelnyEkranStrony = false;
 let timerUspiania = null;
@@ -107,12 +110,13 @@ function rozmiesc() {
   widokUI.setBounds({ x: 0, y: 0, width: szer, height: wys });
 
   const szerPanelu = panelOtwarty ? SZEROKOSC_PANELU : 0;
+  const wysKonsoli = konsolaOtwarta ? Math.min(WYSOKOSC_KONSOLI, Math.floor(wys / 2)) : 0;
   const yGorny = wysokoscPaska();
   karty.ustawObszar({
     x: 0,
     y: yGorny,
     width: Math.max(0, szer - szerPanelu),
-    height: Math.max(0, wys - yGorny),
+    height: Math.max(0, wys - yGorny - wysKonsoli),
   });
 }
 
@@ -120,6 +124,14 @@ function rozmiesc() {
 function przelaczPelnyEkran() {
   if (!okno) return;
   okno.setFullScreen(!okno.isFullScreen());
+}
+
+/** Otwiera/zamyka dok konsoli; obszar kart kurczy sie o jego wysokosc. */
+function przelaczKonsole(wymus) {
+  konsolaOtwarta = typeof wymus === 'boolean' ? wymus : !konsolaOtwarta;
+  rozmiesc();
+  if (widokUI) widokUI.webContents.send('ui:konsola-panel', { otwarta: konsolaOtwarta });
+  return konsolaOtwarta;
 }
 
 function przelaczPanel(wymus) {
@@ -273,6 +285,7 @@ function utworzOkno() {
       nowaKarta: (url, opcje) => karty && karty.nowaKarta(url, opcje || {}),
       doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
+      konsola: () => przelaczKonsole(true),
     }),
   });
 
@@ -490,6 +503,18 @@ function zarejestrujIpc() {
   ipcMain.handle('karta:zatrzymaj', () => karty && karty.zatrzymaj());
   ipcMain.handle('karta:powiekszenie', (_zd, kierunek) => karty && karty.powiekszenie(null, Number(kierunek)));
   ipcMain.handle('karta:podzial', (_zd, id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null));
+  ipcMain.handle('karta:podzial-uklad', (_zd, uklad) => karty && karty.ukladPodzialu(uklad));
+  ipcMain.handle('karta:podzial-proporcja', (_zd, udzial) => karty && karty.proporcjaPodzialu(udzial));
+  ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
+  ipcMain.handle('karta:podzial-stan', () => (karty ? karty.stanPodzialu() : null));
+  ipcMain.handle('narzedzia:przelacz', (_zd, tryb) => karty && karty.przelaczNarzedzia(tryb));
+  ipcMain.handle('narzedzia:stan', () => Boolean(karty && karty.czyNarzedzia()));
+  ipcMain.handle('narzedzia:inspekcja', (_zd, x, y) => karty && karty.inspekcja(x, y));
+  ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
+  ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
+  ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
+  ipcMain.handle('konsola:lista', () => (karty ? karty.konsolaLista() : []));
+  ipcMain.handle('konsola:wyczysc', () => karty && karty.konsolaWyczysc());
   ipcMain.handle('karta:znajdz', (_zd, fraza, opcje) => karty && karty.znajdz(fraza, opcje || {}));
   ipcMain.handle('karta:znajdz-koniec', () => karty && karty.zakonczZnajdowanie());
   ipcMain.handle('karta:kopiuj-adres', () => {

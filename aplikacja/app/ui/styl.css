@@ -866,3 +866,86 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Pelny ekran zadany przez strone: widok karty pokrywa cale okno, wiec caly
    interfejs powloki musi zniknac, inaczej przeswituje pod spodem. */
 html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
+
+/* ======================= DOK KONSOLI I INSPEKCJI ======================= */
+/* Dok lezy u dolu okna. Proces glowny kurczy obszar karty o jego wysokosc,
+   wiec nie przykrywa tresci strony - inaczej niz warstwy podreczne. */
+#dok-konsoli {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 260px;
+  max-height: 50vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--dn-panel);
+  border-top: 1px solid var(--dn-obrys-mocny);
+  box-shadow: var(--dn-cien-2);
+  z-index: var(--w-popover);
+}
+
+#konsola-pasek {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-2);
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+}
+#konsola-pasek .rozpychacz { flex: 1; }
+#konsola-filtr {
+  flex: 0 1 220px;
+  padding: 4px 8px;
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm, 6px);
+  background: var(--dn-tlo);
+  color: var(--dn-tekst);
+}
+
+#konsola-lista {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--dn-od-2);
+  list-style: none;
+  font-family: var(--dn-ff-mono);
+  font-size: var(--dn-fs-sm);
+}
+#konsola-lista li {
+  display: flex;
+  gap: var(--dn-od-2);
+  justify-content: space-between;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#konsola-lista .konsola-tresc { flex: 1; }
+#konsola-lista .konsola-zrodlo { flex: 0 0 auto; opacity: .8; }
+#konsola-lista .wpis-blad { color: var(--dn-blad-txt); }
+#konsola-lista .wpis-ostrzezenie { color: var(--dn-ostrz-txt); }
+#konsola-lista .wpis-polecenie { color: var(--dn-info-txt); font-weight: 600; }
+#konsola-lista .wpis-wynik { color: var(--dn-sukces-txt); }
+
+#konsola-wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-2);
+  border-top: 1px solid var(--dn-obrys-subtelny);
+}
+#konsola-wiersz .znak-zachety {
+  font-family: var(--dn-ff-mono);
+  color: var(--dn-tekst-3);
+}
+#konsola-pole {
+  flex: 1;
+  padding: 6px 8px;
+  font-family: var(--dn-ff-mono);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm, 6px);
+  background: var(--dn-tlo);
+  color: var(--dn-tekst);
+}
+#konsola-pole:focus-visible,
+#konsola-filtr:focus-visible { outline: 2px solid var(--dn-akcent, var(--dn-zloto-500)); outline-offset: 1px; }

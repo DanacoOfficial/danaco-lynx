@@ -437,6 +437,12 @@ el('przycisk-start').addEventListener('click', async () => {
   window.lynx.nawiguj(u.stronaStartowa || 'lynx://start');
 });
 el('przycisk-podzial').addEventListener('click', () => window.lynx.podzial(null));
+// Prawy przycisk na ikonie podzialu zmienia uklad (obok siebie / nad soba).
+el('przycisk-podzial').addEventListener('contextmenu', async (zd) => {
+  zd.preventDefault();
+  const uklad = await window.lynx.podzialUklad();
+  powiadom('Podział: ' + (uklad === 'poziom' ? 'jeden nad drugim' : 'obok siebie'));
+});
 el('przycisk-notatki').addEventListener('click', () => window.lynx.nowaKarta('lynx://notatki'));
 
 el('przycisk-czytnik').addEventListener('click', async () => {
@@ -497,6 +503,23 @@ async function wykonajAkcje(nazwa) {
     case 'nowa-karta': window.lynx.nowaKarta('lynx://start'); break;
     case 'nowa-karta-prywatna': window.lynx.nowaKarta('lynx://start', { prywatna: true }); break;
     case 'paleta': paleta.otworz(); break;
+    case 'konsola': await przelaczKonsole(); break;
+    case 'narzedzia': {
+      const otwarte = await window.lynx.narzedzia.przelacz('prawo');
+      powiadom(otwarte ? 'Narzędzia deweloperskie otwarte' : 'Narzędzia deweloperskie zamknięte');
+      break;
+    }
+    case 'podzial-uklad': {
+      const uklad = await window.lynx.podzialUklad();
+      powiadom('Podział: ' + (uklad === 'poziom' ? 'jeden nad drugim' : 'obok siebie'));
+      break;
+    }
+    case 'podzial-zamien': {
+      const ok = await window.lynx.podzialZamien();
+      powiadom(ok ? 'Zamieniono strony podziału' : 'Widok dzielony jest wyłączony',
+        ok ? 'sukces' : 'blad');
+      break;
+    }
     case 'drukuj-pdf': {
       const wynik = await window.lynx.zrzuty.pdf();
       powiadom(wynik.ok ? 'Zapisano PDF: ' + wynik.wpis.nazwa : wynik.blad,
@@ -953,9 +976,149 @@ window.lynx.naZlecenieAI((z) => {
     : undefined);
 });
 
+// ============================ KONSOLA STRONY ============================
+// Dok u dolu okna: komunikaty console.* biezacej karty, filtr i wiersz
+// polecen wykonywany w kontekscie strony. Proces glowny kurczy obszar karty
+// o wysokosc doku, wiec panel nie zaslania tresci.
+const dokKonsoli = el('dok-konsoli');
+const konsolaLista = el('konsola-lista');
+const konsolaPole = el('konsola-pole');
+const konsolaFiltr = el('konsola-filtr');
+const konsolaPoziom = el('konsola-poziom');
+let wpisyKonsoli = [];
+const historiaPolecen = [];
+let indeksHistorii = -1;
+
+function czyWpisPasuje(w) {
+  const poziom = konsolaPoziom.value;
+  if (poziom && String(w.poziom) !== poziom
+      && !(poziom === 'error' && String(w.poziom) === '3')
+      && !(poziom === 'warning' && String(w.poziom) === '2')) return false;
+  const fraza = konsolaFiltr.value.trim().toLowerCase();
+  return !fraza || String(w.tekst).toLowerCase().includes(fraza);
+}
+
+function klasaPoziomu(poziom) {
+  const p = String(poziom);
+  if (p === 'error' || p === '3') return 'wpis-blad';
+  if (p === 'warning' || p === '2') return 'wpis-ostrzezenie';
+  if (p === 'polecenie') return 'wpis-polecenie';
+  if (p === 'wynik') return 'wpis-wynik';
+  return 'wpis-info';
+}
+
+function rysujKonsole() {
+  konsolaLista.textContent = '';
+  const widoczne = wpisyKonsoli.filter(czyWpisPasuje);
+  if (!widoczne.length) {
+    const pusty = document.createElement('li');
+    pusty.className = 'drobne';
+    pusty.textContent = wpisyKonsoli.length
+      ? 'Brak komunikatów pasujących do filtra.'
+      : 'Konsola tej karty jest pusta.';
+    konsolaLista.append(pusty);
+    return;
+  }
+  for (const w of widoczne) {
+    const li = document.createElement('li');
+    li.className = klasaPoziomu(w.poziom);
+    const tresc = document.createElement('span');
+    tresc.className = 'konsola-tresc';
+    tresc.textContent = w.tekst;
+    li.append(tresc);
+    if (w.zrodlo) {
+      const zrodlo = document.createElement('span');
+      zrodlo.className = 'drobne konsola-zrodlo';
+      zrodlo.textContent = w.zrodlo.replace(/^.*\//, '') + (w.linia ? ':' + w.linia : '');
+      li.append(zrodlo);
+    }
+    konsolaLista.append(li);
+  }
+  konsolaLista.scrollTop = konsolaLista.scrollHeight;
+}
+
+async function odswiezKonsole() {
+  wpisyKonsoli = await window.lynx.konsola.lista();
+  rysujKonsole();
+}
+
+async function przelaczKonsole(wymus) {
+  const otwarta = await window.lynx.konsola.panel(wymus);
+  dokKonsoli.classList.toggle('ukryty', !otwarta);
+  if (otwarta) { await odswiezKonsole(); konsolaPole.focus(); }
+  return otwarta;
+}
+
+window.lynx.konsola.naWpis((nowe) => {
+  if (!Array.isArray(nowe)) return;
+  if (!nowe.length) { wpisyKonsoli = []; rysujKonsole(); return; }
+  wpisyKonsoli.push(...nowe);
+  if (!dokKonsoli.classList.contains('ukryty')) rysujKonsole();
+});
+window.lynx.konsola.naPanel((stan) => {
+  dokKonsoli.classList.toggle('ukryty', !stan.otwarta);
+});
+
+konsolaFiltr.addEventListener('input', rysujKonsole);
+konsolaPoziom.addEventListener('change', rysujKonsole);
+el('konsola-wyczysc').addEventListener('click', async () => {
+  await window.lynx.konsola.wyczysc();
+  wpisyKonsoli = [];
+  rysujKonsole();
+});
+el('konsola-zamknij').addEventListener('click', () => przelaczKonsole(false));
+el('konsola-narzedzia').addEventListener('click', () => window.lynx.narzedzia.przelacz('prawo'));
+
+el('konsola-wiersz').addEventListener('submit', async (zd) => {
+  zd.preventDefault();
+  const kod = konsolaPole.value.trim();
+  if (!kod) return;
+  historiaPolecen.push(kod);
+  indeksHistorii = historiaPolecen.length;
+  konsolaPole.value = '';
+  await window.lynx.konsola.wykonaj(kod);
+  await odswiezKonsole();
+});
+
+// Strzalki w wierszu polecen chodza po historii wpisanych wyrazen.
+konsolaPole.addEventListener('keydown', (zd) => {
+  if (zd.key !== 'ArrowUp' && zd.key !== 'ArrowDown') return;
+  if (!historiaPolecen.length) return;
+  zd.preventDefault();
+  indeksHistorii += zd.key === 'ArrowUp' ? -1 : 1;
+  indeksHistorii = Math.max(0, Math.min(historiaPolecen.length, indeksHistorii));
+  konsolaPole.value = historiaPolecen[indeksHistorii] || '';
+});
+
+// Konsola pokazuje komunikaty AKTYWNEJ karty - przelaczenie karty odswieza bufor.
+window.lynx.naKarty(() => {
+  if (!dokKonsoli.classList.contains('ukryty')) odswiezKonsole();
+});
+
 // Skroty obslugiwane w powloce (menu aplikacji nie widzi Escape w rendererze).
 document.addEventListener('keydown', (zd) => {
+  // Narzedzia deweloperskie i konsola - skroty jak w innych przegladarkach.
+  if (zd.key === 'F12' || (zd.ctrlKey && zd.shiftKey && zd.key.toLowerCase() === 'i')) {
+    zd.preventDefault();
+    window.lynx.narzedzia.przelacz('prawo');
+    return;
+  }
+  if (zd.ctrlKey && zd.shiftKey && zd.key.toLowerCase() === 'j') {
+    zd.preventDefault();
+    przelaczKonsole();
+    return;
+  }
+  if (zd.ctrlKey && zd.altKey && zd.key.toLowerCase() === 'd') {
+    zd.preventDefault();
+    window.lynx.podzialUklad();
+    return;
+  }
   if (zd.key === 'Escape') {
+    if (!dokKonsoli.classList.contains('ukryty')
+        && document.activeElement && dokKonsoli.contains(document.activeElement)) {
+      przelaczKonsole(false);
+      return;
+    }
     if (paleta.czyOtwarta()) { paleta.zamknij(); return; }
     if (!paskiZnajdz.classList.contains('ukryty')) { zamknijZnajdz(); return; }
     for (const w of warstwy) el(w).classList.add('ukryty');

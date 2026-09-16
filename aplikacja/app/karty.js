@@ -22,6 +22,8 @@ function _hostAdresu(url) {
 
 /** Ile zamknietych kart pamieta kosz (Ctrl+Shift+T). */
 const POJEMNOSC_KOSZA = 25;
+/** Ile wpisow konsoli pamieta jedna karta (panel inspekcji). */
+const POJEMNOSC_KONSOLI = 400;
 /** Po jakim czasie bezczynnosci karta moze zostac uspiona. */
 const CZAS_USPIENIA_MS = 30 * 60 * 1000;
 /** Etykieta karty do czasu, az strona poda wlasny tytul. */
@@ -41,6 +43,10 @@ class MenedzerKart {
     this.aktywnaId = null;
     /** Druga karta widoku dzielonego (null = widok pojedynczy). */
     this.podzialId = null;
+    /** Uklad podzialu: 'pion' (obok siebie) albo 'poziom' (jeden nad drugim). */
+    this.podzialUklad = 'pion';
+    /** Udzial pierwszego widoku w podziale (0.2-0.8). */
+    this.podzialProporcja = 0.5;
     /** @type {Array<{url:string, tytul:string, czas:number}>} */
     this.kosz = [];
     this.obszar = { x: 0, y: 88, width: 800, height: 600 };
@@ -65,12 +71,23 @@ class MenedzerKart {
       aktywna.widok.setBounds(this.obszar);
       return;
     }
-    const polowa = Math.floor(this.obszar.width / 2);
-    aktywna.widok.setBounds({ ...this.obszar, width: polowa });
+    const udzial = Math.min(0.8, Math.max(0.2, Number(this.podzialProporcja) || 0.5));
+    if (this.podzialUklad === 'poziom') {
+      const gora = Math.floor(this.obszar.height * udzial);
+      aktywna.widok.setBounds({ ...this.obszar, height: gora });
+      druga.widok.setBounds({
+        ...this.obszar,
+        y: this.obszar.y + gora,
+        height: this.obszar.height - gora,
+      });
+      return;
+    }
+    const lewa = Math.floor(this.obszar.width * udzial);
+    aktywna.widok.setBounds({ ...this.obszar, width: lewa });
     druga.widok.setBounds({
       ...this.obszar,
-      x: this.obszar.x + polowa,
-      width: this.obszar.width - polowa,
+      x: this.obszar.x + lewa,
+      width: this.obszar.width - lewa,
     });
   }
 
@@ -103,6 +120,8 @@ class MenedzerKart {
       powiekszenie: 1,
       ostatniaAktywnosc: Date.now(),
       urlUspiony: null,
+      /** Bufor komunikatow konsoli strony (panel inspekcji). */
+      konsola: [],
     };
     this.karty.set(id, karta);
     this._wstawWKolejnosc(id, karta.przypieta);
@@ -395,6 +414,135 @@ class MenedzerKart {
     return this.podzialId != null;
   }
 
+  // Narzedzia deweloperskie i konsola
+  /**
+   * Wlacza/wylacza DevTools aktywnej karty. Tryb: 'prawo' | 'dol' | 'okno'.
+   * Zwraca stan po przelaczeniu.
+   */
+  przelaczNarzedzia(tryb) {
+    const wc = this.aktywnaTresc();
+    if (!wc) return false;
+    if (wc.isDevToolsOpened()) { wc.closeDevTools(); return false; }
+    const tryby = { prawo: 'right', dol: 'bottom', okno: 'detach', lewo: 'left' };
+    wc.openDevTools({ mode: tryby[String(tryb || 'prawo')] || 'right' });
+    return true;
+  }
+
+  /** Czy DevTools aktywnej karty sa otwarte (stan przycisku w powloce). */
+  czyNarzedzia() {
+    const wc = this.aktywnaTresc();
+    return Boolean(wc && wc.isDevToolsOpened());
+  }
+
+  /** Otwiera DevTools na elemencie pod kursorem (menu kontekstowe strony). */
+  inspekcja(x, y) {
+    const wc = this.aktywnaTresc();
+    if (!wc) return false;
+    wc.inspectElement(Math.round(Number(x) || 0), Math.round(Number(y) || 0));
+    return true;
+  }
+
+  /** Wykonuje wyrazenie w kontekscie aktywnej karty (wiersz konsoli). */
+  async wykonajSkrypt(kod) {
+    const wc = this.aktywnaTresc();
+    const tekst = String(kod || '').trim();
+    if (!wc || !tekst) return { ok: false, blad: 'brak aktywnej karty' };
+    const karta = this._aktywna();
+    this._dopiszKonsole(karta, { poziom: 'polecenie', tekst });
+    try {
+      // Wynik moze byc obiektem nieprzenoszalnym przez IPC - zwracamy tekst.
+      // Kod wstrzykujemy JAKO SKRYPT, nie przez eval(): strony lynx:// maja
+      // Content-Security-Policy bez 'unsafe-eval' i eval by tam nie przeszedl.
+      const wynik = await wc.executeJavaScript(
+        `(async () => { try { const w = await (${tekst}\n);
+          return w === undefined ? 'undefined'
+            : typeof w === 'string' ? w : JSON.stringify(w, null, 2); }
+          catch (e) { return 'BLAD: ' + (e && e.message ? e.message : String(e)); } })()`,
+        true,
+      );
+      const napis = wynik === undefined ? 'undefined' : String(wynik);
+      this._dopiszKonsole(karta, { poziom: napis.startsWith('BLAD:') ? 'error' : 'wynik', tekst: napis });
+      return { ok: !napis.startsWith('BLAD:'), wynik: napis };
+    } catch (e) {
+      const opis = e && e.message ? e.message : String(e);
+      this._dopiszKonsole(karta, { poziom: 'error', tekst: opis });
+      return { ok: false, blad: opis };
+    }
+  }
+
+  /** Bufor konsoli aktywnej karty (najstarsze pierwsze). */
+  konsolaLista() {
+    const k = this._aktywna();
+    return k ? k.konsola.slice() : [];
+  }
+
+  /** Czysci bufor konsoli aktywnej karty. */
+  konsolaWyczysc() {
+    const k = this._aktywna();
+    if (k) k.konsola = [];
+    this._doUI('ui:konsola', []);
+  }
+
+  _dopiszKonsole(karta, wpis) {
+    if (!karta) return;
+    karta.konsola.push({
+      poziom: String(wpis.poziom == null ? 'info' : wpis.poziom),
+      tekst: String(wpis.tekst == null ? '' : wpis.tekst),
+      linia: Number(wpis.linia) || 0,
+      zrodlo: String(wpis.zrodlo || ''),
+      czas: Date.now(),
+    });
+    if (karta.konsola.length > POJEMNOSC_KONSOLI) {
+      karta.konsola = karta.konsola.slice(-POJEMNOSC_KONSOLI);
+    }
+    if (karta.id === this.aktywnaId) this._doUI('ui:konsola', karta.konsola.slice(-1));
+  }
+
+  /** Przelacza uklad podzialu (obok siebie <-> jeden nad drugim). */
+  ukladPodzialu(uklad) {
+    const nowy = uklad === 'pion' || uklad === 'poziom'
+      ? uklad
+      : (this.podzialUklad === 'pion' ? 'poziom' : 'pion');
+    this.podzialUklad = nowy;
+    this._rozmiescWidoki();
+    this._wyslijStan();
+    return nowy;
+  }
+
+  /** Ustawia udzial pierwszego widoku w podziale (suwak proporcji). */
+  proporcjaPodzialu(udzial) {
+    const wartosc = Number(udzial);
+    if (!Number.isFinite(wartosc)) return this.podzialProporcja;
+    this.podzialProporcja = Math.min(0.8, Math.max(0.2, wartosc));
+    this._rozmiescWidoki();
+    this._wyslijStan();
+    return this.podzialProporcja;
+  }
+
+  /** Zamienia miejscami karte aktywna i druga karte podzialu. */
+  zamienPodzial() {
+    if (this.podzialId == null) return false;
+    const druga = this.podzialId;
+    const pierwsza = this.aktywnaId;
+    this.podzialId = pierwsza;
+    this.aktywnaId = druga;
+    const k = this.karty.get(druga);
+    if (k) k.ostatniaAktywnosc = Date.now();
+    this._rozmiescWidoki();
+    this._wyslijStan();
+    return true;
+  }
+
+  /** Stan widoku dzielonego dla powloki. */
+  stanPodzialu() {
+    return {
+      wlaczony: this.podzialId != null,
+      druga: this.podzialId,
+      uklad: this.podzialUklad,
+      proporcja: this.podzialProporcja,
+    };
+  }
+
   // Znajdowanie na stronie
   /**
    * Znajdowanie na stronie. PIERWSZE szukanie frazy idzie bez pola `findNext`,
@@ -531,6 +679,19 @@ class MenedzerKart {
     // Odtwarzanie dzwieku: kropka glosnika w pasku kart.
     wc.on('media-started-playing', () => { karta.gra = true; this._wyslijStan(); });
     wc.on('media-paused', () => { karta.gra = false; this._wyslijStan(); });
+
+    // Konsola strony trafia do bufora karty: panel inspekcji czyta ja bez
+    // otwierania DevTools. Electron podaje nowy ksztalt zdarzenia (obiekt z
+    // polami) oraz stary (kolejne argumenty) - obslugujemy oba.
+    wc.on('console-message', (zdarzenie, poziom, tekst, linia, zrodlo) => {
+      const z = zdarzenie && typeof zdarzenie === 'object' ? zdarzenie : {};
+      this._dopiszKonsole(karta, {
+        poziom: z.level != null ? z.level : poziom,
+        tekst: z.message != null ? z.message : tekst,
+        linia: z.lineNumber != null ? z.lineNumber : linia,
+        zrodlo: z.sourceId != null ? z.sourceId : zrodlo,
+      });
+    });
   }
 
   /**

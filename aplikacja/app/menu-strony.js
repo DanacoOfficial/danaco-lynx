@@ -126,8 +126,16 @@ function podepnij(wc, akcje) {
     dodaj({ label: 'Streść w Danaco AI', click: () => akcje.doAI(null, wc) });
     rozdzielnik();
     dodaj({
+      label: 'Pokaż źródło strony',
+      click: () => akcje.nowaKarta('view-source:' + wc.getURL()),
+    });
+    dodaj({
       label: 'Zbadaj element',
       click: () => wc.inspectElement(dane.x, dane.y),
+    });
+    dodaj({
+      label: 'Konsola strony',
+      click: () => { if (typeof akcje.konsola === 'function') akcje.konsola(); },
     });
 
     menu.popup();
