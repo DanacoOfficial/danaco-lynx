@@ -635,6 +635,13 @@ gdy plik częściowy naprawdę leży na dysku — inaczej pobiera od nowa pod t�
 ścieżkę. Zamknięcie programu w trakcie pobierania Chromium zgłasza jako
 `cancelled`; „anulowane" to wyłącznie to, co anulował użytkownik.
 
+**`CmdOrCtrl+Plus` nie łapie klawisza `=`.** Akcelerator menu odpowiada
+znakowi `+`, który na większości układów wymaga Shift. Operator naciskający
+Ctrl i `=` — tak jak w każdej innej przeglądarce — nie dostawał nic, choć
+`lynx://skroty` powiększenie obiecuje. Zmierzone: bez obsługi 100% → 100%,
+z obsługą 100% → 110%. Klawisz `=` z Ctrl jest łapany w `before-input-event`,
+obok Alt+strzałek, z tego samego powodu.
+
 **Alt+strzałki to skrót przeglądarki, nie strony.** Electron nie zna ich sam
 z siebie, a `Menu` z akceleratorem `Alt+Left` przechwyciłby też strzałkę wewnątrz
 pola tekstowego. Strona `lynx://skroty` obiecywała Alt+←, Alt+→ i Alt+Home,

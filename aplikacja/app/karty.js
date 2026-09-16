@@ -464,6 +464,13 @@ class MenedzerKart {
     // Alt+strzalki i Alt+Home to skroty przegladarki, nie strony - Electron ich
     // nie zna, wiec obslugujemy je zanim klawisz trafi do dokumentu.
     wc.on('before-input-event', (zdarzenie, wejscie) => {
+      // 'CmdOrCtrl+Plus' nie lapie '=' — Ctrl bez Shifta (§9 architektury).
+      if (wejscie.type === 'keyDown' && wejscie.control && !wejscie.alt && !wejscie.meta
+          && wejscie.key === '=') {
+        zdarzenie.preventDefault();
+        this.powiekszenie(karta.id, 1);
+        return;
+      }
       if (wejscie.type !== 'keyDown' || !wejscie.alt || wejscie.control || wejscie.meta) return;
       const nawigacja = wc.navigationHistory;
       if (wejscie.key === 'ArrowLeft' && nawigacja.canGoBack()) {
