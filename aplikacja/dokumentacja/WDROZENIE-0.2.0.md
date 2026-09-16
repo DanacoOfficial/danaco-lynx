@@ -141,7 +141,7 @@ Xvfb :77 -screen 0 1600x1000x24 &
 DISPLAY=:77 ./node_modules/.bin/electron . --no-sandbox --disable-gpu \
     --remote-debugging-port=9222 &
 sleep 15
-python3 test/przeglad-powloki.py           # 51 sprawdzeń
+python3 test/przeglad-powloki.py           # 52 sprawdzenia
 DISPLAY=:77 import -window root /tmp/lynx-po-wdrozeniu.png
 ```
 

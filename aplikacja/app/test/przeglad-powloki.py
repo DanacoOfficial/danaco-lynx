@@ -101,6 +101,26 @@ def main():
     sprawdz('powiekszenie rosnie', zoom and zoom > 1, zoom)
     ocen(p, 'window.lynx.powiekszenie(0)')
 
+    print('Skrot Ctrl+= (klawisz bez Shifta)')
+    ocen(p, "window.lynx.nawiguj('https://danaco-lex.pl/')")
+    time.sleep(7)
+    przed = ocen(p, "document.getElementById('znacznik-powiekszenia').textContent")
+    k = polacz(cel('danaco-lex.pl'))
+    # Akcelerator Menu lapie tylko '+' z Shiftem - stad osobna obsluga w karty.js.
+    for typ in ('rawKeyDown', 'char', 'keyUp'):
+        licznik_id[0] += 1
+        k.wyslij_json({'id': licznik_id[0], 'method': 'Input.dispatchKeyEvent',
+                       'params': {'type': typ, 'modifiers': 2, 'key': '=',
+                                  'code': 'Equal', 'text': '=' if typ == 'char' else '',
+                                  'windowsVirtualKeyCode': 187,
+                                  'nativeVirtualKeyCode': 187}})
+    time.sleep(1.5)
+    po = ocen(p, "document.getElementById('znacznik-powiekszenia').textContent")
+    k.zamknij()
+    sprawdz('Ctrl+= powieksza', po not in (None, przed), (przed, po))
+    ocen(p, 'window.lynx.powiekszenie(0)')
+    time.sleep(0.5)
+
     print('Favikona karty')
     wynik = ocen(p, """(async () => {
       await window.lynx.nawiguj('https://danaco-lex.pl/');

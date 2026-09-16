@@ -47,7 +47,7 @@ npm install                    # przy pierwszym uruchomieniu
 npm test                       # 82 sprawdzenia, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
-python3 test/przeglad-powloki.py   # 51 sprawdzeń funkcji
+python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
 python3 test/przeglad-stron.py     # 20 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
@@ -111,7 +111,7 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja: 82 sprawdzenia `npm test`, 51 sprawdzeń przeglądu powłoki,
+Weryfikacja: 82 sprawdzenia `npm test`, 52 sprawdzenia przeglądu powłoki,
 20 stron `lynx://`, audyt konsoli bez błędów i ostrzeżeń, smoke-test rdzenia AI.
 
 *Danaco Core CRS v0.2.0*
