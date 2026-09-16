@@ -114,6 +114,13 @@ export class PanelAI {
   // Tory kont
   _ustawTory(tory) {
     this.tory = tory;
+    // Rdzen zna stan limitu z wlasnych biegow. Bez przejecia go tutaj powloka
+    // po restarcie pokazywala wyczerpane konto jako gotowe i dowiadywala sie
+    // o stanie dopiero po zmarnowanym poleceniu.
+    for (const tor of tory) {
+      if (tor.limit_wyczerpany) this.wyczerpane.add(tor.id);
+      else this.wyczerpane.delete(tor.id);
+    }
     const pojemnik = this.wezly.konta;
     pojemnik.textContent = '';
     for (const tor of tory) {
@@ -145,7 +152,10 @@ export class PanelAI {
       const tor = this.tory.find((t) => t.id === ident);
       const wyczerpany = this.wyczerpane.has(ident);
       const sprawny = Boolean(tor && tor.zalogowany) && !wyczerpany;
-      przycisk.classList.toggle('aktywny', ident === this.torBiezacy);
+      const biezacy = ident === this.torBiezacy;
+      przycisk.classList.toggle('aktywny', biezacy);
+      // Sama klasa nie mowi czytnikowi ekranu, ktory tor jest wybrany.
+      przycisk.setAttribute('aria-selected', String(biezacy));
       przycisk.classList.toggle('pracuje', this.pracujace.has(ident));
       przycisk.classList.toggle('online', sprawny && !this.pracujace.has(ident));
       przycisk.classList.toggle('blad', !sprawny);

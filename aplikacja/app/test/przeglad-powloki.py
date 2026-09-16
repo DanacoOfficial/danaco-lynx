@@ -328,41 +328,61 @@ def main():
     sprawdz('karta prywatna jest oznaczona w pasku', d.get('oznaczona') is True, d.get('oznaczona'))
 
     print('Tor w tle')
-    # Sedno modulu: bieg w torze niewidocznym ma isc dalej i czekac na powrot.
-    wynik = ocen(p, """(async () => {
+    # Sprawdzenie wymaga konta, ktore moze wykonac bieg. Tor z wyczerpanym
+    # limitem subskrypcji konczy bieg bledem od razu, wiec nie widac na nim ani
+    # oznaczenia pracy, ani odpowiedzi - to stan konta, nie wada powloki.
+    sprawny = ocen(p, """(async () => {
+      window.lynx.przelaczPanel(true);
+      await new Promise(r => setTimeout(r, 1500));
+      // Stan bierzemy z rdzenia, nie z klasy CSS: powloka oznacza tor jako
+      // wyczerpany dopiero po wlasnym biegu, wiec zaraz po starcie klasa
+      // `online` nie mowi jeszcze nic o limicie konta.
+      const stan = await window.lynx.ai.stanPolaczenia();
+      const tory = Array.isArray(stan.tory) ? stan.tory : [];
+      const wolny = tory.find((t) => t.zalogowany && !t.limit_wyczerpany && t.id !== 'eadmin');
+      return wolny ? wolny.id : '';
+    })()""")
+    if not sprawny:
+        print('  POMINIETO  zaden tor nie jest gotowy do biegu'
+              ' (wyczerpany limit konta albo brak logowania)')
+    else:
+        # Sedno modulu: bieg w torze niewidocznym ma isc dalej i czekac na powrot.
+        wynik = ocen(p, ("""(async () => {
+      const TOR = '%s';
+      const wybierz = (id) => document.querySelector('.konto-tor[data-tor=' + id + ']').click();
       window.lynx.przelaczPanel(true);
       await new Promise(r => setTimeout(r, 1500));
       // Tor w tle moze juz miec wlasna rozmowe z wczesniejszych biegow -
       // liczy sie to, czy bieg z innego toru NIC do niej nie dopisze.
-      document.querySelector('.konto-tor[data-tor=eadmin]').click();
+      wybierz('eadmin');
       await new Promise(r => setTimeout(r, 900));
       const wTlePrzed = document.querySelectorAll('#ai-historia .wiadomosc').length;
-      document.querySelector('.konto-tor[data-tor=core]').click();
+      wybierz(TOR);
       await new Promise(r => setTimeout(r, 500));
       const pole = document.getElementById('ai-pole');
       pole.value = 'Odpowiedz jednym zdaniem: czym jest tor konta?';
       document.getElementById('ai-wyslij').click();
       await new Promise(r => setTimeout(r, 700));
-      document.querySelector('.konto-tor[data-tor=eadmin]').click();
+      wybierz('eadmin');
       await new Promise(r => setTimeout(r, 500));
       const wTleWidoczne =
         document.querySelectorAll('#ai-historia .wiadomosc').length - wTlePrzed;
-      const corePracuje = document.querySelector('.konto-tor[data-tor=core]')
+      const torPracuje = document.querySelector('.konto-tor[data-tor=' + TOR + ']')
         .classList.contains('pracuje');
       await new Promise(r => setTimeout(r, 30000));
-      document.querySelector('.konto-tor[data-tor=core]').click();
+      wybierz(TOR);
       await new Promise(r => setTimeout(r, 900));
       const odpowiedzi = Array.from(document.querySelectorAll('#ai-historia .od-rdzenia')).length;
-      return JSON.stringify({ wTleWidoczne, wTlePrzed, corePracuje, odpowiedzi });
-    })()""")
-    d = json.loads(wynik) if isinstance(wynik, str) else {}
-    sprawdz('watek innego toru nie miesza sie z biezacym',
-            d.get('wTleWidoczne') == 0,
-            'przyrost %s przy %s wczesniejszych' % (d.get('wTleWidoczne'), d.get('wTlePrzed')))
-    sprawdz('tor pracujacy jest oznaczony w przelaczniku',
-            d.get('corePracuje') is True, d.get('corePracuje'))
-    sprawdz('bieg w tle konczy sie i czeka na powrot',
-            (d.get('odpowiedzi') or 0) >= 1, d.get('odpowiedzi'))
+      return JSON.stringify({ wTleWidoczne, wTlePrzed, torPracuje, odpowiedzi, tor: TOR });
+    })()""" % sprawny))
+        d = json.loads(wynik) if isinstance(wynik, str) else {}
+        sprawdz('watek innego toru nie miesza sie z biezacym',
+                d.get('wTleWidoczne') == 0,
+                'przyrost %s przy %s wczesniejszych' % (d.get('wTleWidoczne'), d.get('wTlePrzed')))
+        sprawdz('tor pracujacy jest oznaczony w przelaczniku',
+                d.get('torPracuje') is True, '%s w torze %s' % (d.get('torPracuje'), d.get('tor')))
+        sprawdz('bieg w tle konczy sie i czeka na powrot',
+                (d.get('odpowiedzi') or 0) >= 1, d.get('odpowiedzi'))
 
     print('Dane witryn')
     spis = ocen(p, 'window.lynx.daneWitryn.spis()')

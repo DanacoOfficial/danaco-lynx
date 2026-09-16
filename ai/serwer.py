@@ -111,6 +111,20 @@ class RdzenAI:
             t.start()
             self.tory[t.id] = t
 
+    def opis_torow(self) -> list:
+        """Opis torów z ramki `konta`, uzupełniony o stan biegowy.
+
+        `konta.opis_torow()` czyta wyłącznie katalogi profili i nie wie nic
+        o wyczerpanym limicie subskrypcji — ten żyje w obiekcie toru. Bez tego
+        powłoka po restarcie pokazywała konto z wyczerpanym limitem jako gotowe
+        i dowiadywała się o stanie dopiero po zmarnowanym poleceniu."""
+        lista = konta.opis_torow()
+        for wpis in lista:
+            tor = self.tory.get(wpis['id'])
+            wpis['limit_wyczerpany'] = bool(tor and tor.limit_wyczerpany)
+            wpis['zajety'] = bool(tor and tor.bieg_id)
+        return lista
+
     # ── rejestr połączeń ───────────────────────────────────────────────────
     def dolacz(self, polaczenie) -> None:
         with self._blokada:
@@ -223,7 +237,7 @@ class ObslugaKlienta(threading.Thread):
         self._wyslij({
             'typ': 'powitanie', 'ok': True, 'wersja': WERSJA,
             'nazwa': self.nazwa, 'rola': self.rola,
-            'tory': konta.opis_torow(),
+            'tory': self.rdzen.opis_torow(),
         })
         print(f'[rdzen-ai] klient {self.nazwa} ({self.rola}) z {self.adres[0]}',
               flush=True)
@@ -268,7 +282,7 @@ class ObslugaKlienta(threading.Thread):
             return
 
         if typ == 'konta':
-            self._wyslij({'typ': 'konta', 'tory': konta.opis_torow()})
+            self._wyslij({'typ': 'konta', 'tory': self.rdzen.opis_torow()})
         elif typ == 'zdrowie':
             self._wyslij({'typ': 'zdrowie', 'ok': True, 'wersja': WERSJA,
                           'tory': self.rdzen.stan_wszystkich()})

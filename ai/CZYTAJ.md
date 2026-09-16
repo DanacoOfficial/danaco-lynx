@@ -6,7 +6,7 @@ description: >-
   rozgraniczenie wobec danaco-eadmin-core.
 product: Danaco Core CRS
 version: v0.1.0
-date: 04.09.2026
+date: 16.09.2026
 mark: Danaco Core CRS
 ---
 
@@ -60,7 +60,7 @@ Klient → rdzeń:
 | Ramka | Znaczenie |
 |---|---|
 | `{"typ":"uwierzytelnij","token":"…","klient":"danaco-lynx"}` | uzgodnienie; token można też podać w URL (`?token=`) |
-| `{"typ":"konta"}` | opis czterech torów |
+| `{"typ":"konta"}` | opis czterech torów (z polami `limit_wyczerpany` i `zajety`) |
 | `{"typ":"polecenie","tor":"core","tekst":"…","kontekst":{…}}` | zlecenie biegu |
 | `{"typ":"stop","tor":"core"}` | przerwanie bieżącego biegu toru; odpowiedź `{"typ":"stop","przyjeto":…}` mówi tylko, czy żądanie przyjęto — właściwy koniec przychodzi ramką `blad` z kodem `przerwany` |
 | `{"typ":"stan"}` / `{"typ":"stan","tor":"core"}` | stan wszystkich torów albo jednego |
@@ -141,7 +141,10 @@ historię i stan oraz odmowę dla roli `obserwator`.
   a sesja zamykana; następny bieg wstaje z `--resume` na zapisanym `session_id`.
 - **Wyczerpanie limitu konta** przychodzi jako zwykła treść odpowiedzi.
   Rozpoznajemy je i zgłaszamy jako błąd `limit_konta`, zamiast pokazywać
-  komunikat rozliczeniowy w miejscu odpowiedzi na polecenie.
+  komunikat rozliczeniowy w miejscu odpowiedzi na polecenie. Stan trafia do
+  opisu toru jako `limit_wyczerpany`, więc powłoka po ponownym uruchomieniu
+  oznacza konto od razu, bez marnowania polecenia na sprawdzenie. Restart
+  **usługi** ten stan czyści — żyje w pamięci procesu, jak historia rozmowy.
 - **Rozłączenie klienta nie przerywa biegu.** Strumień jest wspólny, więc bieg
   trwa dalej i inny klient go zobaczy. Tor pozostaje zajęty aż do wyniku albo
   do limitu czasu; świadome przerwanie wymaga ramki `stop`.

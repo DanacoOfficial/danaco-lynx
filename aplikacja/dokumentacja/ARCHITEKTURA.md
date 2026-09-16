@@ -355,6 +355,26 @@ z powłoką.
 Jedna drabina w `styl.css`: panel AI 60, warstwy podręczne 70, paleta poleceń 80,
 powiadomienia 90. Bez tego panel czatu potrafi przykryć powiadomienie.
 
+### Kontrast i dostępność
+
+Powłoka trzyma próg **WCAG 2.1 AA** (4,5 dla tekstu zwykłego, 3,0 dla dużego).
+Pilnuje tego `app/test/audyt-kontrastu.py` — mierzy barwy wyliczone w działającej
+przeglądarce, w obu motywach, i kończy się kodem 1, gdy cokolwiek spadnie poniżej
+progu.
+
+Dwie pułapki, które audyt wyłapał i które warto znać przy dobieraniu barw:
+
+* **Złoty akcent jest jasny w obu motywach.** Token `--dn-tekst-inv` jest biały
+  w motywie jasnym, więc tekst na akcencie dawał 2,40. Na złocie tekst musi być
+  ciemny zawsze — stąd `--dn-granat-900` w `.przycisk-ai.aktywny` i `.odznaka`.
+* **Dymek operatora ma własne, ciemne tło marki**, którego nie ma na liście teł
+  przewidzianych dla `--dn-tekst-3` (ten token jest AA na `powierzchni`, `tle`
+  i `powierzchni-2`). Znacznik czasu bierze więc kolor dymka i tylko go przygasza.
+
+Panel AI jest opisany dla czytnika ekranu: `role="tablist"` na przełączniku kont,
+`role="tab"` z `aria-selected` na każdym torze, `aria-label` na ikonach paska.
+Formanty wyłączone audyt pomija — WCAG 1.4.3 ich nie obejmuje.
+
 ## 6. Strony wewnętrzne
 
 Biała lista w `protokol.js`; strony z internetu nie mają do nich dostępu.
@@ -494,6 +514,10 @@ o produkt uruchamiał `Bash` i przeszukiwał katalog roboczy zamiast odpowiedzie
 
 **Wyczerpany limit konta to zwykła treść odpowiedzi**, nie błąd procesu —
 bez rozpoznania komunikat rozliczeniowy trafiał w miejsce wyniku analizy.
+Usunięcie go z wątku nie może zależeć od węzła DOM: bieg prowadzony w torze
+niewidocznym węzła nie ma, więc wpis zostawał i wracał przy przełączeniu.
+Z tego samego powodu przegląd powłoki wybiera do biegu tor oznaczony jako
+gotowy, zamiast zakładać, że konkretne konto odpowie.
 
 **Favikony a polityka powłoki.** Powłoka ma `img-src 'self' data:` i zero
 połączeń wychodzących, więc adres ikony podany przez stronę był przez Chromium

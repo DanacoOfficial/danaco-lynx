@@ -50,6 +50,7 @@ npm test                       # 82 sprawdzenia, cały pakiet nieinteraktywny
 python3 test/przeglad-powloki.py   # 51 sprawdzeń funkcji
 python3 test/przeglad-stron.py     # 20 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
+python3 test/audyt-kontrastu.py    # kontrast WCAG AA w obu motywach
 ```
 
 Rdzeń AI: `cd /srv/danaco/danaco-lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez
@@ -77,6 +78,8 @@ zużycia subskrypcji).
   a pasek zakładek bez zakładek zwija się zamiast zajmować wiersz.
 - **Rdzeń AI jako usługa systemd** — `danaco-lynx-ai.service` zainstalowany
   i włączony; bez niego panel stoi na „ŁĄCZENIE…" bez czterech torów.
+- **Kontrast powłoki na progu WCAG AA** w obu motywach, pilnowany osobnym
+  audytem; przełącznik kont opisany dla czytnika ekranu (`aria-selected`).
 
 ## Czego przeglądarka NIE robi
 
