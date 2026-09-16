@@ -531,16 +531,20 @@ sterowany zmienną `LYNX_POZIOM_DZIENNIKA` (`cisza`, `blad`, `ostrzezenie`,
 `informacja`; domyślnie `ostrzezenie`). W kodzie produkcyjnym nie ma `console.*`
 ani piktogramów: znaki formantów niesie arkusz stylu, a stan — klasa elementu.
 
-**Pomiary z 04.09.2026** (danaco-system, Xvfb). Konsola powłoki po serii działań
+**Pomiary z 16.09.2026** (danaco-system, Xvfb). Konsola powłoki po serii działań
 oraz konsola każdej z 20 stron wewnętrznych: **zero błędów i ostrzeżeń**.
-Pamięć: start 7 procesów i 808 MB, po otwarciu 12 kart 19 procesów i 2066 MB,
-po ich zamknięciu 6 procesów i 719 MB — zasoby wracają poniżej stanu
+Pamięć: start 6 procesów i 664 MB, po otwarciu 12 kart 18 procesów i 1921 MB,
+po ich zamknięciu 6 procesów i 712 MB — zasoby wracają do rzędu stanu
 wyjściowego, karty niczego nie zostawiają. Rząd wielkości ~100 MB na kartę to
 koszt osobnego renderera Chromium; po to jest usypianie kart bezczynnych.
+Poprzedni pomiar (04.09.2026) dawał 7 / 808 MB, 19 / 2066 MB i 6 / 719 MB —
+wartości tego samego rzędu.
 
-Weryfikacja z pełnego łańcucha (04.09.2026, Xvfb + CDP): start bez błędów,
-połączenie z rdzeniem, cztery tory w panelu, odpowiedź modelu w 4,2 s,
-streszczenie prawdziwej strony w 10,1 s.
+Weryfikacja z pełnego łańcucha (16.09.2026, Xvfb + CDP): start bez błędów,
+połączenie z rdzeniem, cztery tory w panelu, przegląd powłoki 51/51, przegląd
+stron 20/20, audyty kontrastu 36 i 878 pomiarów bez usterki. Bieg modelu
+sprawdzony na torze z wolnym limitem; tor `core` ma w tym tygodniu wyczerpany
+limit subskrypcji (reset 21.09.2026) i rdzeń zgłasza to jako `limit_konta`.
 
 ## 9. Pułapki potwierdzone w praktyce
 
