@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916c.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916d.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916c.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916c.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916d.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916d.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916d.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916c.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916d.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916d.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916c.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916d.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
@@ -55,6 +55,9 @@ Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
   ekranu.
 - **Polskie znaki w tekście interfejsu.** Część etykiet, komunikatów
   i podpowiedzi była pisana bez ogonków.
+- **Przełącznik kont panelu AI z klawiatury** — strzałki przechodzą między
+  torami, **Home** i **End** skaczą na skraj, a **Tab** nie przechodzi już
+  przez wszystkie cztery zakładki po drodze do wątku.
 
 ## Wymóg: tunel WireGuard
 
