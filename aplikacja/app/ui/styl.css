@@ -949,3 +949,39 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 }
 #konsola-pole:focus-visible,
 #konsola-filtr:focus-visible { outline: 2px solid var(--dn-akcent, var(--dn-zloto-500)); outline-offset: 1px; }
+
+/* Zakladki doku: Konsola / Siec */
+#dok-zakladki { display: flex; gap: 2px; }
+#dok-zakladki button {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--dn-r-sm, 6px);
+  background: transparent;
+  color: var(--dn-tekst-2);
+  cursor: pointer;
+}
+#dok-zakladki button.wybrana {
+  background: var(--dn-tlo);
+  border-color: var(--dn-obrys);
+  color: var(--dn-tekst);
+  font-weight: 600;
+}
+#dok-zakladki button:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 1px; }
+
+#siec-widok { flex: 1; overflow: auto; padding: var(--dn-od-2); }
+#siec-podsumowanie { margin-bottom: 6px; }
+#siec-tabela { width: 100%; border-collapse: collapse; font-size: var(--dn-fs-sm); }
+#siec-tabela th, #siec-tabela td {
+  text-align: left;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+  white-space: nowrap;
+}
+#siec-tabela th { position: sticky; top: 0; background: var(--dn-panel); }
+#siec-tabela .siec-adres {
+  max-width: 45vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--dn-ff-mono);
+}
+#siec-tabela tr.wpis-blad td { color: var(--dn-blad-txt); }

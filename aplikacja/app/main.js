@@ -26,6 +26,7 @@ const hasla = require('./hasla');
 const historia = require('./historia');
 const zakladki = require('./zakladki');
 const pobierania = require('./pobierania');
+const siec = require('./siec');
 const grupy = require('./grupy');
 const przestrzenie = require('./przestrzenie');
 const notatki = require('./notatki');
@@ -513,6 +514,19 @@ function zarejestrujIpc() {
   ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
   ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
   ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
+  ipcMain.handle('siec:lista', () => {
+    const wc = karty && karty.aktywnaTresc();
+    return wc ? siec.lista(wc.id) : [];
+  });
+  ipcMain.handle('siec:podsumowanie', () => {
+    const wc = karty && karty.aktywnaTresc();
+    return wc ? siec.podsumowanie(wc.id) : { zadan: 0, rozmiar: 0, bledow: 0 };
+  });
+  ipcMain.handle('siec:wyczysc', () => {
+    const wc = karty && karty.aktywnaTresc();
+    if (wc) siec.wyczysc(wc.id);
+    return true;
+  });
   ipcMain.handle('konsola:lista', () => (karty ? karty.konsolaLista() : []));
   ipcMain.handle('konsola:wyczysc', () => karty && karty.konsolaWyczysc());
   ipcMain.handle('karta:znajdz', (_zd, fraza, opcje) => karty && karty.znajdz(fraza, opcje || {}));
@@ -927,6 +941,7 @@ app.whenReady().then(async () => {
 
   pobierania.inicjuj(userData, (lista) => rozglos('pobierania:zmiana', lista));
   pobierania.podepnijSesje(session.defaultSession);
+  siec.podepnijSesje(session.defaultSession);
   blokada.podepnijSesje(session.defaultSession);
   mieszanaTresc.podepnijSesje(session.defaultSession);
   uprawnienia.podepnijSesje(session.defaultSession);

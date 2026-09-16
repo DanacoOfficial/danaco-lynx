@@ -93,6 +93,23 @@ def main():
     sprawdz('czyszczenie oproznia bufor',
             ocen(ui, "window.lynx.konsola.lista().then(l => l.length)") == 0)
 
+    # --- Podglad sieci ---
+    ocen(ui, "window.lynx.siec.wyczysc()")
+    sprawdz('zakladka Siec przelacza widok doku',
+            ocen(ui, "(() => { document.getElementById('zakladka-siec').click();"
+                     " return !document.getElementById('siec-widok').classList.contains('ukryty') })()") is True)
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2.5)
+    suma = ocen(ui, "window.lynx.siec.podsumowanie().then(s => JSON.stringify(s))")
+    sprawdz('zapytanie trafia do podgladu sieci', '"zadan":0' not in str(suma), suma)
+    wiersze = ocen(ui, "(async () => { document.getElementById('zakladka-siec').click();"
+                       " await new Promise(r => setTimeout(r, 600));"
+                       " return document.getElementById('siec-lista').children.length })()")
+    sprawdz('tabela sieci pokazuje wiersze', isinstance(wiersze, int) and wiersze >= 1, wiersze)
+    sprawdz('czyszczenie sieci dziala',
+            ocen(ui, "window.lynx.siec.wyczysc().then(() => window.lynx.siec.podsumowanie()).then(s => s.zadan)") == 0)
+    ocen(ui, "document.getElementById('zakladka-konsola').click()")
+
     # --- Narzedzia deweloperskie ---
     # Stan wyjsciowy: zamkniete (poprzedni przebieg mogl je zostawic otwarte).
     if ocen(ui, "window.lynx.narzedzia.stan()") is True:

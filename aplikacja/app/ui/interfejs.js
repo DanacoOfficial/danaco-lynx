@@ -1045,7 +1045,10 @@ async function odswiezKonsole() {
 async function przelaczKonsole(wymus) {
   const otwarta = await window.lynx.konsola.panel(wymus);
   dokKonsoli.classList.toggle('ukryty', !otwarta);
-  if (otwarta) { await odswiezKonsole(); konsolaPole.focus(); }
+  if (otwarta) {
+    if (zakladkaDoku === 'siec') await rysujSiec();
+    else { await odswiezKonsole(); konsolaPole.focus(); }
+  }
   return otwarta;
 }
 
@@ -1059,9 +1062,73 @@ window.lynx.konsola.naPanel((stan) => {
   dokKonsoli.classList.toggle('ukryty', !stan.otwarta);
 });
 
+// ---- Zakladka "Siec": zapytania biezacej karty ----
+const siecWidok = el('siec-widok');
+const siecLista = el('siec-lista');
+const siecPodsumowanie = el('siec-podsumowanie');
+let zakladkaDoku = 'konsola';
+
+function rozmiarCzytelnie(bajty) {
+  const b = Number(bajty) || 0;
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' kB';
+  return (b / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+async function rysujSiec() {
+  const [zadania, suma] = await Promise.all([
+    window.lynx.siec.lista(), window.lynx.siec.podsumowanie(),
+  ]);
+  siecPodsumowanie.textContent = suma.zadan
+    ? `${suma.zadan} zapytań · ${rozmiarCzytelnie(suma.rozmiar)} · ${suma.bledow} błędów`
+    : 'brak zapytań dla tej karty';
+  siecLista.textContent = '';
+  const fraza = konsolaFiltr.value.trim().toLowerCase();
+  for (const z of zadania.slice().reverse()) {
+    if (fraza && !String(z.url).toLowerCase().includes(fraza)) continue;
+    const tr = document.createElement('tr');
+    if (z.blad || z.status >= 400) tr.className = 'wpis-blad';
+    const kom = (tekst, klasa) => {
+      const td = document.createElement('td');
+      td.textContent = tekst;
+      if (klasa) td.className = klasa;
+      return td;
+    };
+    tr.append(
+      kom(z.metoda || '—'),
+      kom(z.blad ? z.blad.replace('net::', '') : String(z.status || '—')),
+      kom(z.rodzaj || '—'),
+      kom(z.zPamieci ? 'z pamięci' : rozmiarCzytelnie(z.rozmiar)),
+      kom(z.czasMs ? z.czasMs + ' ms' : '—'),
+      kom(z.url, 'siec-adres'),
+    );
+    tr.title = z.url;
+    siecLista.append(tr);
+  }
+}
+
+function pokazZakladkeDoku(nazwa) {
+  zakladkaDoku = nazwa;
+  const konsola = nazwa === 'konsola';
+  konsolaLista.classList.toggle('ukryty', !konsola);
+  el('konsola-wiersz').classList.toggle('ukryty', !konsola);
+  el('konsola-poziom').parentElement.classList.toggle('ukryty', !konsola);
+  siecWidok.classList.toggle('ukryty', konsola);
+  el('zakladka-konsola').classList.toggle('wybrana', konsola);
+  el('zakladka-siec').classList.toggle('wybrana', !konsola);
+  el('zakladka-konsola').setAttribute('aria-selected', String(konsola));
+  el('zakladka-siec').setAttribute('aria-selected', String(!konsola));
+  if (konsola) rysujKonsole(); else rysujSiec();
+}
+
+el('zakladka-konsola').addEventListener('click', () => pokazZakladkeDoku('konsola'));
+el('zakladka-siec').addEventListener('click', () => pokazZakladkeDoku('siec'));
+
+konsolaFiltr.addEventListener('input', () => { if (zakladkaDoku === 'siec') rysujSiec(); });
 konsolaFiltr.addEventListener('input', rysujKonsole);
 konsolaPoziom.addEventListener('change', rysujKonsole);
 el('konsola-wyczysc').addEventListener('click', async () => {
+  if (zakladkaDoku === 'siec') { await window.lynx.siec.wyczysc(); await rysujSiec(); return; }
   await window.lynx.konsola.wyczysc();
   wpisyKonsoli = [];
   rysujKonsole();
@@ -1092,7 +1159,8 @@ konsolaPole.addEventListener('keydown', (zd) => {
 
 // Konsola pokazuje komunikaty AKTYWNEJ karty - przelaczenie karty odswieza bufor.
 window.lynx.naKarty(() => {
-  if (!dokKonsoli.classList.contains('ukryty')) odswiezKonsole();
+  if (dokKonsoli.classList.contains('ukryty')) return;
+  if (zakladkaDoku === 'siec') rysujSiec(); else odswiezKonsole();
 });
 
 // Skroty obslugiwane w powloce (menu aplikacji nie widzi Escape w rendererze).
