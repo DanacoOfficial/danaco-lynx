@@ -499,6 +499,13 @@ function zarejestrujIpc() {
     return true;
   });
 
+  ipcMain.handle('schowek:zapisz', (_zd, tekst) => {
+    const napis = String(tekst == null ? '' : tekst);
+    if (!napis) return false;
+    clipboard.writeText(napis);
+    return true;
+  });
+
   // Panel Danaco AI
   ipcMain.handle('panel:przelacz', (_zd, wymus) => przelaczPanel(wymus));
   ipcMain.handle('panel:stan', () => ({ otwarty: panelOtwarty }));

@@ -680,6 +680,26 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 }
 .wiadomosc .czas { font-size: var(--dn-fs-xs); color: var(--dn-tekst-3); }
 
+/* Kopiowanie odpowiedzi: przycisk widoczny dopiero przy wiadomosci, zeby
+   watek zostal czytelny, ale z fokusu wychodzi zawsze. */
+.kopiuj-odpowiedz {
+  align-self: flex-start;
+  margin-top: var(--dn-od-1);
+  padding: 2px var(--dn-od-2);
+  border: 1px solid var(--dn-obrys-subtelny);
+  border-radius: var(--dn-r-sm);
+  background: transparent;
+  color: var(--dn-tekst-2);
+  font: inherit;
+  font-size: var(--dn-fs-xs);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+.od-rdzenia:hover .kopiuj-odpowiedz,
+.kopiuj-odpowiedz:focus-visible { opacity: 1; }
+.kopiuj-odpowiedz:hover { background: var(--dn-powierzchnia); color: var(--dn-tekst); }
+
 /* Wprowadzenie w pustym watku - znika po pierwszej wiadomosci rozmowy. */
 .ai-wprowadzenie {
   margin: auto 0;

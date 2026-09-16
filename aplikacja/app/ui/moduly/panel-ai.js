@@ -302,6 +302,22 @@ export class PanelAI {
     else tresc.textContent = wpis.tekst;
     wezel.appendChild(tresc);
 
+    if (wpis.rola === 'asystent') {
+      const kopiuj = document.createElement('button');
+      kopiuj.className = 'kopiuj-odpowiedz';
+      kopiuj.type = 'button';
+      kopiuj.textContent = 'Kopiuj';
+      kopiuj.title = 'Kopiuj odpowiedź do schowka';
+      kopiuj.addEventListener('click', async () => {
+        // Tekst bierzemy z wpisu, nie z DOM: sformatowany wezel gubi znaki
+        // konca linii, a operator kopiuje po to, zeby wkleic gdzie indziej.
+        const ok = await window.lynx.kopiujTekst(wpis.tekst || '');
+        kopiuj.textContent = ok ? 'Skopiowano' : 'Nie udało się';
+        setTimeout(() => { kopiuj.textContent = 'Kopiuj'; }, 1500);
+      });
+      wezel.appendChild(kopiuj);
+    }
+
     if (wpis.rola !== 'systemowa') {
       const czas = document.createElement('span');
       czas.className = 'czas';

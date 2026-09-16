@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('lynx', {
   znajdz: (fraza, opcje) => ipcRenderer.invoke('karta:znajdz', fraza, opcje),
   znajdzKoniec: () => ipcRenderer.invoke('karta:znajdz-koniec'),
   kopiujAdres: () => ipcRenderer.invoke('karta:kopiuj-adres'),
+  kopiujTekst: (tekst) => ipcRenderer.invoke('schowek:zapisz', tekst),
 
   // Panel Danaco AI
   przelaczPanel: (wymus) => ipcRenderer.invoke('panel:przelacz', wymus),

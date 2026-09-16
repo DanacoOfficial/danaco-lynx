@@ -144,6 +144,13 @@ nagłówki, listy, wyróżnienia, kod w linii i bloki kodu. Buduje **wyłącznie
 przez `createElement`/`textContent` — nigdzie nie ma `innerHTML`, więc treść
 odpowiedzi nigdy nie staje się znacznikami.
 
+Każda odpowiedź modelu ma przycisk **Kopiuj** (widoczny przy najechaniu, a przy
+przejściu klawiaturą — po otrzymaniu fokusu). Kopiuje **tekst źródłowy wpisu**,
+nie zawartość sformatowanego węzła: po sformatowaniu giną znaki końca linii,
+a kopiuje się właśnie po to, żeby wkleić gdzie indziej. Schowek obsługuje proces
+główny (`schowek:zapisz` → `clipboard.writeText`), bo renderer powłoki nie ma
+dostępu do schowka systemowego.
+
 ## 3. Rdzeń przeglądarki
 
 ### Karty przez WebContentsView (nie `<webview>`)
