@@ -612,6 +612,13 @@ bez spacji to zwykle identyfikator, nie zdanie.
 
 ## 6. Strony wewnętrzne
 
+**Most jest zawężany per strona.** `preload-karta.js` trzyma spis `ZAKRESY`:
+nazwa strony → lista metod, które ta strona faktycznie wywołuje, plus wspólne
+minimum (`nawiguj`, `nowaKarta`, `systemWersje`). Wcześniej wszystkie strony
+`lynx://` widziały cały most — w tym menedżer haseł i zapis ustawień — więc
+błąd na dowolnej z nich sięgał całości (audyt 16.09.2026). Strona nieznana
+z nazwy dostaje samo minimum.
+
 Biała lista w `protokol.js`; strony z internetu nie mają do nich dostępu.
 CSP: `default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
 script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzących**.

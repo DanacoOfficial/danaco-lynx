@@ -6,10 +6,72 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+/**
+ * BEZPIECZENSTWO: kazda strona lynx:// dostaje TYLKO te czesc mostu, ktorej
+ * uzywa. Wczesniej wszystkie 23 strony widzialy caly most - w tym hasla
+ * i zapis ustawien - wiec bledna strona albo wklejony skrypt siegal calosci
+ * (audyt 16.09.2026). Wspolne minimum ma kazda strona; reszta wedlug spisu.
+ */
+const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje'];
+const ZAKRESY = {
+  start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
+    'pulpitPogoda', 'pulpitPoczta', 'naZakladki'],
+  historia: ['historiaLista', 'historiaUsun', 'historiaWyczysc'],
+  zakladki: ['zakladkiLista', 'zakladkiDodaj', 'zakladkiUsun', 'zakladkiZmienTytul',
+    'zakladkiZmien', 'zakladkiFoldery', 'zakladkiZmienFolder',
+    'zakladkiImportujPlik', 'zakladkiEksportujPlik', 'naZakladki'],
+  pobierania: ['pobieraniaLista', 'pobieraniaPauza', 'pobieraniaWznow', 'pobieraniaAnuluj',
+    'pobieraniaOtworzFolder', 'pobieraniaOtworzPlik', 'pobieraniaUsun', 'pobieraniaWyczysc',
+    'naPobierania'],
+  hasla: ['haslaStan', 'haslaLista', 'haslaPobierz', 'haslaGeneruj', 'haslaUsun', 'haslaZapisz'],
+  rozszerzenia: ['rozszLista', 'rozszStanWarstwy', 'rozszWlacz', 'rozszWylacz', 'rozszUsun',
+    'rozszZaladujRozpakowane'],
+  certyfikaty: ['dodajWyjatekCert', 'certLista', 'certUsun'],
+  'ostrzezenie-cert': ['dodajWyjatekCert'],
+  ustawienia: ['ustawieniaPobierz', 'ustawieniaZapisz', 'daneEksportuj', 'daneImportuj',
+    'wyczyscWszystko'],
+  notatki: ['notatkiLista', 'notatkiDodaj', 'notatkiZmien', 'notatkiUsun',
+    'czytanieLista', 'czytanieDodaj', 'czytanieOznacz', 'czytanieUsun'],
+  czytnik: ['czytnikOstatni', 'notatkiDodaj', 'czytanieDodaj'],
+  zrzuty: ['zrzutyLista', 'zrzutyWykonaj', 'zrzutyPdf', 'zrzutyOtworzFolder',
+    'zrzutyOtworzPlik', 'zrzutyUsun'],
+  przestrzenie: ['grupyLista', 'grupyDodaj', 'grupyZmien', 'grupyUsun', 'przestrzenieLista', 'przestrzenieZapisz', 'przestrzenieOtworz',
+    'przestrzenieUsun', 'przestrzeniePoprzedniaSesja', 'przestrzeniePrzywrocPoprzednia'],
+  uprawnienia: ['uprawnieniaLista', 'uprawnieniaUstaw', 'uprawnieniaUsun'],
+  tarcza: ['tarczaStan', 'tarczaPodsumowanie', 'tarczaPrzelaczGlobalnie',
+    'tarczaDodajDomene', 'tarczaUsunDomene'],
+  'dane-witryn': ['daneWitrynSpis', 'daneWitrynWyczysc', 'wyczyscDaneWitryny', 'wyczyscWszystko'],
+  zadania: ['zadaniaSpis', 'zadaniaUspijKarte'],
+  ai: ['aiStanPolaczenia', 'aiOdswiezStan', 'aiKonta', 'aiPolacz', 'ustawieniaPobierz'],
+  aplikacje: ['aplikacjeLista', 'aplikacjeZainstaluj', 'aplikacjeUsun', 'aplikacjeUruchom'],
+  danaco: ['uslugiSpis', 'uslugiStan', 'aplikacjeZainstaluj', 'aplikacjeUruchom'],
+  konta: ['kontaLista', 'kontaAktywne', 'kontaDodaj', 'kontaZmien', 'kontaUsun',
+    'kontaPrzelacz', 'kontaBarwy'],
+  skroty: [],
+  informacje: [],
+};
+
+/** Nazwa strony z adresu lynx://<nazwa>. */
+function _nazwaStrony() {
+  return String(window.location.hostname || window.location.pathname || '')
+    .replace(/^\/+|\/+$/g, '').toLowerCase();
+}
+
+/** Zawezenie mostu do zakresu strony. Nieznana strona dostaje samo minimum. */
+function _zawez(pelny) {
+  const nazwa = _nazwaStrony();
+  const dozwolone = new Set(WSPOLNE.concat(ZAKRESY[nazwa] || []));
+  const waski = {};
+  for (const klucz of Object.keys(pelny)) {
+    if (dozwolone.has(klucz)) waski[klucz] = pelny[klucz];
+  }
+  return waski;
+}
+
 if (window.location.protocol === 'lynx:') {
   // BEZPIECZENSTWO: to API dostaja WYLACZNIE zaufane strony wewnetrzne lynx://
   // (biala lista w protokol.js). Strony z internetu nie przechodza tego warunku.
-  contextBridge.exposeInMainWorld('lynxWewnetrzne', {
+  contextBridge.exposeInMainWorld('lynxWewnetrzne', _zawez({
     /**
      * Dodaje wyjatek certyfikatu dla hosta i ponawia nawigacje do url.
      * Wywolywane ze strony lynx://ostrzezenie-cert.
@@ -171,7 +233,7 @@ if (window.location.protocol === 'lynx:') {
     naZakladki: (funkcja) => {
       ipcRenderer.on('zakladki:zmiana', (_zd, lista) => funkcja(lista));
     },
-  });
+  }));
 } else if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
   // Agent hasel dla stron WWW. Zyje w izolowanym swiecie preloadu i nie
   // eksponuje zadnego API do swiata strony - skrypty strony go nie widza.
