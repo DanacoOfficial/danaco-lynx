@@ -94,7 +94,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   padding: 0 3px;
   border-radius: var(--dn-r-pill);
   background: var(--dn-akcent);
-  color: var(--dn-tekst-inv);
+  color: var(--dn-granat-900);
   font-size: 9px;
   font-weight: var(--dn-fw-bold);
   line-height: 15px;
@@ -293,8 +293,10 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   letter-spacing: var(--dn-ls-caps);
   font-size: var(--dn-fs-sm);
 }
-.przycisk-ai:hover { background: var(--dn-akcent); color: var(--dn-tekst-inv); }
-.przycisk-ai.aktywny { background: var(--dn-akcent); color: var(--dn-tekst-inv); }
+/* Zloty akcent jest jasny w OBU motywach, wiec tekst na nim musi byc ciemny
+   zawsze. --dn-tekst-inv jest bialy w motywie jasnym i dawal kontrast 2,4. */
+.przycisk-ai:hover { background: var(--dn-akcent); color: var(--dn-granat-900); }
+.przycisk-ai.aktywny { background: var(--dn-akcent); color: var(--dn-granat-900); }
 
 /* --- Pasek zakladek --- */
 #wiersz-zakladek {
@@ -719,6 +721,10 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 }
 .od-uzytkownika { align-self: flex-end; background: var(--dn-marka); color: var(--dn-tekst-inv); }
 [data-theme="dark"] .od-uzytkownika { color: var(--dn-tekst); }
+/* Dymek operatora ma wlasne, ciemne tlo marki w obu motywach, wiec token
+   tekstu drugorzednego nie osiaga na nim progu AA (3,37 / 2,69). Znacznik
+   czasu bierze kolor dymka i tylko go przygasza. */
+.od-uzytkownika .czas { color: inherit; opacity: 0.8; }
 .od-rdzenia { align-self: flex-start; background: var(--dn-powierzchnia-2); border: 1px solid var(--dn-obrys-subtelny); }
 /* Odpowiedz asystenta jest drzewem wezlow, nie tekstem - zawijanie wierszy
    ustawia juz uklad blokowy, a pre-wrap dokladalby puste linie. */
