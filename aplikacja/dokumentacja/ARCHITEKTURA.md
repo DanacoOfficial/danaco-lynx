@@ -391,6 +391,11 @@ Panel AI jest opisany dla czytnika ekranu: `role="tablist"` na przełączniku ko
 `role="tab"` z `aria-selected` na każdym torze, `aria-label` na ikonach paska.
 Formanty wyłączone audyt pomija — WCAG 1.4.3 ich nie obejmuje.
 
+Przełącznik kont chodzi z klawiatury wzorcem `tablist`: strzałki przechodzą
+między torami (z zawinięciem), **Home** i **End** skaczą na skraj, a w kolejności
+**Tab** stoi wyłącznie tor wybrany (*roving tabindex*). Bez tego Tab przechodził
+przez cztery zakładki, zanim dotarł do wątku rozmowy.
+
 ### Polszczyzna interfejsu
 
 Tekst widoczny dla Operatora ma **pełną diakrytykę**; identyfikatory, klasy CSS

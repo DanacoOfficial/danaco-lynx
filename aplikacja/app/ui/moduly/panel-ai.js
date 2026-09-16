@@ -141,6 +141,7 @@ export class PanelAI {
       przycisk.appendChild(etykieta);
 
       przycisk.addEventListener('click', () => this.przelaczTor(tor.id));
+      przycisk.addEventListener('keydown', (zd) => this._klawiszTorow(zd));
       pojemnik.appendChild(przycisk);
     }
     this._odswiezTory();
@@ -156,6 +157,10 @@ export class PanelAI {
       przycisk.classList.toggle('aktywny', biezacy);
       // Sama klasa nie mowi czytnikowi ekranu, ktory tor jest wybrany.
       przycisk.setAttribute('aria-selected', String(biezacy));
+      // Wzorzec tablist: w kolejnosci Tab stoi wylacznie tor wybrany, miedzy
+      // torami chodzi sie strzalkami. Inaczej Tab przechodzi przez cztery
+      // zakladki, zanim dojdzie do watku.
+      przycisk.tabIndex = biezacy ? 0 : -1;
       przycisk.classList.toggle('pracuje', this.pracujace.has(ident));
       przycisk.classList.toggle('online', sprawny && !this.pracujace.has(ident));
       przycisk.classList.toggle('blad', !sprawny);
@@ -165,6 +170,28 @@ export class PanelAI {
     const tor = this.tory.find((t) => t.id === this.torBiezacy);
     this.wezly.model.textContent = tor ? (tor.email || tor.opis || '') : '';
     this.wezly.bieg.classList.toggle('ukryty', !this.pracujace.has(this.torBiezacy));
+  }
+
+  /** Strzalki chodza po torach, Home i End skacza na skraj. */
+  _klawiszTorow(zdarzenie) {
+    const KROK = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    const guziki = [...this.wezly.konta.querySelectorAll('.konto-tor')];
+    const i = guziki.indexOf(zdarzenie.currentTarget);
+    if (i < 0 || !guziki.length) return;
+
+    let cel = null;
+    if (zdarzenie.key in KROK) {
+      cel = guziki[(i + KROK[zdarzenie.key] + guziki.length) % guziki.length];
+    } else if (zdarzenie.key === 'Home') {
+      cel = guziki[0];
+    } else if (zdarzenie.key === 'End') {
+      cel = guziki[guziki.length - 1];
+    }
+    if (!cel) return;
+
+    zdarzenie.preventDefault();
+    this.przelaczTor(cel.dataset.tor);
+    cel.focus();
   }
 
   przelaczTor(ident) {
