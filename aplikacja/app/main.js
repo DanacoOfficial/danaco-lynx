@@ -12,6 +12,7 @@ const {
   dialog,
   ipcMain,
   Menu,
+  MenuItem,
   nativeTheme,
   session,
   shell,
@@ -28,6 +29,8 @@ const zakladki = require('./zakladki');
 const pobierania = require('./pobierania');
 const siec = require('./siec');
 const aplikacje = require('./aplikacje');
+const uslugi = require('./uslugi');
+const konta = require('./konta');
 const grupy = require('./grupy');
 const przestrzenie = require('./przestrzenie');
 const notatki = require('./notatki');
@@ -138,6 +141,25 @@ function przelaczKonsole(wymus) {
   rozmiesc();
   if (widokUI) widokUI.webContents.send('ui:konsola-panel', { otwarta: konsolaOtwarta });
   return konsolaOtwarta;
+}
+
+/**
+ * Podpina moduly danych do katalogu aktywnego konta. Wywolywane przy starcie
+ * i po kazdym przelaczeniu konta - kazde konto ma wlasne zakladki, historie,
+ * notatki, hasla, przestrzenie i aplikacje witryn.
+ */
+function wczytajDaneKonta() {
+  const katalog = konta.katalogKonta();
+  if (!katalog) return;
+  historia.inicjuj(katalog);
+  zakladki.inicjuj(katalog);
+  grupy.inicjuj(katalog);
+  przestrzenie.inicjuj(katalog);
+  notatki.inicjuj(katalog);
+  zrzuty.inicjuj(katalog);
+  hasla.inicjuj(katalog);
+  aplikacje.inicjuj(katalog);
+  MenedzerKart.inicjujPowiekszenia(katalog);
 }
 
 function przelaczPanel(wymus) {
@@ -293,6 +315,37 @@ function utworzOkno() {
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
       konsola: () => przelaczKonsole(true),
     }),
+  });
+
+  // Menu podreczne POWLOKI: pasek adresu, pola panelu AI i wiersz konsoli.
+  // Bez niego prawy przycisk w omniboksie nic nie robil - a wklejenie adresu
+  // mysza to pierwsza rzecz, ktorej operator probuje.
+  widokUI.webContents.on('context-menu', (_zd, dane) => {
+    const menu = new Menu();
+    const dodaj = (opcje) => menu.append(new MenuItem(opcje));
+    if (dane.isEditable) {
+      dodaj({ label: 'Cofnij', role: 'undo' });
+      dodaj({ label: 'Ponów', role: 'redo' });
+      menu.append(new MenuItem({ type: 'separator' }));
+      dodaj({ label: 'Wytnij', role: 'cut', enabled: dane.editFlags.canCut });
+      dodaj({ label: 'Kopiuj', role: 'copy', enabled: dane.editFlags.canCopy });
+      dodaj({ label: 'Wklej', role: 'paste', enabled: dane.editFlags.canPaste });
+      dodaj({ label: 'Wklej i przejdź', enabled: dane.editFlags.canPaste, click: () => {
+        const tekst = clipboard.readText().trim();
+        if (tekst && karty) karty.nawiguj(tekst);
+      } });
+      menu.append(new MenuItem({ type: 'separator' }));
+      dodaj({ label: 'Zaznacz wszystko', role: 'selectAll' });
+    } else if (dane.selectionText) {
+      dodaj({ label: 'Kopiuj', role: 'copy' });
+    } else {
+      dodaj({ label: 'Nowa karta', click: () => karty && karty.nowaKarta('lynx://start') });
+      dodaj({ label: 'Odśwież stronę', click: () => karty && karty.odswiez() });
+      menu.append(new MenuItem({ type: 'separator' }));
+      dodaj({ label: 'Konsola strony', click: () => przelaczKonsole(true) });
+      dodaj({ label: 'Ustawienia', click: () => karty && karty.nowaKarta('lynx://ustawienia') });
+    }
+    menu.popup();
   });
 
   // Widok UI laduje sie asynchronicznie - po KAZDYM zaladowaniu dosylamy biezacy
@@ -519,6 +572,42 @@ function zarejestrujIpc() {
   ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
   ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
   ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
+  // Konta uzytkownika: wlasne dane i personalizacja.
+  ipcMain.handle('konta:lista', () => konta.lista());
+  ipcMain.handle('konta:aktywne', () => konta.aktywne());
+  ipcMain.handle('konta:dodaj', (_zd, nazwa, barwa) => konta.dodaj(nazwa, barwa));
+  ipcMain.handle('konta:zmien', (_zd, id, czesc) => {
+    const wynik = konta.zmien(String(id || ''), czesc || {});
+    if (wynik.ok) rozglos('ui:konto', konta.aktywne());
+    return wynik;
+  });
+  ipcMain.handle('konta:usun', (_zd, id) => {
+    const wynik = konta.usun(String(id || ''));
+    if (wynik.ok) {
+      wczytajDaneKonta();
+      rozglos('ui:konto', konta.aktywne());
+      rozglosZakladki();
+    }
+    return wynik;
+  });
+  ipcMain.handle('konta:przelacz', (_zd, id) => {
+    const wynik = konta.przelacz(String(id || ''));
+    if (!wynik.ok) return wynik;
+    // Katalog danych sie zmienil: moduly czytaja od nowa, powloka odswieza
+    // zakladki i personalizacje, a karty wracaja na strone startowa konta.
+    wczytajDaneKonta();
+    rozglos('ui:konto', konta.aktywne());
+    rozglosZakladki();
+    if (karty) karty.nowaKarta(ustawienia.pobierz('stronaStartowa') || 'lynx://start');
+    return wynik;
+  });
+  ipcMain.handle('konta:barwy', () => konta.BARWY);
+
+  // Uslugi Grupy Danaco: spis i dostepnosc (strony lynx:// nie moga same
+  // wyjsc do sieci - CSP).
+  ipcMain.handle('uslugi:spis', () => uslugi.spis());
+  ipcMain.handle('uslugi:stan', () => uslugi.stan());
+
   // Witryny zainstalowane jako aplikacje (osobne okno bez paska kart).
   ipcMain.handle('aplikacje:lista', () => aplikacje.lista());
   ipcMain.handle('aplikacje:zainstaluj', (_zd, wpis) => {
@@ -1019,20 +1108,14 @@ app.whenReady().then(async () => {
   const userData = app.getPath('userData');
   ustawienia.inicjuj(userData);
   zastosujMotyw();
+  konta.inicjuj(userData);
 
   certyfikaty.inicjuj(userData);
   certyfikaty.zarejestrujObsluge(app);
-  historia.inicjuj(userData);
-  zakladki.inicjuj(userData);
-  grupy.inicjuj(userData);
-  przestrzenie.inicjuj(userData);
-  notatki.inicjuj(userData);
-  zrzuty.inicjuj(userData);
   blokada.inicjuj(userData);
   uprawnienia.inicjuj(userData, (zapytanie) => doUI('ui:uprawnienie', zapytanie));
-  hasla.inicjuj(userData);
-  aplikacje.inicjuj(userData);
-  MenedzerKart.inicjujPowiekszenia(userData);
+  // Dane zalezne od konta czytaja z katalogu konta aktywnego.
+  wczytajDaneKonta();
 
   pobierania.inicjuj(userData, (lista) => rozglos('pobierania:zmiana', lista));
   pobierania.podepnijSesje(session.defaultSession);

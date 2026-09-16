@@ -29,6 +29,8 @@ const STRONY = {
   zadania: 'zadania.html',
   ai: 'ai.html',
   aplikacje: 'aplikacje.html',
+  danaco: 'danaco.html',
+  konta: 'konta.html',
 };
 
 // Biala lista zasobow wspoldzielonych: lynx://<dowolna-strona>/<zasob>.

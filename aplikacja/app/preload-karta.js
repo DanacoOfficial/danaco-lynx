@@ -33,6 +33,19 @@ if (window.location.protocol === 'lynx:') {
     zakladkiImportujPlik: () => ipcRenderer.invoke('zakladki:importuj-plik'),
     zakladkiEksportujPlik: () => ipcRenderer.invoke('zakladki:eksportuj-plik'),
 
+    // Konta uzytkownika i personalizacja
+    kontaLista: () => ipcRenderer.invoke('konta:lista'),
+    kontaAktywne: () => ipcRenderer.invoke('konta:aktywne'),
+    kontaDodaj: (nazwa, barwa) => ipcRenderer.invoke('konta:dodaj', nazwa, barwa),
+    kontaZmien: (id, czesc) => ipcRenderer.invoke('konta:zmien', id, czesc),
+    kontaUsun: (id) => ipcRenderer.invoke('konta:usun', id),
+    kontaPrzelacz: (id) => ipcRenderer.invoke('konta:przelacz', id),
+    kontaBarwy: () => ipcRenderer.invoke('konta:barwy'),
+
+    // Uslugi Grupy Danaco
+    uslugiSpis: () => ipcRenderer.invoke('uslugi:spis'),
+    uslugiStan: () => ipcRenderer.invoke('uslugi:stan'),
+
     // Witryny zainstalowane jako aplikacje
     aplikacjeLista: () => ipcRenderer.invoke('aplikacje:lista'),
     aplikacjeZainstaluj: (wpis) => ipcRenderer.invoke('aplikacje:zainstaluj', wpis),

@@ -20,7 +20,7 @@ PORT = __import__('os').environ.get('LYNX_PORT', '9222')
 STRONY = ['start','historia','zakladki','pobierania','certyfikaty','ustawienia',
           'rozszerzenia','hasla','czytnik','notatki','zrzuty','przestrzenie',
           'uprawnienia','dane-witryn','zadania','ai','tarcza','skroty','informacje',
-          'aplikacje','ostrzezenie-cert']
+          'aplikacje','danaco','konta','ostrzezenie-cert']
 
 def cele():
     return json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT))

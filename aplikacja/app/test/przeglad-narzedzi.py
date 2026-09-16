@@ -212,6 +212,60 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Konta uzytkownika ---
+    ocen(ui, "window.lynx.konta.przelacz('domyslne')")
+    time.sleep(1.0)
+    dod = ocen(ui, "window.lynx.konta.dodaj('Proba konta').then(w => JSON.stringify(w))")
+    ident = ''
+    try:
+        ident = json.loads(dod)['id'] if '"ok":true' in str(dod) else ''
+    except Exception:
+        pass
+    if not ident:
+        lista_kont = ocen(ui, "window.lynx.konta.lista().then(l => JSON.stringify(l))")
+        try:
+            ident = [k['id'] for k in json.loads(lista_kont) if k['nazwa'] == 'Proba konta'][0]
+        except Exception:
+            ident = ''
+    sprawdz('konto da sie utworzyc', bool(ident), dod)
+
+    ocen(ui, "window.lynx.nawiguj('lynx://skroty')")
+    time.sleep(2)
+    # Przelacznik gwiazdki dziala w obie strony: jesli poprzedni przebieg
+    # zostawil zakladke, pierwsze klikniecie ja kasuje - wtedy klikamy jeszcze raz.
+    ocen(ui, "window.lynx.przelaczZakladke()")
+    time.sleep(0.5)
+    w_glownym = ocen(ui, "window.lynx.listaZakladek().then(l => l.length)")
+    if w_glownym == 0:
+        ocen(ui, "window.lynx.przelaczZakladke()")
+        time.sleep(0.5)
+        w_glownym = ocen(ui, "window.lynx.listaZakladek().then(l => l.length)")
+    ocen(ui, "window.lynx.konta.przelacz('%s')" % ident)
+    time.sleep(1.5)
+    w_nowym = ocen(ui, "window.lynx.listaZakladek().then(l => l.length)")
+    sprawdz('konto ma wlasne zakladki', isinstance(w_glownym, int) and w_glownym > 0 and w_nowym == 0,
+            (w_glownym, w_nowym))
+
+    sprawdz('barwa akcentu konta trafia do powloki',
+            ocen(ui, "window.lynx.konta.zmien('%s',{personalizacja:{barwaAkcentu:'#3B6FB0'}})"
+                     ".then(() => new Promise(r => setTimeout(r, 400)))"
+                     ".then(() => getComputedStyle(document.documentElement)"
+                     ".getPropertyValue('--dn-zloto-500').trim())" % ident) == '#3B6FB0')
+    sprawdz('wstazka konta ukrywa przycisk',
+            ocen(ui, "window.lynx.konta.zmien('%s',{personalizacja:{wstazka:{zrzut:false}}})"
+                     ".then(() => new Promise(r => setTimeout(r, 400)))"
+                     ".then(() => getComputedStyle(document.getElementById('przycisk-zrzut')).display)"
+                     % ident) == 'none')
+    ocen(ui, "window.lynx.konta.przelacz('domyslne')")
+    time.sleep(1.2)
+    sprawdz('powrot na konto glowne przywraca jego zakladki',
+            ocen(ui, "window.lynx.listaZakladek().then(l => l.length)") == w_glownym)
+    ocen(ui, "window.lynx.konta.usun('%s')" % ident)
+
+    # --- Uslugi Grupy Danaco ---
+    spis = ocen(ui, "window.lynx.nowaKarta('lynx://danaco').then(() => true)")
+    sprawdz('strona uslug otwiera sie', spis is True, spis)
+
     # --- Pionowy pasek kart ---
     ocen(ui, "window.lynx.zapiszUstawienia({kartyPionowo:true})")
     time.sleep(0.8)

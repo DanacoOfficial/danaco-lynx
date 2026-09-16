@@ -8,6 +8,9 @@ const { Menu, MenuItem, clipboard, shell } = require('electron');
 
 const ustawienia = require('./ustawienia');
 const notatki = require('./notatki');
+const { dziennik } = require('./dziennik');
+
+const dz = dziennik('menu-strony');
 
 /** Ile znakow zaznaczenia pokazujemy w etykiecie pozycji menu. */
 const DLUGOSC_PODGLADU = 24;
@@ -24,6 +27,7 @@ function _skrot(tekst) {
  */
 function podepnij(wc, akcje) {
   wc.on('context-menu', (_zdarzenie, dane) => {
+    dz.informacja('menu podreczne strony', dane.linkURL || dane.srcURL || dane.pageURL || '');
     const menu = new Menu();
     const dodaj = (opcje) => menu.append(new MenuItem(opcje));
     const rozdzielnik = () => menu.append(new MenuItem({ type: 'separator' }));

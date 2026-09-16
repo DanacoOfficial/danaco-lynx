@@ -1,0 +1,143 @@
+// Danaco Lynx - konta uzytkownika (profile lokalne).
+// Konto to osobny katalog danych: wlasne zakladki, historia, notatki, hasla
+// i personalizacja (barwy, wstazka narzedzi, kafle pulpitu). Przelaczenie
+// konta przelacza katalog, z ktorego czytaja moduly - patrz main.js.
+'use strict';
+
+const path = require('node:path');
+const { Magazyn, nowyId } = require('./magazyn');
+const { dziennik } = require('./dziennik');
+
+const dz = dziennik('konta');
+
+/** Barwy akcentu do wyboru przy zakladaniu konta. */
+const BARWY = ['#C9A24B', '#3B6FB0', '#2E9E6A', '#C0453F', '#8A6D2E', '#5C6F98'];
+
+/** Domyslna personalizacja nowego konta. */
+function domyslnaPersonalizacja() {
+  return {
+    barwaAkcentu: BARWY[0],
+    motyw: '',              // pusty = ustawienie globalne
+    wstazka: {              // ktore przyciski widac w pasku narzedzi
+      czytnik: true, gwiazdka: true, znajdz: true, podzial: true, zrzut: true,
+      notatki: true, pobierania: true, tarcza: true, ai: true,
+    },
+    pulpit: {
+      kafle: [],            // wlasne skroty: {nazwa, adres}
+      widzety: { pogoda: true, poczta: true, youtube: true, uslugi: true },
+      miasto: 'Warszawa',
+      poczta: 'https://mail.danaco-core.pl',
+    },
+  };
+}
+
+const magazyn = new Magazyn('konta.json', { pozycje: [], aktywne: '' });
+let katalogBazowy = null;
+
+function inicjuj(katalogUserData) {
+  katalogBazowy = katalogUserData;
+  magazyn.inicjuj(katalogUserData);
+  if (!magazyn.dane.pozycje.length) {
+    // Pierwsze uruchomienie: konto domyslne wskazuje na dotychczasowy katalog
+    // profilu, zeby zakladki i historia sprzed wprowadzenia kont nie zniknely.
+    magazyn.dane.pozycje.push({
+      id: 'domyslne',
+      nazwa: 'Konto główne',
+      barwa: BARWY[0],
+      utworzono: 0,
+      personalizacja: domyslnaPersonalizacja(),
+    });
+    magazyn.dane.aktywne = 'domyslne';
+    magazyn.utrwal();
+  }
+  if (!magazyn.dane.pozycje.some((k) => k.id === magazyn.dane.aktywne)) {
+    magazyn.dane.aktywne = magazyn.dane.pozycje[0].id;
+    magazyn.utrwal();
+  }
+}
+
+/** Katalog danych konta: domyslne konto zostaje w korzeniu profilu. */
+function katalogKonta(id) {
+  const klucz = String(id || magazyn.dane.aktywne || 'domyslne');
+  if (!katalogBazowy) return null;
+  return klucz === 'domyslne' ? katalogBazowy : path.join(katalogBazowy, 'konta', klucz);
+}
+
+function lista() {
+  return magazyn.dane.pozycje.map((k) => ({
+    id: k.id,
+    nazwa: k.nazwa,
+    barwa: k.barwa,
+    aktywne: k.id === magazyn.dane.aktywne,
+  }));
+}
+
+function aktywne() {
+  const k = magazyn.dane.pozycje.find((x) => x.id === magazyn.dane.aktywne);
+  if (!k) return null;
+  return { ...k, personalizacja: { ...domyslnaPersonalizacja(), ...(k.personalizacja || {}) } };
+}
+
+function dodaj(nazwa, barwa) {
+  const czysta = String(nazwa || '').trim().slice(0, 40);
+  if (!czysta) return { ok: false, blad: 'Konto musi mieć nazwę.' };
+  if (magazyn.dane.pozycje.some((k) => k.nazwa.toLowerCase() === czysta.toLowerCase())) {
+    return { ok: false, blad: 'Konto o tej nazwie już istnieje.' };
+  }
+  const id = nowyId();
+  magazyn.dane.pozycje.push({
+    id,
+    nazwa: czysta,
+    barwa: BARWY.includes(barwa) ? barwa : BARWY[magazyn.dane.pozycje.length % BARWY.length],
+    utworzono: 0,
+    personalizacja: domyslnaPersonalizacja(),
+  });
+  magazyn.utrwal();
+  dz.informacja('nowe konto', czysta);
+  return { ok: true, id };
+}
+
+function zmien(id, czesc) {
+  const k = magazyn.dane.pozycje.find((x) => x.id === id);
+  if (!k) return { ok: false, blad: 'Nie ma takiego konta.' };
+  if (typeof czesc.nazwa === 'string' && czesc.nazwa.trim()) k.nazwa = czesc.nazwa.trim().slice(0, 40);
+  if (typeof czesc.barwa === 'string' && BARWY.includes(czesc.barwa)) k.barwa = czesc.barwa;
+  if (czesc.personalizacja && typeof czesc.personalizacja === 'object') {
+    const teraz = { ...domyslnaPersonalizacja(), ...(k.personalizacja || {}) };
+    k.personalizacja = {
+      ...teraz,
+      ...czesc.personalizacja,
+      wstazka: { ...teraz.wstazka, ...(czesc.personalizacja.wstazka || {}) },
+      pulpit: {
+        ...teraz.pulpit,
+        ...(czesc.personalizacja.pulpit || {}),
+        widzety: { ...teraz.pulpit.widzety, ...((czesc.personalizacja.pulpit || {}).widzety || {}) },
+      },
+    };
+  }
+  magazyn.utrwal();
+  return { ok: true, konto: aktywne() };
+}
+
+function usun(id) {
+  if (id === 'domyslne') return { ok: false, blad: 'Konta głównego nie można usunąć.' };
+  const przed = magazyn.dane.pozycje.length;
+  magazyn.dane.pozycje = magazyn.dane.pozycje.filter((k) => k.id !== id);
+  if (magazyn.dane.pozycje.length === przed) return { ok: false, blad: 'Nie ma takiego konta.' };
+  if (magazyn.dane.aktywne === id) magazyn.dane.aktywne = magazyn.dane.pozycje[0].id;
+  magazyn.utrwal();
+  // Katalog danych zostaje na dysku - kasowanie cudzych zakladek przez pomylke
+  // w jednym klikiniciu byloby nie do odkrecenia.
+  return { ok: true, aktywne: magazyn.dane.aktywne };
+}
+
+/** Ustawia konto aktywne; wlasciwe przeladowanie danych robi main.js. */
+function przelacz(id) {
+  if (!magazyn.dane.pozycje.some((k) => k.id === id)) return { ok: false, blad: 'Nie ma takiego konta.' };
+  magazyn.dane.aktywne = id;
+  magazyn.utrwal();
+  dz.informacja('przelaczono konto', id);
+  return { ok: true, id, katalog: katalogKonta(id) };
+}
+
+module.exports = { inicjuj, lista, aktywne, dodaj, zmien, usun, przelacz, katalogKonta, BARWY };

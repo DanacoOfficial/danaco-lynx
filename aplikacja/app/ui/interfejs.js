@@ -814,6 +814,44 @@ function zastosujUstawieniaPowloki(ust) {
   document.documentElement.dataset.karty = ust.kartyPionowo === true ? 'pionowo' : 'poziomo';
 }
 
+// ====================== KONTO I PERSONALIZACJA ======================
+// Konto niesie barwe akcentu, motyw, widocznosc przyciskow wstazki i uklad
+// pulpitu. Powloka stosuje je natychmiast po przelaczeniu konta.
+const PRZYCISKI_WSTAZKI = {
+  czytnik: 'przycisk-czytnik', gwiazdka: 'przycisk-gwiazdka', znajdz: 'przycisk-znajdz',
+  podzial: 'przycisk-podzial', zrzut: 'przycisk-zrzut', notatki: 'przycisk-notatki',
+  pobierania: 'przycisk-pobierania', tarcza: 'przycisk-tarcza', ai: 'przycisk-ai',
+};
+
+function zastosujKonto(konto) {
+  if (!konto) return;
+  const p = konto.personalizacja || {};
+  if (p.barwaAkcentu) {
+    document.documentElement.style.setProperty('--dn-zloto-500', p.barwaAkcentu);
+    document.documentElement.style.setProperty('--dn-akcent', p.barwaAkcentu);
+  }
+  if (p.motyw === 'ciemny' || p.motyw === 'jasny') {
+    document.documentElement.setAttribute('data-theme', p.motyw === 'jasny' ? 'light' : 'dark');
+  }
+  const wstazka = p.wstazka || {};
+  for (const [klucz, id] of Object.entries(PRZYCISKI_WSTAZKI)) {
+    const guzik = el(id);
+    // Gwiazdka i czytnik maja wlasne reguly pokazywania - tu tylko wylaczamy
+    // je calkiem, gdy operator nie chce ich w pasku.
+    if (guzik) guzik.classList.toggle('wylaczony-w-koncie', wstazka[klucz] === false);
+  }
+  const znacznik = el('przycisk-konto');
+  if (znacznik) {
+    znacznik.style.color = konto.barwa || '';
+    znacznik.title = 'Konto: ' + konto.nazwa;
+    znacznik.setAttribute('aria-label', 'Konto: ' + konto.nazwa);
+  }
+}
+
+window.lynx.konta.aktywne().then(zastosujKonto);
+window.lynx.konta.naZmiane(zastosujKonto);
+el('przycisk-konto').addEventListener('click', () => window.lynx.nowaKarta('lynx://konta'));
+
 window.lynx.pobierzUstawienia().then(zastosujUstawieniaPowloki);
 window.lynx.naUstawienia(zastosujUstawieniaPowloki);
 

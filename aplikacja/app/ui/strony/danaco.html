@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - uslugi Grupy Danaco (lynx://danaco) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Usługi Danaco</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .kafle { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 16px; }
+    .kafel { border: 1px solid var(--dn-obrys); border-radius: 10px; padding: 12px; background: var(--dn-panel); }
+    .kafel h2 { margin: 0 0 4px; font-size: 16px; }
+    .kafel .adres { color: var(--dn-tekst-3); font-size: 12px; word-break: break-all; }
+    .kafel .opis { margin: 6px 0 10px; font-size: 13px; }
+    .stan { font-size: 12px; font-weight: 600; }
+    .stan-dostepna { color: var(--dn-sukces-txt); }
+    .stan-niedostepna { color: var(--dn-blad-txt); }
+    .stan-sprawdzam { color: var(--dn-tekst-3); }
+    .kafel .akcje { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Usługi Danaco</h1>
+      <p class="podtytul">Wejścia do systemów Grupy Danaco wraz z bieżącą dostępnością.
+        Przeglądarka sprawdza je z procesu głównego — strony wewnętrzne mają politykę
+        bezpieczeństwa bez połączeń wychodzących.</p>
+    </div>
+  </div>
+
+  <div class="pasek-narzedzi" style="display:flex;gap:12px;align-items:center;margin:12px 0">
+    <button id="odswiez" class="glowny">Sprawdź dostępność</button>
+    <span id="komunikat" class="podtytul" style="margin:0"></span>
+  </div>
+
+  <div id="kafle" class="kafle"></div>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  function przycisk(etykieta, klasa, akcja) {
+    const b = document.createElement('button');
+    b.textContent = etykieta;
+    if (klasa) b.className = klasa;
+    b.addEventListener('click', akcja);
+    return b;
+  }
+
+  function kafel(u) {
+    const div = document.createElement('div');
+    div.className = 'kafel';
+
+    const h2 = document.createElement('h2');
+    h2.textContent = u.nazwa;
+    div.appendChild(h2);
+
+    const adres = document.createElement('div');
+    adres.className = 'adres';
+    adres.textContent = u.adres;
+    div.appendChild(adres);
+
+    const opis = document.createElement('p');
+    opis.className = 'opis';
+    opis.textContent = u.opis;
+    div.appendChild(opis);
+
+    const stan = document.createElement('div');
+    stan.className = 'stan stan-' + (u.stan || 'sprawdzam');
+    stan.textContent = u.stan === 'dostepna' ? 'dostępna' + (u.szczegol ? ' · ' + u.szczegol : '')
+      : u.stan === 'niedostepna' ? 'niedostępna' + (u.szczegol ? ' · ' + u.szczegol : '')
+      : 'stan nieznany';
+    div.appendChild(stan);
+
+    const akcje = document.createElement('div');
+    akcje.className = 'akcje';
+    akcje.style.marginTop = '10px';
+    if (u.rodzaj === 'www') {
+      akcje.appendChild(przycisk('Otwórz', 'glowny', () => most.nowaKarta(u.adres)));
+      akcje.appendChild(przycisk('Jako aplikacja', 'drugorzedny', async () => {
+        const w = await most.aplikacjeZainstaluj({ url: u.adres, nazwa: u.nazwa });
+        if (w && w.ok) await most.aplikacjeUruchom(w.id);
+        el('komunikat').textContent = w && w.ok
+          ? 'Otwarto ' + u.nazwa + ' jako aplikację' : (w && w.blad) || 'Nie udało się.';
+      }));
+    } else {
+      const info = document.createElement('span');
+      info.className = 'podtytul';
+      info.style.margin = '0';
+      info.textContent = 'Rdzeń WebSocket — konfiguracja w ustawieniach.';
+      akcje.appendChild(info);
+    }
+    div.appendChild(akcje);
+    return div;
+  }
+
+  function rysuj(pozycje) {
+    const kafle = el('kafle');
+    kafle.textContent = '';
+    for (const u of pozycje) kafle.appendChild(kafel(u));
+  }
+
+  async function sprawdz() {
+    el('komunikat').textContent = 'Sprawdzam dostępność…';
+    const pozycje = await most.uslugiStan();
+    rysuj(pozycje);
+    const dostepne = pozycje.filter((u) => u.stan === 'dostepna').length;
+    el('komunikat').textContent = dostepne + ' z ' + pozycje.length + ' usług odpowiada';
+  }
+
+  el('odswiez').addEventListener('click', sprawdz);
+
+  most.uslugiSpis().then(rysuj).then(sprawdz);
+</script>
+</body>
+</html>

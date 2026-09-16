@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - konta uzytkownika i personalizacja (lynx://konta) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Konta</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .konto { display: flex; align-items: center; gap: 12px; padding: 10px;
+      border: 1px solid var(--dn-obrys); border-radius: 10px; margin-bottom: 8px; }
+    .znacznik { width: 28px; height: 28px; border-radius: 50%; flex: 0 0 auto; }
+    .konto .nazwa { font-weight: 600; flex: 1; }
+    .konto .akcje { display: flex; gap: 8px; }
+    .aktywne-konto { border-color: var(--dn-zloto-500); }
+    .barwy { display: flex; gap: 6px; flex-wrap: wrap; }
+    .barwa { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+    .barwa[aria-pressed='true'] { border-color: var(--dn-tekst); }
+    fieldset { border: 1px solid var(--dn-obrys); border-radius: 10px; margin: 16px 0; padding: 12px; }
+    legend { padding: 0 6px; font-weight: 600; }
+    .siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+    .kafel-wiersz { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+    .kafel-wiersz input { flex: 1; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Konta i personalizacja</h1>
+      <p class="podtytul">Każde konto ma własne zakładki, historię, notatki, hasła,
+        przestrzenie robocze i wygląd. Dane kont leżą w osobnych katalogach profilu —
+        przełączenie konta przełącza cały zestaw danych.</p>
+    </div>
+  </div>
+
+  <h2>Konta</h2>
+  <div id="lista-kont"></div>
+
+  <div class="kafel-wiersz">
+    <input id="nowa-nazwa" type="text" placeholder="Nazwa nowego konta" aria-label="Nazwa nowego konta">
+    <button id="dodaj" class="glowny">Utwórz konto</button>
+  </div>
+  <p id="komunikat" class="podtytul"></p>
+
+  <fieldset>
+    <legend>Wygląd konta aktywnego</legend>
+    <p class="podtytul" style="margin-top:0">Barwa akcentu obowiązuje w pasku, przyciskach i zaznaczeniach.</p>
+    <div id="barwy" class="barwy" role="group" aria-label="Barwa akcentu"></div>
+    <label style="display:block;margin-top:12px">Motyw konta
+      <select id="motyw-konta">
+        <option value="">jak w ustawieniach</option>
+        <option value="ciemny">ciemny</option>
+        <option value="jasny">jasny</option>
+      </select>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Wstążka narzędzi</legend>
+    <p class="podtytul" style="margin-top:0">Które przyciski mają być widoczne w pasku adresu.</p>
+    <div id="wstazka" class="siatka"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pulpit (strona startowa)</legend>
+    <div id="widzety" class="siatka"></div>
+    <label style="display:block;margin-top:10px">Miasto dla pogody
+      <input id="miasto" type="text" placeholder="Warszawa">
+    </label>
+    <label style="display:block;margin-top:10px">Adres skrzynki pocztowej
+      <input id="poczta" type="text" placeholder="https://mail.danaco-core.pl" style="width:min(420px,100%)">
+    </label>
+
+    <h3>Własne kafle pulpitu</h3>
+    <div id="kafle"></div>
+    <div class="kafel-wiersz">
+      <input id="kafel-nazwa" type="text" placeholder="Nazwa" aria-label="Nazwa kafla">
+      <input id="kafel-adres" type="text" placeholder="https://…" aria-label="Adres kafla">
+      <button id="kafel-dodaj" class="drugorzedny">Dodaj kafel</button>
+    </div>
+  </fieldset>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+  const ETYKIETY_WSTAZKI = {
+    czytnik: 'Tryb czytnika', gwiazdka: 'Gwiazdka zakładek', znajdz: 'Znajdź na stronie',
+    podzial: 'Widok dzielony', zrzut: 'Zrzut strony', notatki: 'Notatnik',
+    pobierania: 'Pobierania', tarcza: 'Tarcza prywatności', ai: 'Panel Danaco AI',
+  };
+  const ETYKIETY_WIDZETOW = {
+    pogoda: 'Pogoda', poczta: 'Skrzynka pocztowa', youtube: 'Szybkie wybieranie YouTube',
+    uslugi: 'Usługi Danaco',
+  };
+  let konto = null;
+
+  function komunikat(t) { el('komunikat').textContent = t || ''; }
+
+  function przycisk(etykieta, klasa, akcja) {
+    const b = document.createElement('button');
+    b.textContent = etykieta;
+    if (klasa) b.className = klasa;
+    b.addEventListener('click', akcja);
+    return b;
+  }
+
+  async function zapisz(czesc) {
+    const w = await most.kontaZmien(konto.id, czesc);
+    if (w && w.ok) { konto = w.konto; komunikat('Zapisano zmiany konta ' + konto.nazwa); }
+    else komunikat((w && w.blad) || 'Nie udało się zapisać.');
+  }
+
+  async function rysujKonta() {
+    const lista = await most.kontaLista();
+    const cel = el('lista-kont');
+    cel.textContent = '';
+    for (const k of lista) {
+      const div = document.createElement('div');
+      div.className = 'konto' + (k.aktywne ? ' aktywne-konto' : '');
+
+      const znacznik = document.createElement('span');
+      znacznik.className = 'znacznik';
+      znacznik.style.background = k.barwa;
+      div.appendChild(znacznik);
+
+      const nazwa = document.createElement('span');
+      nazwa.className = 'nazwa';
+      nazwa.textContent = k.nazwa + (k.aktywne ? ' — aktywne' : '');
+      div.appendChild(nazwa);
+
+      const akcje = document.createElement('span');
+      akcje.className = 'akcje';
+      if (!k.aktywne) {
+        akcje.appendChild(przycisk('Przełącz', 'glowny', async () => {
+          await most.kontaPrzelacz(k.id);
+          komunikat('Przełączono na konto ' + k.nazwa);
+          wczytaj();
+        }));
+        akcje.appendChild(przycisk('Usuń', 'drugorzedny', async () => {
+          const w = await most.kontaUsun(k.id);
+          komunikat(w && w.ok ? 'Usunięto konto ' + k.nazwa : (w && w.blad) || 'Nie udało się.');
+          wczytaj();
+        }));
+      }
+      div.appendChild(akcje);
+      cel.appendChild(div);
+    }
+  }
+
+  function rysujBarwy(barwy) {
+    const cel = el('barwy');
+    cel.textContent = '';
+    for (const b of barwy) {
+      const guzik = document.createElement('button');
+      guzik.className = 'barwa';
+      guzik.style.background = b;
+      guzik.setAttribute('aria-label', 'Barwa ' + b);
+      guzik.setAttribute('aria-pressed', String(konto.personalizacja.barwaAkcentu === b));
+      guzik.addEventListener('click', async () => {
+        await zapisz({ personalizacja: { barwaAkcentu: b } });
+        rysujBarwy(barwy);
+      });
+      cel.appendChild(guzik);
+    }
+  }
+
+  function rysujPrzelaczniki(celId, wartosci, etykiety, gdzie) {
+    const cel = el(celId);
+    cel.textContent = '';
+    for (const [klucz, etykieta] of Object.entries(etykiety)) {
+      const label = document.createElement('label');
+      label.className = 'przelacznik';
+      const pole = document.createElement('input');
+      pole.type = 'checkbox';
+      pole.checked = wartosci[klucz] !== false;
+      pole.addEventListener('change', () => {
+        const zmiana = gdzie === 'wstazka'
+          ? { personalizacja: { wstazka: { [klucz]: pole.checked } } }
+          : { personalizacja: { pulpit: { widzety: { [klucz]: pole.checked } } } };
+        zapisz(zmiana);
+      });
+      const span = document.createElement('span');
+      span.textContent = etykieta;
+      label.append(pole, span);
+      cel.appendChild(label);
+    }
+  }
+
+  function rysujKafle() {
+    const cel = el('kafle');
+    cel.textContent = '';
+    const kafle = konto.personalizacja.pulpit.kafle || [];
+    if (!kafle.length) {
+      const p = document.createElement('p');
+      p.className = 'podtytul';
+      p.textContent = 'Nie dodano jeszcze własnych kafli.';
+      cel.appendChild(p);
+    }
+    kafle.forEach((k, i) => {
+      const wiersz = document.createElement('div');
+      wiersz.className = 'kafel-wiersz';
+      const nazwa = document.createElement('span');
+      nazwa.style.fontWeight = '600';
+      nazwa.textContent = k.nazwa;
+      const adres = document.createElement('span');
+      adres.className = 'podtytul';
+      adres.style.flex = '1';
+      adres.textContent = k.adres;
+      wiersz.append(nazwa, adres, przycisk('Usuń', 'drugorzedny', async () => {
+        const nowe = kafle.slice();
+        nowe.splice(i, 1);
+        await zapisz({ personalizacja: { pulpit: { kafle: nowe } } });
+        rysujKafle();
+      }));
+      cel.appendChild(wiersz);
+    });
+  }
+
+  async function wczytaj() {
+    konto = await most.kontaAktywne();
+    const barwy = await most.kontaBarwy();
+    await rysujKonta();
+    rysujBarwy(barwy);
+    rysujPrzelaczniki('wstazka', konto.personalizacja.wstazka, ETYKIETY_WSTAZKI, 'wstazka');
+    rysujPrzelaczniki('widzety', konto.personalizacja.pulpit.widzety, ETYKIETY_WIDZETOW, 'widzety');
+    el('motyw-konta').value = konto.personalizacja.motyw || '';
+    el('miasto').value = konto.personalizacja.pulpit.miasto || '';
+    el('poczta').value = konto.personalizacja.pulpit.poczta || '';
+    rysujKafle();
+  }
+
+  el('dodaj').addEventListener('click', async () => {
+    const w = await most.kontaDodaj(el('nowa-nazwa').value);
+    komunikat(w && w.ok ? 'Utworzono konto' : (w && w.blad) || 'Nie udało się.');
+    if (w && w.ok) el('nowa-nazwa').value = '';
+    wczytaj();
+  });
+  el('motyw-konta').addEventListener('change', (z) => zapisz({ personalizacja: { motyw: z.target.value } }));
+  el('miasto').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { miasto: z.target.value.trim() } } }));
+  el('poczta').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { poczta: z.target.value.trim() } } }));
+  el('kafel-dodaj').addEventListener('click', async () => {
+    const nazwa = el('kafel-nazwa').value.trim();
+    const adres = el('kafel-adres').value.trim();
+    if (!nazwa || !adres) { komunikat('Kafel potrzebuje nazwy i adresu.'); return; }
+    const kafle = (konto.personalizacja.pulpit.kafle || []).concat([{ nazwa, adres }]);
+    await zapisz({ personalizacja: { pulpit: { kafle } } });
+    el('kafel-nazwa').value = '';
+    el('kafel-adres').value = '';
+    rysujKafle();
+  });
+
+  wczytaj();
+</script>
+</body>
+</html>
