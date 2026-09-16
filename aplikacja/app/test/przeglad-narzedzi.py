@@ -223,6 +223,42 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Foldery zakladek ---
+    ocen(ui, "window.lynx.nowaKarta('lynx://zakladki')")
+    time.sleep(3)
+    strona = polacz(cel('lynx://zakladki'))
+    lista_zak = ocen(strona, "window.lynxWewnetrzne.zakladkiLista().then(l => JSON.stringify(l))")
+    try:
+        wpisy = json.loads(lista_zak)
+    except Exception:
+        wpisy = []
+    if not wpisy:
+        ocen(ui, "window.lynx.nawiguj('lynx://skroty')")
+        time.sleep(2)
+        ocen(ui, "window.lynx.przelaczZakladke()")
+        time.sleep(1)
+        ocen(ui, "window.lynx.przelaczKarte(null)")
+        wpisy = json.loads(ocen(strona, "window.lynxWewnetrzne.zakladkiLista()"
+                                        ".then(l => JSON.stringify(l))") or '[]')
+    sprawdz('jest co najmniej jedna zakladka do proby', bool(wpisy), lista_zak)
+    if wpisy:
+        idz = wpisy[0]['id']
+        sprawdz('zakladke da sie przeniesc do folderu',
+                ocen(strona, "window.lynxWewnetrzne.zakladkiZmien(%d,{folder:'Proba folderu'})"
+                             ".then(x => x)" % idz) is True)
+        time.sleep(0.8)
+        sprawdz('folder pojawia sie w spisie folderow',
+                'Proba folderu' in str(ocen(strona, "window.lynxWewnetrzne.zakladkiFoldery()"
+                                                    ".then(f => JSON.stringify(f))")))
+        sprawdz('pasek zakladek pokazuje folder jako jeden przycisk',
+                ocen(ui, "(async () => { await new Promise(r => setTimeout(r, 800));"
+                         " return document.querySelectorAll('.folder-pasek').length })()") >= 1)
+        sprawdz('adres zakladki da sie poprawic',
+                ocen(strona, "window.lynxWewnetrzne.zakladkiZmien(%d,{url:'lynx://informacje'})"
+                             ".then(x => x)" % idz) is True)
+        ocen(strona, "window.lynxWewnetrzne.zakladkiZmien(%d,{folder:''})" % idz)
+    strona.zamknij()
+
     # --- Dok ustepuje panelowi, Escape zamyka menu kartowe ---
     bez = ocen(ui, "(async () => { await window.lynx.konsola.panel(true);"
                    " await new Promise(r => setTimeout(r, 400));"

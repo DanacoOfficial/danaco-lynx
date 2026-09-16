@@ -832,6 +832,17 @@ function zarejestrujIpc() {
     return jest;
   });
   ipcMain.handle('zakladki:przelacz-aktywna', () => { przelaczZakladkeAktywnej(); });
+  ipcMain.handle('zakladki:foldery', () => zakladki.foldery());
+  ipcMain.handle('zakladki:zmien', (_zd, id, czesc) => {
+    const wynik = zakladki.zmien(id, czesc || {});
+    if (wynik) rozglosZakladki();
+    return wynik;
+  });
+  ipcMain.handle('zakladki:zmien-folder', (_zd, stara, nowa) => {
+    const ile = zakladki.zmienFolder(stara, nowa);
+    if (ile) rozglosZakladki();
+    return ile;
+  });
   ipcMain.handle('zakladki:zmien-tytul', (_zd, id, tytul) => {
     const w = zakladki.zmienTytul(id, tytul);
     if (w) rozglosZakladki();

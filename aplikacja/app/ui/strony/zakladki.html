@@ -8,6 +8,16 @@
   <style>
     .lista .tytul { cursor: text; }
     .lista input.tytul-edycja { font: inherit; padding: 2px var(--dn-od-2); }
+    .naglowek-folderu { display: flex; align-items: center; gap: 10px;
+      margin: 14px 0 4px; padding-top: 8px; border-top: 1px solid var(--dn-obrys); }
+    .naglowek-folderu strong { flex: 1; }
+    .nakladka-pytania { position: fixed; inset: 0; background: rgba(0,0,0,.45);
+      display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .okno-pytania { background: var(--dn-panel); border: 1px solid var(--dn-obrys);
+      border-radius: 10px; padding: 16px; min-width: min(460px, 90vw); }
+    .okno-pytania label { display: block; font-weight: 600; margin-bottom: 8px; }
+    .okno-pytania input { width: 100%; margin-top: 6px; }
+    .okno-pytania .akcje { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -58,7 +68,9 @@
 
     const meta = document.createElement('span');
     meta.className = 'meta';
-    meta.textContent = z.url + (z.czas ? ' · ' + new Date(z.czas).toLocaleDateString('pl-PL') : '');
+    const folder = String(z.folder || '').trim();
+    meta.textContent = (folder ? '📁 ' + folder + ' · ' : '') + z.url
+      + (z.czas ? ' · ' + new Date(z.czas).toLocaleDateString('pl-PL') : '');
 
     tresc.append(tytul, meta);
     li.appendChild(tresc);
@@ -80,7 +92,28 @@
     usun.textContent = 'Usuń';
     usun.addEventListener('click', async () => { await most.zakladkiUsun(z.id); odswiez(); });
 
-    akcje.append(otworz, wNowej, usun);
+    const zmienFolder = document.createElement('button');
+    zmienFolder.textContent = 'Folder…';
+    zmienFolder.title = 'Przenieś do folderu (pusta nazwa = poza folderami)';
+    zmienFolder.addEventListener('click', async () => {
+      const nazwa = await pytanie('Folder zakładki', String(z.folder || ''));
+      if (nazwa === null) return;
+      await most.zakladkiZmien(z.id, { folder: nazwa });
+      odswiez();
+    });
+
+    const zmienAdres = document.createElement('button');
+    zmienAdres.textContent = 'Adres…';
+    zmienAdres.title = 'Popraw adres zakładki';
+    zmienAdres.addEventListener('click', async () => {
+      const nowy = await pytanie('Adres zakładki', z.url);
+      if (!nowy || nowy === z.url) return;
+      const ok = await most.zakladkiZmien(z.id, { url: nowy });
+      komunikat(ok ? 'Poprawiono adres' : 'Adres odrzucony (zły format albo duplikat)');
+      odswiez();
+    });
+
+    akcje.append(otworz, wNowej, zmienFolder, zmienAdres, usun);
     li.appendChild(akcje);
     return li;
   }
@@ -111,10 +144,37 @@
 
   function renderuj() {
     const fraza = el('szukaj').value;
-    const widoczne = wszystkie.filter((z) => pasuje((z.tytul || '') + ' ' + z.url, fraza));
+    const widoczne = wszystkie.filter((z) => pasuje(
+      (z.tytul || '') + ' ' + z.url + ' ' + (z.folder || ''), fraza));
     const lista = el('lista');
     lista.textContent = '';
-    for (const z of widoczne) lista.appendChild(pozycja(z));
+
+    // Najpierw wpisy poza folderami, potem kazdy folder z naglowkiem.
+    const foldery = [...new Set(widoczne.map((z) => String(z.folder || '').trim()))]
+      .filter(Boolean).sort((a, b) => a.localeCompare(b, 'pl'));
+    for (const z of widoczne.filter((x) => !String(x.folder || '').trim())) {
+      lista.appendChild(pozycja(z));
+    }
+    for (const folder of foldery) {
+      const naglowek = document.createElement('li');
+      naglowek.className = 'naglowek-folderu';
+      const nazwa = document.createElement('strong');
+      nazwa.textContent = '📁 ' + folder;
+      const zmien = document.createElement('button');
+      zmien.textContent = 'Zmień nazwę';
+      zmien.addEventListener('click', async () => {
+        const nowa = await pytanie('Nazwa folderu (pusta rozwiązuje folder)', folder);
+        if (nowa === null) return;
+        const ile = await most.zakladkiZmienFolder(folder, nowa);
+        komunikat('Przeniesiono zakładek: ' + ile);
+        odswiez();
+      });
+      naglowek.append(nazwa, zmien);
+      lista.appendChild(naglowek);
+      for (const z of widoczne.filter((x) => String(x.folder || '').trim() === folder)) {
+        lista.appendChild(pozycja(z));
+      }
+    }
     el('pusto').classList.toggle('ukryty', widoczne.length > 0);
     el('licznik').textContent = wszystkie.length
       ? widoczne.length + ' z ' + wszystkie.length : '';
@@ -123,6 +183,44 @@
   async function odswiez() {
     wszystkie = await most.zakladkiLista();
     renderuj();
+  }
+
+  /** Pytanie o tekst: okna prompt() sa w Electronie wylaczone. */
+  function pytanie(etykieta, wartosc) {
+    return new Promise((rozwiaz) => {
+      const nakladka = document.createElement('div');
+      nakladka.className = 'nakladka-pytania';
+      const okno = document.createElement('div');
+      okno.className = 'okno-pytania';
+      okno.setAttribute('role', 'dialog');
+      okno.setAttribute('aria-label', etykieta);
+      const opis = document.createElement('label');
+      opis.textContent = etykieta;
+      const pole = document.createElement('input');
+      pole.type = 'text';
+      pole.value = wartosc || '';
+      opis.appendChild(pole);
+      const akcje = document.createElement('div');
+      akcje.className = 'akcje';
+      const anuluj = document.createElement('button');
+      anuluj.textContent = 'Anuluj';
+      const zapisz = document.createElement('button');
+      zapisz.className = 'glowny';
+      zapisz.textContent = 'Zapisz';
+      akcje.append(anuluj, zapisz);
+      okno.append(opis, akcje);
+      nakladka.appendChild(okno);
+      document.body.appendChild(nakladka);
+      pole.focus();
+      pole.select();
+      const zamknij = (wynik) => { nakladka.remove(); rozwiaz(wynik); };
+      anuluj.addEventListener('click', () => zamknij(null));
+      zapisz.addEventListener('click', () => zamknij(pole.value.trim()));
+      pole.addEventListener('keydown', (zd) => {
+        if (zd.key === 'Enter') zamknij(pole.value.trim());
+        if (zd.key === 'Escape') zamknij(null);
+      });
+    });
   }
 
   function komunikat(tekst) {

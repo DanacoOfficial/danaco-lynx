@@ -34,17 +34,29 @@ function importuj(sciezka) {
     return { ok: false, blad: 'To nie jest plik zakladek (brak odsylaczy).' };
   }
 
-  const wzorzec = /<a\s[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  // Jeden przebieg po odsylaczach ORAZ naglowkach folderow (H3) w kolejnosci
+  // wystapienia: nazwa ostatniego naglowka staje sie folderem kolejnych
+  // zakladek, a </DL> wraca o poziom wyzej. Dotad struktura folderow z Chrome
+  // ginela w plaskiej liscie (audyt 16.09.2026).
+  const wzorzec = /<h3[^>]*>([\s\S]*?)<\/h3>|<a\s[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>|<\/dl>/gi;
   let dodane = 0;
   let pominiete = 0;
+  const stos = [];
   let dopasowanie = wzorzec.exec(tresc);
   while (dopasowanie) {
-    const url = dopasowanie[1];
-    if (zakladki.dodaj(url, _tytul(dopasowanie[2]) || url)) dodane += 1;
-    else pominiete += 1;
+    if (dopasowanie[1] !== undefined) {
+      stos.push(_tytul(dopasowanie[1]));
+    } else if (dopasowanie[2] !== undefined) {
+      const url = dopasowanie[2];
+      const folder = stos.length ? stos[stos.length - 1] : '';
+      if (zakladki.dodaj(url, _tytul(dopasowanie[3]) || url, folder)) dodane += 1;
+      else pominiete += 1;
+    } else {
+      stos.pop();
+    }
     dopasowanie = wzorzec.exec(tresc);
   }
-  return { ok: true, dodane, pominiete };
+  return { ok: true, dodane, pominiete, folderow: zakladki.foldery().length };
 }
 
 /** Zapisuje wszystkie zakladki w formacie, ktory przyjmie kazda przegladarka. */
@@ -57,10 +69,23 @@ function eksportuj(sciezka) {
     '<DL><p>',
   ];
   const pozycje = zakladki.lista();
-  for (const z of pozycje) {
+  const wiersz = (z, wciecie) => {
     const stempel = Math.floor(new Date(z.czas || Date.now()).getTime() / 1000);
-    linie.push('    <DT><A HREF="' + _naEncje(z.url) + '" ADD_DATE="' + stempel + '">'
-      + _naEncje(z.tytul) + '</A>');
+    return wciecie + '<DT><A HREF="' + _naEncje(z.url) + '" ADD_DATE="' + stempel + '">'
+      + _naEncje(z.tytul) + '</A>';
+  };
+  // Najpierw wpisy bez folderu, potem kazdy folder jako <H3> z wlasna lista -
+  // dokladnie tak, jak czytaja to Chrome, Firefox i Edge.
+  for (const z of pozycje.filter((x) => !String(x.folder || '').trim())) {
+    linie.push(wiersz(z, '    '));
+  }
+  for (const folder of zakladki.foldery()) {
+    linie.push('    <DT><H3>' + _naEncje(folder) + '</H3>');
+    linie.push('    <DL><p>');
+    for (const z of pozycje.filter((x) => String(x.folder || '').trim() === folder)) {
+      linie.push(wiersz(z, '        '));
+    }
+    linie.push('    </DL><p>');
   }
   linie.push('</DL><p>');
   try {

@@ -395,7 +395,8 @@ function renderujPasekZakladek(lista) {
   // rezerwuje wtedy na niego wiersza (main.js:wysokoscPaska).
   wierszZakladek.classList.toggle('ukryty', !lista || lista.length === 0);
   if (!lista || lista.length === 0) return;
-  for (const z of lista) {
+
+  const guzikZakladki = (z) => {
     const przycisk = document.createElement('button');
     przycisk.className = 'zakladka-pasek';
     przycisk.textContent = skrocTytul(z.tytul || z.url);
@@ -411,6 +412,37 @@ function renderujPasekZakladek(lista) {
         { nazwa: 'Usuń zakładkę', akcja: () => window.lynx.usunZakladke(z.id) },
       ], zd.clientX, zd.clientY);
     });
+    return przycisk;
+  };
+
+  // Wpisy bez folderu leza wprost na pasku; folder to jeden przycisk, ktory
+  // rozwija swoje zakladki w menu - inaczej pasek wysypywal wszystko naraz
+  // i przy kilkudziesieciu zakladkach nie dalo sie z niego korzystac.
+  for (const z of lista.filter((x) => !String(x.folder || '').trim())) {
+    wierszZakladek.appendChild(guzikZakladki(z));
+  }
+  const foldery = [...new Set(lista.map((z) => String(z.folder || '').trim()))]
+    .filter(Boolean).sort((a, b) => a.localeCompare(b, 'pl'));
+  for (const folder of foldery) {
+    const wpisy = lista.filter((z) => String(z.folder || '').trim() === folder);
+    const przycisk = document.createElement('button');
+    przycisk.className = 'zakladka-pasek folder-pasek';
+    przycisk.textContent = skrocTytul(folder) + ' (' + wpisy.length + ')';
+    przycisk.title = folder + ' — ' + wpisy.length + ' zakładek';
+    const rozwin = (zd) => {
+      const prostokat = przycisk.getBoundingClientRect();
+      pokazMenuKontekstowe(wpisy.map((z) => ({
+        nazwa: skrocTytul(z.tytul || z.url),
+        akcja: () => window.lynx.nawiguj(z.url),
+      })).concat([
+        { rozdzielnik: true },
+        { nazwa: 'Otwórz wszystkie w kartach',
+          akcja: () => wpisy.forEach((z) => window.lynx.nowaKarta(z.url)) },
+      ]), prostokat.left, prostokat.bottom);
+      if (zd) zd.preventDefault();
+    };
+    przycisk.addEventListener('click', rozwin);
+    przycisk.addEventListener('contextmenu', rozwin);
     wierszZakladek.appendChild(przycisk);
   }
 }

@@ -1074,3 +1074,7 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
   #wiersz-adresu { gap: 2px; padding: 0 var(--dn-od-2); }
   .karta { max-width: 110px; }
 }
+
+/* Folder na pasku zakladek: jeden przycisk rozwijajacy swoje wpisy. */
+.zakladka-pasek.folder-pasek { font-weight: 600; }
+.zakladka-pasek.folder-pasek::before { content: '\\1F4C1'; margin-right: 4px; }

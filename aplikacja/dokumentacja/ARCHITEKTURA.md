@@ -333,6 +333,17 @@ bezpieczeństwo) z osobnym weryfikatorem dla każdego zakresu dało 68 ustaleń:
 - **Historia:** zapis odłożony (1,5 s) i atomowy przez `.tmp` + `rename`,
   z natychmiastowym domknięciem przed zamknięciem programu i przed zmianą konta.
 
+### Foldery zakładek
+
+Wpis zakładki ma pole `folder` — jeden poziom grupowania, bo pasek pokazuje
+folder jako **jeden przycisk rozwijający swoje wpisy**, a drzewa i tak nie da
+się sensownie zmieścić w wierszu. Import z Chrome/Firefox/Edge czyta nagłówki
+`<H3>` i odtwarza z nich foldery (wcześniej cała struktura ginęła w płaskiej
+liście), a eksport zapisuje je z powrotem w tym samym formacie. Strona
+`lynx://zakładki` grupuje wpisy nagłówkami folderów, pozwala przenieść wpis,
+zmienić nazwę folderu (pusta rozwiązuje folder) oraz **poprawić adres** —
+zakładka z nieaktualnym URL-em nie wymaga już usunięcia i dodania od nowa.
+
 ### Menu podręczne powłoki
 
 Prawy przycisk w pasku adresu i polach panelu daje wytnij/kopiuj/wklej,
@@ -644,7 +655,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 48 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 53 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

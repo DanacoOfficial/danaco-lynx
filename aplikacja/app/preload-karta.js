@@ -30,6 +30,9 @@ if (window.location.protocol === 'lynx:') {
     zakladkiDodaj: (url, tytul) => ipcRenderer.invoke('zakladki:dodaj', url, tytul),
     zakladkiUsun: (id) => ipcRenderer.invoke('zakladki:usun', id),
     zakladkiZmienTytul: (id, tytul) => ipcRenderer.invoke('zakladki:zmien-tytul', id, tytul),
+    zakladkiZmien: (id, czesc) => ipcRenderer.invoke('zakladki:zmien', id, czesc),
+    zakladkiFoldery: () => ipcRenderer.invoke('zakladki:foldery'),
+    zakladkiZmienFolder: (stara, nowa) => ipcRenderer.invoke('zakladki:zmien-folder', stara, nowa),
     zakladkiImportujPlik: () => ipcRenderer.invoke('zakladki:importuj-plik'),
     zakladkiEksportujPlik: () => ipcRenderer.invoke('zakladki:eksportuj-plik'),
 

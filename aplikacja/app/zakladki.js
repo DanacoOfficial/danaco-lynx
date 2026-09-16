@@ -7,7 +7,7 @@ const { dziennik } = require('./dziennik');
 const dz = dziennik('zakladki');
 
 let sciezkaPliku = null;
-/** @type {Array<{id:number, url:string, tytul:string, czas:string}>} */
+/** @type {Array<{id:number, url:string, tytul:string, czas:string, folder:string}>} */
 let pozycje = [];
 let licznikId = 0;
 
@@ -44,7 +44,7 @@ function czyZakladka(url) {
 }
 
 /** Dodaje zakladke (http(s) albo lynx://); duplikat URL zwraca false. */
-function dodaj(url, tytul) {
+function dodaj(url, tytul, folder) {
   url = _normalizuj(url);
   if (!/^https?:\/\//i.test(url) && !/^lynx:\/\//i.test(url)) return false;
   if (czyZakladka(url)) return false;
@@ -53,6 +53,10 @@ function dodaj(url, tytul) {
     url,
     tytul: String(tytul || url),
     czas: new Date().toISOString(),
+    // Folder to zwykla nazwa: plaska lista z jednym poziomem grupowania
+    // wystarcza na pasek i na import z Chrome, a nie wprowadza drzewa,
+    // ktorego i tak nie da sie sensownie pokazac w jednym wierszu paska.
+    folder: String(folder || '').trim().slice(0, 60),
   });
   _utrwal();
   return true;
@@ -85,15 +89,53 @@ function przelacz(url, tytul) {
 
 function lista() { return [...pozycje]; }
 
-/** Zmienia tytul zakladki. Adresu nie ruszamy - to tozsamosc wpisu. */
+/** Zmienia tytul zakladki. */
 function zmienTytul(id, tytul) {
+  return zmien(id, { tytul });
+}
+
+/**
+ * Zmiana wpisu: tytul, adres albo folder. Adres tez da sie poprawic -
+ * przeniesiona z Chrome zakladka z nieaktualnym URL-em nie wymaga juz
+ * usuniecia i dodania od nowa (audyt 16.09.2026).
+ */
+function zmien(id, czesc) {
   id = Number(id);
   const z = pozycje.find((p) => p.id === id);
   if (!z) return false;
-  z.tytul = String(tytul || '').trim() || z.url;
+  const c = czesc || {};
+  if (typeof c.tytul === 'string') z.tytul = c.tytul.trim() || z.url;
+  if (typeof c.folder === 'string') z.folder = c.folder.trim().slice(0, 60);
+  if (typeof c.url === 'string') {
+    const nowy = _normalizuj(c.url);
+    if (!/^https?:\/\//i.test(nowy) && !/^lynx:\/\//i.test(nowy)) return false;
+    if (nowy !== z.url && czyZakladka(nowy)) return false; // duplikat adresu
+    z.url = nowy;
+  }
   _utrwal();
   return true;
 }
 
+/** Spis folderow (bez pustego) posortowany alfabetycznie. */
+function foldery() {
+  const zbior = new Set(pozycje.map((p) => String(p.folder || '').trim()).filter(Boolean));
+  return [...zbior].sort((a, b) => a.localeCompare(b, 'pl'));
+}
+
+/** Zmienia nazwe folderu we wszystkich wpisach; pusta nazwa rozwiazuje folder. */
+function zmienFolder(stara, nowa) {
+  const zrodlo = String(stara || '').trim();
+  const cel = String(nowa || '').trim().slice(0, 60);
+  let zmienione = 0;
+  for (const z of pozycje) {
+    if (String(z.folder || '').trim() !== zrodlo) continue;
+    z.folder = cel;
+    zmienione += 1;
+  }
+  if (zmienione) _utrwal();
+  return zmienione;
+}
+
 module.exports = {
-  zmienTytul, inicjuj, dodaj, usun, usunPoUrl, przelacz, czyZakladka, lista };
+  zmienTytul, zmien, foldery, zmienFolder,
+  inicjuj, dodaj, usun, usunPoUrl, przelacz, czyZakladka, lista };
