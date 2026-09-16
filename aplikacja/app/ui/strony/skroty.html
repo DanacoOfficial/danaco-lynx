@@ -12,6 +12,8 @@
     .grupa h2 { margin-top: 0; }
     .grupa table { margin-bottom: 0; }
     td.skrot { width: 40%; white-space: nowrap; }
+    label.pole { max-width: 420px; }
+    tr.ukryty { display: none; }
   </style>
 </head>
 <body>
@@ -22,6 +24,12 @@
       <p class="podtytul">Pełen wykaz skrótów Danaco Lynx. Na macOS zamiast Ctrl działa Cmd.</p>
     </div>
   </div>
+  <label class="pole" for="filtr">
+    <span>Szukaj skrótu lub funkcji</span>
+    <input id="filtr" type="search" autocomplete="off"
+           placeholder="np. zakładka, Ctrl+D, powiększ">
+  </label>
+  <p id="pusto" class="pusto ukryty">Żaden skrót nie pasuje do wpisanej frazy.</p>
   <div class="kolumny" id="kolumny"></div>
 </div>
 
@@ -125,6 +133,29 @@
     sekcja.appendChild(tabela);
     kolumny.appendChild(sekcja);
   }
+
+  // Filtr: dopasowanie po skrocie i po opisie, bez znakow diakrytycznych,
+  // zeby "zakladka" znajdowalo "Dodaj lub usun zakladke".
+  const uprosc = (s) => s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+  const wiersze = Array.from(kolumny.querySelectorAll('tr'));
+  const grupy = Array.from(kolumny.querySelectorAll('.grupa'));
+  const pusto = document.getElementById('pusto');
+
+  document.getElementById('filtr').addEventListener('input', (zd) => {
+    const fraza = uprosc(zd.target.value.trim());
+    let widocznych = 0;
+    for (const tr of wiersze) {
+      const pasuje = !fraza || uprosc(tr.textContent).includes(fraza);
+      tr.classList.toggle('ukryty', !pasuje);
+      if (pasuje) widocznych += 1;
+    }
+    for (const grupa of grupy) {
+      const ma = grupa.querySelector('tr:not(.ukryty)');
+      grupa.classList.toggle('ukryty', !ma);
+    }
+    pusto.classList.toggle('ukryty', widocznych > 0);
+  });
 </script>
 </body>
 </html>
