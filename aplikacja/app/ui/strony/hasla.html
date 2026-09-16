@@ -96,6 +96,10 @@
 
     <section class="sekcja">
       <h2>Zapisane dane logowania</h2>
+      <label style="display:block;margin-bottom:10px">Szukaj
+        <input id="szukaj" type="text" spellcheck="false"
+               placeholder="domena albo login" aria-label="Szukaj wśród zapisanych danych">
+      </label>
       <div id="lista"><div class="pusto">Wczytywanie…</div></div>
     </section>
   </main>
@@ -189,15 +193,31 @@
       return box;
     }
 
-    async function odswiez() {
+    let wszystkieWpisy = [];
+
+    function rysujListe() {
       const listaEl = el('lista');
-      const lista = api.haslaLista ? await api.haslaLista() : [];
+      const fraza = (el('szukaj').value || '').trim().toLowerCase();
+      const lista = fraza
+        ? wszystkieWpisy.filter((w) => (w.domena + ' ' + (w.login || '')).toLowerCase().includes(fraza))
+        : wszystkieWpisy;
       listaEl.textContent = '';
+      if (wszystkieWpisy.length && !lista.length) {
+        const p = document.createElement('div'); p.className = 'pusto';
+        p.textContent = 'Nic nie pasuje do „' + el('szukaj').value + '”.';
+        listaEl.appendChild(p);
+        return;
+      }
       if (!lista.length) {
         const p = document.createElement('div'); p.className = 'pusto';
         p.textContent = 'Brak zapisanych danych logowania. Przy pierwszym logowaniu na stronie Lynx zaproponuje zapis — hasła szyfruje kluczem systemowym.'; listaEl.appendChild(p); return;
       }
       for (const w of lista) listaEl.appendChild(wierszWpisu(w));
+    }
+
+    async function odswiez() {
+      wszystkieWpisy = api.haslaLista ? await api.haslaLista() : [];
+      rysujListe();
     }
 
     async function sprawdzSzyfrowanie() {
@@ -217,6 +237,7 @@
     }
 
     sprawdzSzyfrowanie();
+    el('szukaj').addEventListener('input', rysujListe);
     odswiez();
   </script>
 </body>

@@ -261,13 +261,12 @@ if (window.location.protocol === 'lynx:') {
     let info;
     try { info = await ipcRenderer.invoke('hasla:dla-biezacej'); } catch { return; }
     if (!info || !info.wpisy || info.wpisy.length === 0) return;
-    const login = info.wpisy[0].login || '(bez loginu)';
-    pokazBanner('Danaco Lynx: wypelnic zapisane dane logowania dla ' + info.domena +
-      ' (' + login + ')?', [
-      { tekst: 'Nie teraz' },
-      { tekst: 'Wypelnij', glowny: true, akcja: async () => {
+    // Domena moze miec kilka kont - banner daje przycisk na kazde z nich
+    // (do trzech), zamiast milczaco brac pierwsze (audyt 16.09.2026).
+    const konta = info.wpisy.slice(0, 3);
+    const wypelnij = async (wpis) => {
         let dane;
-        try { dane = await ipcRenderer.invoke('hasla:wypelnij', info.wpisy[0].id); } catch { return; }
+        try { dane = await ipcRenderer.invoke('hasla:wypelnij', wpis.id); } catch { return; }
         // Proces glowny przy niezgodnosci domen NIE oddaje juz hasla, tylko
         // odpowiada odmowa z flaga - strona pokazuje ostrzezenie.
         if (dane && dane.ostrzezenieDomeny) {
@@ -282,8 +281,18 @@ if (window.location.protocol === 'lynx:') {
         }
         pola.hasloEl.value = dane.haslo;
         pola.hasloEl.dispatchEvent(new Event('input', { bubbles: true }));
-      } },
-    ]);
+    };
+
+    const przyciski = [{ tekst: 'Nie teraz' }].concat(konta.map((wpis, i) => ({
+      tekst: konta.length > 1 ? (wpis.login || '(bez loginu)') : 'Wypelnij',
+      glowny: i === 0,
+      akcja: () => wypelnij(wpis),
+    })));
+    const opis = konta.length > 1
+      ? 'Danaco Lynx: ' + konta.length + ' zapisane konta dla ' + info.domena + ' - ktore wypelnic?'
+      : 'Danaco Lynx: wypelnic zapisane dane logowania dla ' + info.domena
+        + ' (' + (konta[0].login || '(bez loginu)') + ')?';
+    pokazBanner(opis, przyciski);
   }
 
   // Propozycja zapisu po wyslaniu formularza
