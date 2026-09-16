@@ -56,6 +56,7 @@ const WYSOKOSCI = {
 };
 const SZEROKOSC_PANELU = 400; // panel Danaco AI (px)
 const WYSOKOSC_KONSOLI = 260; // dok konsoli i inspekcji (px)
+const SZEROKOSC_KART_PIONOWO = 240; // kolumna kart przy pasku pionowym (px)
 /** Odstep sprawdzania kart do uspienia. */
 const ODSTEP_USPIANIA_MS = 5 * 60 * 1000;
 /** Co ile zapisujemy sesje w tle - zamkniecie programu to nie jedyny koniec. */
@@ -64,11 +65,13 @@ const ODSTEP_ZAPISU_SESJI_MS = 30 * 1000;
 /** Laczna wysokosc paska gornego z uwzglednieniem paska zakladek. */
 function wysokoscPaska() {
   const w = WYSOKOSCI[ustawienia.pobierz('gestoscInterfejsu')] || WYSOKOSCI.zwykla;
+  // Pasek pionowy zabiera wiersz kart z gory i przenosi go do kolumny z lewej.
+  const wierszKart = ustawienia.pobierz('kartyPionowo') === true ? 0 : w.kart;
   // Pasek zakladek bez zakladek nie ma czego pokazac, wiec nie zabiera wiersza
   // z obszaru strony. Wraca sam, gdy pojawi sie pierwsza zakladka.
   const paskaWlaczony = ustawienia.pobierz('paskaZakladek') !== false;
   const czyJakiesZakladki = zakladki.lista().length > 0;
-  return w.kart + w.adresu + (paskaWlaczony && czyJakiesZakladki ? w.zakladek : 0);
+  return wierszKart + w.adresu + (paskaWlaczony && czyJakiesZakladki ? w.zakladek : 0);
 }
 
 /** @type {BaseWindow|null} */ let okno = null;
@@ -113,11 +116,12 @@ function rozmiesc() {
 
   const szerPanelu = panelOtwarty ? SZEROKOSC_PANELU : 0;
   const wysKonsoli = konsolaOtwarta ? Math.min(WYSOKOSC_KONSOLI, Math.floor(wys / 2)) : 0;
+  const szerKart = ustawienia.pobierz('kartyPionowo') === true ? SZEROKOSC_KART_PIONOWO : 0;
   const yGorny = wysokoscPaska();
   karty.ustawObszar({
-    x: 0,
+    x: szerKart,
     y: yGorny,
-    width: Math.max(0, szer - szerPanelu),
+    width: Math.max(0, szer - szerPanelu - szerKart),
     height: Math.max(0, wys - yGorny - wysKonsoli),
   });
 }

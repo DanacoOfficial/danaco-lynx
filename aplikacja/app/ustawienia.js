@@ -73,6 +73,7 @@ const DOMYSLNE = {
   czyscPrzyZamknieciu: false,   // kasowanie ciasteczek i pamieci przy wyjsciu
 
   // Karty
+  kartyPionowo: false,          // pasek kart jako kolumna z lewej
   przywracajSesje: true,        // odtworzenie kart po starcie
   uspianieKart: true,           // usypianie kart bezczynnych
 };
@@ -80,7 +81,7 @@ const DOMYSLNE = {
 /** Klucze logiczne (reszta to lancuchy). */
 const KLUCZE_LOGICZNE = new Set([
   'historiaWlaczona', 'paskaZakladek', 'tarczaWlaczona', 'tylkoHttps',
-  'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart',
+  'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart', 'kartyPionowo',
   'aiKontekstDomyslnie',
 ]);
 

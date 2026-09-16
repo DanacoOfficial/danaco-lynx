@@ -100,6 +100,12 @@
         <h2>Karty</h2>
         <div class="karta-tresci">
           <label class="przelacznik">
+            <input type="checkbox" id="kartyPionowo">
+            <span>Pasek kart jako kolumna z lewej strony</span>
+          </label>
+          <p class="drobne" style="margin:0">Kolumna mieści więcej kart z czytelnymi
+            tytułami — wygodniejsza przy kilkunastu otwartych sprawach naraz.</p>
+          <label class="przelacznik">
             <input type="checkbox" id="przywracajSesje">
             <span>Przywracaj karty z poprzedniej sesji po uruchomieniu</span>
           </label>
@@ -218,7 +224,7 @@
   const POLA_TEKST = ['wyszukiwarka', 'stronaStartowa', 'aiUrl', 'aiUrlZapasowy',
                       'aiToken', 'jezykRozpoznawania'];
   const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'wyszukiwarkaKlucz', 'torDomyslny'];
-  const POLA_LOGICZNE = ['paskaZakladek', 'przywracajSesje', 'uspianieKart',
+  const POLA_LOGICZNE = ['paskaZakladek', 'kartyPionowo', 'przywracajSesje', 'uspianieKart',
                          'historiaWlaczona', 'tarczaWlaczona', 'czyscPrzyZamknieciu',
                          'tylkoHttps', 'aiKontekstDomyslnie'];
 

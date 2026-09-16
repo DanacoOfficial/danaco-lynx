@@ -272,6 +272,15 @@ i pozwala usunąć pojedynczy wpis.
 Pełne DevTools Chromium otwiera `F12` albo `Ctrl+Shift+I` (tryb dokowany
 z prawej), a menu podręczne strony ma „Zbadaj element" i „Pokaż źródło strony".
 
+### Pionowy pasek kart
+
+Ustawienie **Karty → pasek kart jako kolumna z lewej** (`kartyPionowo`)
+przenosi wiersz kart do kolumny 240 px. Powłoka przestawia się atrybutem
+`data-karty` na `<html>`, a proces główny wycina obszar widoku karty o tę samą
+stałą (`SZEROKOSC_KART_PIONOWO`) i nie liczy już wiersza kart do wysokości
+paska górnego — obie liczby muszą pozostać zgodne, tak samo jak wysokości
+wierszy w `WYSOKOSCI`.
+
 ### Widok dzielony
 
 Druga karta obok aktywnej (`Ctrl+Alt+S`). Układ przełącza `Ctrl+Alt+D` albo
@@ -565,7 +574,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 33 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 37 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

@@ -808,6 +808,10 @@ function zastosujUstawieniaPowloki(ust) {
   // Gestosc zwarta obniza wiersze paska - wysokosci sa te same, co w main.js.
   document.documentElement.dataset.gestosc = ust.gestoscInterfejsu === 'zwarta'
     ? 'zwarta' : 'zwykla';
+
+  // Pasek kart pionowo: wiersz kart staje sie kolumna z lewej, a proces
+  // glowny wycina obszar karty o te sama szerokosc (SZEROKOSC_KART_PIONOWO).
+  document.documentElement.dataset.karty = ust.kartyPionowo === true ? 'pionowo' : 'poziomo';
 }
 
 window.lynx.pobierzUstawienia().then(zastosujUstawieniaPowloki);

@@ -212,6 +212,20 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Pionowy pasek kart ---
+    ocen(ui, "window.lynx.zapiszUstawienia({kartyPionowo:true})")
+    time.sleep(0.8)
+    sprawdz('powloka przechodzi na pasek pionowy',
+            ocen(ui, "document.documentElement.dataset.karty") == 'pionowo')
+    sprawdz('kolumna kart ma 240 px (tyle wycina proces glowny)',
+            ocen(ui, "Math.round(document.getElementById('wiersz-kart').getBoundingClientRect().width)") == 240)
+    sprawdz('pasek gorny ustepuje kolumnie',
+            ocen(ui, "Math.round(document.getElementById('pasek-gorny').getBoundingClientRect().left)") == 240)
+    ocen(ui, "window.lynx.zapiszUstawienia({kartyPionowo:false})")
+    time.sleep(0.8)
+    sprawdz('powrot do paska poziomego',
+            ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
+
     print('\nZaliczone: %d, bledy: %d' % (zaliczone, len(bledy)))
     for b in bledy:
         print('  - ' + b)

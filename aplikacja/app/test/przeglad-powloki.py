@@ -163,6 +163,11 @@ def main():
             d.get('powrot') == d.get('naWitrynie'), (d.get('naWitrynie'), d.get('powrot')))
 
     print('Widok dzielony')
+    # Stan wyjsciowy: podzial wylaczony. Wczesniejszy przebieg innego przegladu
+    # (przeglad-narzedzi.py) mogl go zostawic wlaczonego, a wtedy przelacznik
+    # zglaszalby falszywa usterke.
+    if ocen(p, 'window.lynx.podzialStan().then(s => s.wlaczony)') is True:
+        ocen(p, 'window.lynx.podzial(null)')
     podzial = ocen(p, 'window.lynx.podzial(null)')
     sprawdz('widok dzielony wlaczony', podzial is True, podzial)
     ocen(p, 'window.lynx.podzial(null)')
