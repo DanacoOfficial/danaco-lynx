@@ -53,6 +53,7 @@ python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
 python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
 python3 test/audyt-dostepnosci-stron.py # dostepnosc klawiaturowa 20 stron
+#   inny port niż 9222: LYNX_PORT=9444 python3 test/…  (np. zbudowany pakiet)
 #   audyt stron puszczać PO przeglądzie powłoki — na świeżym profilu część
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```

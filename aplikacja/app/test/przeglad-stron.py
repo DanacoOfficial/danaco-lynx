@@ -8,7 +8,8 @@ Otwiera po kolei kazda strone z bialej listy i sprawdza, ze:
   3. korzysta ze wspolnego arkusza marki (tokeny sa rozwiazane, nie puste),
   4. ma widoczna tresc (nie jest pustym szkieletem).
 
-Uruchamiany przy dzialajacej przegladarce z --remote-debugging-port=9222.
+Uruchamiany przy dzialajacej przegladarce z --remote-debugging-port=9222
+(inny port: zmienna LYNX_PORT).
 """
 import json
 import socket
@@ -18,6 +19,10 @@ import urllib.request
 
 sys.path.insert(0, __import__('os').environ.get('LYNX_AI_KATALOG') or __import__('os').path.normpath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..', '..', 'ai')))
 import ws_protokol  # noqa: E402
+
+# Port debugowania z LYNX_PORT - pozwala mierzyc zbudowany pakiet
+# obok instancji deweloperskiej, bez dwoch kopii skryptu.
+PORT = __import__('os').environ.get('LYNX_PORT', '9222')
 
 STRONY = [
     'start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawienia',
@@ -33,19 +38,19 @@ bledy = []
 
 
 def cel(fragment):
-    for t in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json')):
+    for t in json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT)):
         if fragment in t['url']:
             return t['webSocketDebuggerUrl']
     return None
 
 
 def polacz(url):
-    sciezka = url.split('9222', 1)[1]
+    sciezka = url.split(PORT, 1)[1]
     # Limit czasu gniazda musi przykryc najdluzsze sprawdzenie (usypianie karty
     # z oczekiwaniem na wczytanie strony); przy 15 s polaczenie sie rwalo,
     # a kolejne sprawdzenia zglaszaly falszywe bledy.
-    s = socket.create_connection(('127.0.0.1', 9222), timeout=120)
-    st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:9222', sciezka)
+    s = socket.create_connection(('127.0.0.1', int(PORT)), timeout=120)
+    st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:' + PORT, sciezka)
     return ws_protokol.PolaczenieWS(s, st, maskuj=True)
 
 

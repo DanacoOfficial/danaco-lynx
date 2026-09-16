@@ -7,11 +7,16 @@ kazda strone z bialej listy i bada kazdy wezel niosacy wlasny tekst: sklada
 tlo przez wszystkie warstwy, uwzglednia opacity, pomija formanty wylaczone
 (WCAG 1.4.3 ich nie obejmuje) oraz tekst niewidoczny. Bada oba motywy.
 
-Wymaga przegladarki z --remote-debugging-port=9222.
+Wymaga przegladarki z --remote-debugging-port=9222
+(inny port: zmienna LYNX_PORT).
 """
 import json, socket, sys, time, urllib.request
 sys.path.insert(0, __import__('os').environ.get('LYNX_AI_KATALOG') or __import__('os').path.normpath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..', '..', 'ai')))
 import ws_protokol
+
+# Port debugowania z LYNX_PORT - pozwala mierzyc zbudowany pakiet
+# obok instancji deweloperskiej, bez dwoch kopii skryptu.
+PORT = __import__('os').environ.get('LYNX_PORT', '9222')
 
 STRONY = ['start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawienia',
           'rozszerzenia', 'hasla', 'czytnik', 'notatki', 'zrzuty', 'przestrzenie',
@@ -20,7 +25,7 @@ STRONY = ['start', 'historia', 'zakladki', 'pobierania', 'certyfikaty', 'ustawie
 
 
 def cele():
-    return json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
+    return json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT))
 
 
 def cel(fragment):
@@ -31,8 +36,8 @@ def cel(fragment):
 
 
 def polacz(url, limit=20):
-    s = socket.create_connection(('127.0.0.1', 9222), timeout=limit)
-    st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:9222', url.split('9222', 1)[1])
+    s = socket.create_connection(('127.0.0.1', int(PORT)), timeout=limit)
+    st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:' + PORT, url.split(PORT, 1)[1])
     return ws_protokol.PolaczenieWS(s, st, maskuj=True)
 
 

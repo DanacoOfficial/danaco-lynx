@@ -7,19 +7,24 @@ i mierzy ponownie. Pomiar 04.09.2026 na danaco-system: start 7 procesow
 i 808 MB, po 12 kartach 19 procesow i 2066 MB, po zamknieciu 6 procesow
 i 719 MB - zasoby wracaja ponizej stanu wyjsciowego.
 
-Wymaga przegladarki z --remote-debugging-port=9222.
+Wymaga przegladarki z --remote-debugging-port=9222
+(inny port: zmienna LYNX_PORT).
 """
 import json, socket, subprocess, sys, time, urllib.request
 sys.path.insert(0, __import__('os').environ.get('LYNX_AI_KATALOG') or __import__('os').path.normpath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..', '..', 'ai')))
 import ws_protokol
 
+# Port debugowania z LYNX_PORT - pozwala mierzyc zbudowany pakiet
+# obok instancji deweloperskiej, bez dwoch kopii skryptu.
+PORT = __import__('os').environ.get('LYNX_PORT', '9222')
+
 def cel(fragment):
-    for t in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json')):
+    for t in json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT)):
         if fragment in t['url']: return t['webSocketDebuggerUrl']
 
 def polacz(url):
-    s = socket.create_connection(('127.0.0.1',9222), timeout=180)
-    st = ws_protokol.uzgodnij_klient(s,'127.0.0.1:9222', url.split('9222',1)[1])
+    s = socket.create_connection(('127.0.0.1', int(PORT)), timeout=180)
+    st = ws_protokol.uzgodnij_klient(s,'127.0.0.1:' + PORT, url.split(PORT,1)[1])
     return ws_protokol.PolaczenieWS(s, st, maskuj=True)
 
 def wykonaj(p, wyrazenie, ident):

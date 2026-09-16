@@ -7,22 +7,27 @@ podzial, znajdowanie, warstwy podreczne, przelaczanie torow AI, strony
 wewnetrzne) i zbiera bledy oraz ostrzezenia konsoli. Sluzy wylapywaniu wad,
 ktorych nie widac na zrzucie - jak odrzucanie favikon przez polityke CSP.
 
-Wymaga przegladarki z --remote-debugging-port=9222.
+Wymaga przegladarki z --remote-debugging-port=9222
+(inny port: zmienna LYNX_PORT).
 """
 import json, socket, sys, time, urllib.request
 sys.path.insert(0, __import__('os').environ.get('LYNX_AI_KATALOG') or __import__('os').path.normpath(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', '..', '..', 'ai')))
 import ws_protokol
 
+# Port debugowania z LYNX_PORT - pozwala mierzyc zbudowany pakiet
+# obok instancji deweloperskiej, bez dwoch kopii skryptu.
+PORT = __import__('os').environ.get('LYNX_PORT', '9222')
+
 def cel(fragment):
-    for t in json.load(urllib.request.urlopen('http://127.0.0.1:9222/json')):
+    for t in json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT)):
         if fragment in t['url']:
             return t['webSocketDebuggerUrl']
     raise SystemExit('brak celu ' + fragment)
 
 def polacz(url):
         # Krotki limit gniazda: brak zdarzen ma konczyc odczyt, nie blokowac skryptu.
-    s = socket.create_connection(('127.0.0.1',9222), timeout=8)
-    st = ws_protokol.uzgodnij_klient(s,'127.0.0.1:9222', url.split('9222',1)[1])
+    s = socket.create_connection(('127.0.0.1', int(PORT)), timeout=8)
+    st = ws_protokol.uzgodnij_klient(s,'127.0.0.1:' + PORT, url.split(PORT,1)[1])
     return ws_protokol.PolaczenieWS(s, st, maskuj=True)
 
 p = polacz(cel('ui/index.html'))
