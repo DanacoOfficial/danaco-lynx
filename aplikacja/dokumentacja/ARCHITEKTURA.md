@@ -254,7 +254,13 @@ przez `executeJavaScript` **jako skrypt**, nie przez `eval()` — strony
 **Sieć** (`siec.js`) zbiera zapytania sesji przez `onSendHeaders`,
 `onCompleted` i `onErrorOccurred` — metoda, status, rodzaj zasobu, rozmiar
 z `content-length`, czas odpowiedzi; zablokowane przez tarczę widać jako
-`ERR_BLOCKED_BY_CLIENT`. Proces główny kurczy obszar karty o wysokość doku,
+`ERR_BLOCKED_BY_CLIENT`. Kliknięcie wiersza kopiuje zapytanie jako polecenie
+`curl`, a wybór **Łącze** emuluje pracę bez sieci albo na 3G. Emulacja idzie
+przez CDP (`Network.emulateNetworkConditions` na `webContents.debugger`),
+ponieważ sesyjne `enableNetworkEmulation` **nie zatrzymuje żądań** — sprawdzone
+na `example.com`: żądanie w trybie offline i tak kończyło się kodem 200. Gdy
+DevTools karty są otwarte, trzymają debugger dla siebie i panel mówi o tym
+wprost zamiast milczeć. Proces główny kurczy obszar karty o wysokość doku,
 więc panel niczego nie zasłania. Przycisk **Kopiuj** zrzuca widoczną
 zawartość do schowka, a **Zapytaj AI** wysyła ostatnie błędy konsoli albo
 nieudane zapytania do panelu Danaco AI razem z adresem strony — operator nie
@@ -559,7 +565,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 30 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 33 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

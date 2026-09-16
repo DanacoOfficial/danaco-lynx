@@ -171,7 +171,16 @@
   </div>
   <ul id="konsola-lista" aria-live="polite"></ul>
   <div id="siec-widok" class="ukryty">
-    <div id="siec-podsumowanie" class="drobne">brak zapytań</div>
+    <div id="siec-pasek">
+      <div id="siec-podsumowanie" class="drobne">brak zapytań</div>
+      <label class="drobne">Łącze
+        <select id="siec-emulacja" aria-label="Emulacja łącza">
+          <option value="zwykla">zwykłe</option>
+          <option value="wolna">wolne (3G)</option>
+          <option value="offline">offline</option>
+        </select>
+      </label>
+    </div>
     <table id="siec-tabela">
       <thead>
         <tr><th>Metoda</th><th>Status</th><th>Rodzaj</th><th>Rozmiar</th><th>Czas</th><th>Adres</th></tr>

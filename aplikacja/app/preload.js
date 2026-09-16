@@ -55,6 +55,7 @@ contextBridge.exposeInMainWorld('lynx', {
     lista: () => ipcRenderer.invoke('siec:lista'),
     podsumowanie: () => ipcRenderer.invoke('siec:podsumowanie'),
     wyczysc: () => ipcRenderer.invoke('siec:wyczysc'),
+    emulacja: (tryb) => ipcRenderer.invoke('siec:emulacja', tryb),
   },
   magazynStrony: {
     spis: () => ipcRenderer.invoke('magazyn-strony:spis'),

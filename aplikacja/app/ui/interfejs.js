@@ -1110,6 +1110,12 @@ async function rysujSiec() {
       kom(z.url, 'siec-adres'),
     );
     tr.title = z.url;
+    // Klikniecie wiersza kopiuje zapytanie jako polecenie curl - gotowe do
+    // wklejenia w terminalu przy zglaszaniu awarii uslugi.
+    tr.addEventListener('click', async () => {
+      await window.lynx.kopiujTekst("curl -i -X " + (z.metoda || 'GET') + " '" + z.url + "'");
+      powiadom('Skopiowano polecenie curl');
+    });
     siecLista.append(tr);
   }
 }
@@ -1176,6 +1182,18 @@ function pokazZakladkeDoku(nazwa) {
 el('zakladka-konsola').addEventListener('click', () => pokazZakladkeDoku('konsola'));
 el('zakladka-siec').addEventListener('click', () => pokazZakladkeDoku('siec'));
 el('zakladka-magazyn').addEventListener('click', () => pokazZakladkeDoku('magazyn'));
+
+// Emulacja lacza: sprawdzenie, jak strona zachowa sie bez sieci albo na 3G.
+el('siec-emulacja').addEventListener('change', async (zd) => {
+  const w = await window.lynx.siec.emulacja(zd.target.value);
+  if (!w || !w.ok) {
+    zd.target.value = 'zwykla';
+    powiadom((w && w.blad) || 'Nie udało się zmienić łącza.', 'blad');
+    return;
+  }
+  powiadom(w.tryb === 'offline' ? 'Karta pracuje bez łącza'
+    : w.tryb === 'wolna' ? 'Karta na wolnym łączu (3G)' : 'Łącze bez ograniczeń');
+});
 
 konsolaFiltr.addEventListener('input', () => {
   if (zakladkaDoku === 'siec') rysujSiec();

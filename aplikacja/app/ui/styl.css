@@ -1002,3 +1002,8 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
   max-width: 40vw;
   overflow-wrap: anywhere;
 }
+
+#siec-pasek { display: flex; align-items: center; gap: var(--dn-od-2); margin-bottom: 6px; }
+#siec-pasek #siec-podsumowanie { flex: 1; }
+#siec-tabela tbody tr { cursor: copy; }
+#siec-tabela tbody tr:hover { background: var(--dn-tlo); }

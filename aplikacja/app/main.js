@@ -535,6 +535,34 @@ function zarejestrujIpc() {
   }));
 
   // Magazyn strony: ciasteczka z sesji oraz localStorage/sessionStorage karty.
+  // Emulacja sieci: sprawdzenie strony bez lacza albo na wolnym laczu.
+  // Idzie przez CDP (Network.emulateNetworkConditions), bo sesyjne
+  // enableNetworkEmulation nie zatrzymuje zadan - sprawdzone na example.com.
+  ipcMain.handle('siec:emulacja', async (_zd, tryb) => {
+    const wybor = String(tryb || 'zwykla');
+    const wc = karty && karty.aktywnaTresc();
+    if (!wc) return { ok: false, tryb: 'zwykla', blad: 'Brak aktywnej karty.' };
+    try {
+      if (!wc.debugger.isAttached()) wc.debugger.attach('1.3');
+    } catch (blad) {
+      // DevTools tej karty sa otwarte - one trzymaja debugger dla siebie.
+      return { ok: false, tryb: 'zwykla', blad: 'Zamknij DevTools tej karty, aby emulować łącze.' };
+    }
+    const warunki = {
+      offline: { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 },
+      wolna: { offline: false, latency: 400, downloadThroughput: 50 * 1024, uploadThroughput: 25 * 1024 },
+      zwykla: { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 },
+    };
+    try {
+      await wc.debugger.sendCommand('Network.enable');
+      await wc.debugger.sendCommand('Network.emulateNetworkConditions', warunki[wybor] || warunki.zwykla);
+      if (wybor === 'zwykla') wc.debugger.detach();
+      return { ok: true, tryb: wybor };
+    } catch (blad) {
+      return { ok: false, tryb: 'zwykla', blad: blad.message };
+    }
+  });
+
   ipcMain.handle('magazyn-strony:spis', async () => {
     const wc = karty && karty.aktywnaTresc();
     if (!wc) return { url: '', ciastka: [], lokalny: [], sesyjny: [] };

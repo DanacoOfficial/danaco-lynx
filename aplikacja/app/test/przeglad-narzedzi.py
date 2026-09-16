@@ -146,6 +146,19 @@ def main():
                      ".then(() => window.lynx.magazynStrony.spis()).then(s => s.lokalny.length)") == 0)
     ocen(ui, "document.getElementById('zakladka-konsola').click()")
 
+    # --- Emulacja lacza (CDP) ---
+    ocen(ui, "window.lynx.siec.wyczysc()")
+    sprawdz('tryb offline wlacza sie',
+            '"ok":true' in str(ocen(ui, "window.lynx.siec.emulacja('offline').then(w => JSON.stringify(w))")))
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:1/zasob-testowy')")
+    time.sleep(2.5)
+    ostatnie = ocen(ui, "window.lynx.siec.lista().then(l => JSON.stringify(l.slice(-1)))")
+    sprawdz('zadanie bez lacza konczy sie bledem sieci',
+            'ERR_' in str(ostatnie), ostatnie)
+    sprawdz('lacze wraca do zwyklego',
+            '"tryb":"zwykla"' in str(ocen(ui, "window.lynx.siec.emulacja('zwykla').then(w => JSON.stringify(w))")))
+    ocen(ui, "window.lynx.siec.wyczysc()")
+
     # --- Narzedzia deweloperskie ---
     # Stan wyjsciowy: zamkniete (poprzedni przebieg mogl je zostawic otwarte).
     if ocen(ui, "window.lynx.narzedzia.stan()") is True:
