@@ -440,6 +440,12 @@ dałoby się tego cofnąć. Licznik per witryna zasila odznakę na pasku i stron
 EasyList. Odcina najczęstsze moduły śledzące i nie wymaga pobierania ani
 utrzymywania zewnętrznych list.
 
+**Bilans trwały.** Licznik zablokowanych żądań per witryna zostaje w pamięci
+procesu (jest chwilowy), ale sumaryczny dorobek tarczy — liczba żądań, data
+pierwszego i dziesięć najczęstszych domen — leży w `tarcza.json` i przeżywa
+restart; zapis jest odłożony o 30 s, bo blokowanych żądań bywa kilkaset na
+minutę i żadne z nich nie ma prawa dotykać dysku (audyt 16.09.2026).
+
 ### Uprawnienia stron (`uprawnienia.js`)
 
 Kamera, mikrofon, położenie, powiadomienia, schowek, pełny ekran, udostępnianie
@@ -696,7 +702,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 55 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 57 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

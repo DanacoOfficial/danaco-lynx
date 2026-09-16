@@ -1236,6 +1236,7 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', async () => {
   if (typeof historia.utrwalTeraz === 'function') historia.utrwalTeraz();
+  if (typeof blokada.utrwalTeraz === 'function') blokada.utrwalTeraz();
   if (timerUspiania) { clearInterval(timerUspiania); timerUspiania = null; }
   if (timerSesji) { clearInterval(timerSesji); timerSesji = null; }
   if (ustawienia.pobierz('czyscPrzyZamknieciu') === true) {

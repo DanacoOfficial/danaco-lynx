@@ -28,6 +28,7 @@
     <div class="kafel"><span class="wartosc" id="l-domen">—</span><span class="etykieta">domen na liście</span></div>
     <div class="kafel"><span class="wartosc" id="l-zablokowane">—</span><span class="etykieta">zablokowanych na tej witrynie</span></div>
     <div class="kafel"><span class="wartosc" id="l-wyjatki">—</span><span class="etykieta">witryn z wyłączoną tarczą</span></div>
+    <div class="kafel"><span class="wartosc" id="l-bilans">—</span><span class="etykieta" id="e-bilans">zablokowanych od instalacji</span></div>
   </div>
 
   <div class="karta-tresci">
@@ -39,6 +40,11 @@
       Żądanie pierwszej strony nigdy nie jest blokowane — inaczej wpisanie adresu
       z listy uniemożliwiłoby wejście na nią wprost.
     </p>
+  </div>
+
+  <h2>Najczęściej blokowane (od instalacji)</h2>
+  <div class="karta-tresci">
+    <ul id="lista-najczestszych" class="lista-zwiezla"></ul>
   </div>
 
   <h2>Własne domeny</h2>
@@ -75,6 +81,25 @@
     el('l-domen').textContent = String(stan.liczbaDomen);
     el('l-zablokowane').textContent = String(podsumowanie.razem);
     el('l-wyjatki').textContent = String(stan.witrynyWylaczone.length);
+    // Bilans trwaly: liczba przezywa restart programu.
+    el('l-bilans').textContent = String(stan.zablokowaneRazem || 0);
+    if (stan.zablokowaneOd) {
+      el('e-bilans').textContent = 'zablokowanych od '
+        + new Date(stan.zablokowaneOd).toLocaleDateString('pl-PL');
+    }
+    const najczestsze = Array.isArray(stan.najczestsze) ? stan.najczestsze : [];
+    const spisTrwaly = el('lista-najczestszych');
+    if (spisTrwaly) {
+      spisTrwaly.textContent = '';
+      if (!najczestsze.length) {
+        spisTrwaly.appendChild(pustaPozycja('Tarcza nie zatrzymała jeszcze żadnego żądania.'));
+      }
+      for (const w of najczestsze) {
+        const li = document.createElement('li');
+        li.textContent = w.domena + ' — ' + w.ile;
+        spisTrwaly.appendChild(li);
+      }
+    }
     el('globalna').checked = stan.wlaczona;
 
     const wlasne = el('lista-wlasnych');

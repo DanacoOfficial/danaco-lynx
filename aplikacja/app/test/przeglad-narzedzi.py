@@ -157,9 +157,13 @@ def main():
                        " await new Promise(r => setTimeout(r, 700));"
                        " return document.getElementById('magazyn-lista').children.length })()")
     sprawdz('tabela magazynu pokazuje wiersze', isinstance(wiersze, int) and wiersze >= 1, wiersze)
+    # Sprawdzamy zniknieciu KONKRETNEGO klucza, nie pustke calego magazynu:
+    # inne sprawdzenia tego przegladu tez cos w nim zostawiaja.
+    po_usunieciu = ocen(ui, "window.lynx.magazynStrony.usun('lokalny','proba-lynx')"
+                            ".then(() => window.lynx.magazynStrony.spis())"
+                            ".then(s => JSON.stringify(s.lokalny.map(w => w.nazwa)))")
     sprawdz('usuwanie klucza magazynu dziala',
-            ocen(ui, "window.lynx.magazynStrony.usun('lokalny','proba-lynx')"
-                     ".then(() => window.lynx.magazynStrony.spis()).then(s => s.lokalny.length)") == 0)
+            'proba-lynx' not in str(po_usunieciu), po_usunieciu)
     ocen(ui, "document.getElementById('zakladka-konsola').click()")
 
     # --- Emulacja lacza (CDP) ---
@@ -233,6 +237,21 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Trwaly bilans tarczy ---
+    ocen(ui, "window.lynx.nawiguj('https://example.com/')")
+    time.sleep(3.5)
+    przed_bilans = ocen(ui, "window.lynx.tarcza.stan().then(s => s.zablokowaneRazem || 0)")
+    ocen(ui, "window.lynx.konsola.wykonaj(\"fetch('https://www.google-analytics.com/collect')"
+             ".then(() => 'ok').catch(e => 'blad')\")")
+    time.sleep(2.5)
+    po_bilansie = ocen(ui, "window.lynx.tarcza.stan().then(s => s.zablokowaneRazem || 0)")
+    sprawdz('tarcza liczy zablokowane zadania w bilansie trwalym',
+            isinstance(przed_bilans, int) and isinstance(po_bilansie, int)
+            and po_bilansie > przed_bilans, (przed_bilans, po_bilansie))
+    sprawdz('bilans zna najczestsze domeny',
+            'google-analytics' in str(ocen(ui, "window.lynx.tarcza.stan()"
+                                              ".then(s => JSON.stringify(s.najczestsze))")))
+
     # --- Przestrzen jako przelaczenie kontekstu ---
     ocen(ui, "window.lynx.nowaKarta('lynx://skroty')")
     time.sleep(2)
@@ -266,13 +285,18 @@ def main():
     except Exception:
         wpisy = []
     if not wpisy:
-        ocen(ui, "window.lynx.nawiguj('lynx://skroty')")
-        time.sleep(2)
+        # Swiezy profil nie ma zakladek: zakladamy jedna na stronie skrotow,
+        # a potem czytamy liste ponownie ze strony zakladek.
+        ocen(ui, "window.lynx.nowaKarta('lynx://skroty')")
+        time.sleep(2.5)
         ocen(ui, "window.lynx.przelaczZakladke()")
         time.sleep(1)
-        ocen(ui, "window.lynx.przelaczKarte(null)")
-        wpisy = json.loads(ocen(strona, "window.lynxWewnetrzne.zakladkiLista()"
-                                        ".then(l => JSON.stringify(l))") or '[]')
+        surowe = ocen(strona, "window.lynxWewnetrzne.zakladkiLista()"
+                              ".then(l => JSON.stringify(l))")
+        try:
+            wpisy = json.loads(surowe) if isinstance(surowe, str) else []
+        except Exception:
+            wpisy = []
     sprawdz('jest co najmniej jedna zakladka do proby', bool(wpisy), lista_zak)
     if wpisy:
         idz = wpisy[0]['id']

@@ -32,6 +32,12 @@ const magazyn = new Magazyn('tarcza.json', {
   wlaczona: true,
   domenyWlasne: [],
   witrynyWylaczone: [],
+  // Licznik trwaly: ile zadan tarcza zatrzymala od instalacji i od kiedy.
+  // Dotad liczniki zylo tylko w pamieci procesu, wiec restart zerowal
+  // dorobek tarczy i nie bylo z czego zrobic bilansu (audyt 16.09.2026).
+  zablokowaneRazem: 0,
+  zablokowaneOd: 0,
+  domenyLacznie: {},
 });
 
 /** Licznik zablokowanych zadan per host strony (pamiec procesu, nie plik). */
@@ -89,8 +95,33 @@ function podepnijSesje(sesja) {
     wpis.domeny[hostZadania] = (wpis.domeny[hostZadania] || 0) + 1;
     licznik.set(klucz, wpis);
 
+    // Bilans trwaly. Zapis jest odlozony (co 30 s), bo zadan blokowanych
+    // bywa kilkaset na minute, a kazde z nich nie ma prawa dotykac dysku.
+    magazyn.dane.zablokowaneRazem = (magazyn.dane.zablokowaneRazem || 0) + 1;
+    if (!magazyn.dane.zablokowaneOd) magazyn.dane.zablokowaneOd = Date.now();
+    const lacznie = magazyn.dane.domenyLacznie || (magazyn.dane.domenyLacznie = {});
+    lacznie[hostZadania] = (lacznie[hostZadania] || 0) + 1;
+    _zaplanujZapis();
+
     oddzwon({ cancel: true });
   });
+}
+
+/** Odlozony zapis bilansu - licznik nie moze pisac po dysku przy kazdym zadaniu. */
+let timerZapisu = null;
+function _zaplanujZapis() {
+  if (timerZapisu) return;
+  timerZapisu = setTimeout(() => {
+    timerZapisu = null;
+    magazyn.utrwal();
+  }, 30000);
+  if (typeof timerZapisu.unref === 'function') timerZapisu.unref();
+}
+
+/** Natychmiastowy zapis bilansu (zamkniecie programu, zmiana konta). */
+function utrwalTeraz() {
+  if (timerZapisu) { clearTimeout(timerZapisu); timerZapisu = null; }
+  magazyn.utrwal();
 }
 
 /** Podsumowanie dla witryny: liczba zablokowanych zadan i domeny. */
@@ -146,15 +177,23 @@ function usunDomene(domena) {
 }
 
 function stan() {
+  const lacznie = magazyn.dane.domenyLacznie || {};
   return {
     wlaczona: magazyn.dane.wlaczona,
     liczbaDomen: zbiorDomen.size,
     domenyWlasne: magazyn.dane.domenyWlasne.slice(),
     witrynyWylaczone: magazyn.dane.witrynyWylaczone.slice(),
+    // Bilans od instalacji: przezywa restart programu.
+    zablokowaneRazem: magazyn.dane.zablokowaneRazem || 0,
+    zablokowaneOd: magazyn.dane.zablokowaneOd || 0,
+    najczestsze: Object.entries(lacznie)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([domena, ile]) => ({ domena, ile })),
   };
 }
 
 module.exports = {
   inicjuj, podepnijSesje, podsumowanie, przelaczWitryne, przelaczGlobalnie,
-  dodajDomene, usunDomene, stan, czyAktywna,
+  dodajDomene, usunDomene, stan, czyAktywna, utrwalTeraz,
 };
