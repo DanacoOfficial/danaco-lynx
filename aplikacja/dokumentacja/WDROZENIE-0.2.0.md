@@ -145,6 +145,31 @@ Przegląd musi dać **51 zaliczonych, 0 błędów**, a `test/przeglad-stron.py`
 **20/20**. Zrzut ekranu jest częścią protokołu — bez niego krok interfejsu nie
 jest zamknięty.
 
+### 2.4. Pakiety 0.1.0 na stronie pobrań niosą klucz mTLS
+
+Katalog `wydania-publiczne/` jest serwowany przez Caddy pod
+`hub.danaco-core.pl/wydania/` (blok `handle_path /wydania/*`, dostęp za
+`basic_auth`, konto `operator`). Leżą w nim **wyłącznie pakiety 0.1.0
+z 30.07.2026**, zbudowane jeszcze z `extraResources` wnoszącym katalog `tls`.
+
+Sprawdzone bez rozpakowywania całości — wykaz zawartości pakietu `deb`:
+
+```bash
+ar p danaco-lynx_0.1.0_amd64_20260730b.deb data.tar.xz | tar -tJ | grep tls
+# ./opt/Danaco Lynx/resources/tls/klient-lynx.klucz
+# ./opt/Danaco Lynx/resources/tls/klient-lynx.crt
+# ./opt/Danaco Lynx/resources/tls/ca.crt
+```
+
+Klucz prywatny klienta jest więc do pobrania przez sieć każdemu, kto zna
+hasło konta `operator`. Wydania od `20260916b` katalogu `tls` nie zawierają
+(§ 2.2), więc zastąpienie pakietów na stronie pobrań zdejmuje ten materiał
+z endpointu.
+
+**Decyzja należy do Operatora** — podmiana zmienia to, co pobierają stacje.
+Do rozważenia razem: wymiana samego materiału mTLS, skoro dotychczasowy był
+rozdawany w instalatorze.
+
 ## 5. Czego wdrożenie nie zamyka
 
 - **Wyczerpany limit konta to stan konta, nie usterka.** Tor jest wtedy
