@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - menedzer zadan (lynx://zadania) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Menedżer zadań</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .liczba { text-align: right; font-variant-numeric: tabular-nums; }
+    .suma { color: var(--dn-tekst-3); font-variant-numeric: tabular-nums; }
+    .pasek-narzedzi { display: flex; align-items: center; gap: 12px; margin: 12px 0; }
+    tr.karta-wiersz td:first-child { font-weight: 600; }
+    .drobiazg { color: var(--dn-tekst-3); font-size: 12px; font-weight: 400; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Menedżer zadań</h1>
+      <p class="podtytul">Ile pamięci i procesora zajmuje każda karta oraz każdy
+        proces pomocniczy. Uśpienie karty zwalnia jej proces; wraca przy
+        następnym przełączeniu na tę kartę. Skrót: Shift+Esc.</p>
+    </div>
+  </div>
+
+  <div class="pasek-narzedzi">
+    <label class="przelacznik">
+      <input type="checkbox" id="odswiezaj" checked>
+      <span>Odświeżaj co 2 sekundy</span>
+    </label>
+    <span id="suma" class="suma"></span>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Zadanie</th>
+        <th class="liczba">Pamięć</th>
+        <th class="liczba">Procesor</th>
+        <th class="liczba">PID</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="ciało"></tbody>
+  </table>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+  let budzik = null;
+
+  function pamiec(kb) {
+    if (kb >= 1024 * 1024) return (kb / 1024 / 1024).toFixed(2) + ' GB';
+    if (kb >= 1024) return (kb / 1024).toFixed(1) + ' MB';
+    return kb + ' kB';
+  }
+
+  function rysuj(pozycje) {
+    const ciało = el('ciało');
+    ciało.textContent = '';
+    let suma = 0;
+    for (const p of pozycje) {
+      suma += p.pamiecKb;
+      const tr = document.createElement('tr');
+      if (p.kartaId != null) tr.className = 'karta-wiersz';
+
+      const tdNazwa = document.createElement('td');
+      tdNazwa.textContent = p.nazwa;
+      if (p.kartaId != null) {
+        const opis = document.createElement('span');
+        opis.className = 'drobiazg';
+        opis.textContent = p.uspiona ? ' — karta uśpiona' : ' — karta';
+        tdNazwa.appendChild(opis);
+      }
+      tr.appendChild(tdNazwa);
+
+      const tdPam = document.createElement('td');
+      tdPam.className = 'liczba';
+      tdPam.textContent = pamiec(p.pamiecKb);
+      tr.appendChild(tdPam);
+
+      const tdProc = document.createElement('td');
+      tdProc.className = 'liczba';
+      tdProc.textContent = p.procesor.toFixed(1) + '%';
+      tr.appendChild(tdProc);
+
+      const tdPid = document.createElement('td');
+      tdPid.className = 'liczba';
+      tdPid.textContent = p.pid;
+      tr.appendChild(tdPid);
+
+      const tdAkcje = document.createElement('td');
+      if (p.kartaId != null && !p.uspiona) {
+        const usypij = document.createElement('button');
+        usypij.textContent = 'Uśpij kartę';
+        usypij.addEventListener('click', async () => {
+          usypij.disabled = true;
+          await most.zadaniaUspijKarte(p.kartaId);
+          wczytaj();
+        });
+        tdAkcje.appendChild(usypij);
+      }
+      tr.appendChild(tdAkcje);
+
+      ciało.appendChild(tr);
+    }
+    el('suma').textContent = pozycje.length + ' procesów, razem ' + pamiec(suma);
+  }
+
+  async function wczytaj() {
+    rysuj(await most.zadaniaSpis());
+  }
+
+  function ustawOdswiezanie() {
+    if (budzik) { clearInterval(budzik); budzik = null; }
+    // Karta w tle nie ma po co odpytywac procesu glownego co dwie sekundy.
+    if (el('odswiezaj').checked && !document.hidden) budzik = setInterval(wczytaj, 2000);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wczytaj();
+    ustawOdswiezanie();
+  });
+  el('odswiezaj').addEventListener('change', ustawOdswiezanie);
+  wczytaj();
+  ustawOdswiezanie();
+</script>
+</body>
+</html>

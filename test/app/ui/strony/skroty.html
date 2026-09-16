@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - skroty klawiszowe (lynx://skroty) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Skróty klawiszowe</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .kolumny { columns: 2; column-gap: var(--dn-od-8); }
+    @media (max-width: 820px) { .kolumny { columns: 1; } }
+    .grupa { break-inside: avoid; margin-bottom: var(--dn-od-6); }
+    .grupa h2 { margin-top: 0; }
+    .grupa table { margin-bottom: 0; }
+    td.skrot { width: 40%; white-space: nowrap; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Skróty klawiszowe</h1>
+      <p class="podtytul">Pełen wykaz skrótów Danaco Lynx. Na macOS zamiast Ctrl działa Cmd.</p>
+    </div>
+  </div>
+  <div class="kolumny" id="kolumny"></div>
+</div>
+
+<script>
+  const SKROTY = [
+    ['Karty', [
+      ['Ctrl+T', 'Nowa karta'],
+      ['Ctrl+Shift+P', 'Nowa karta prywatna'],
+      ['Ctrl+W', 'Zamknij kartę'],
+      ['Ctrl+Shift+T', 'Przywróć zamkniętą kartę'],
+      ['Ctrl+Tab', 'Następna karta'],
+      ['Ctrl+Shift+Tab', 'Poprzednia karta'],
+      ['Ctrl+1…8', 'Karta o danym numerze'],
+      ['Ctrl+9', 'Ostatnia karta'],
+      ['Ctrl+Shift+A', 'Wyszukiwarka otwartych kart'],
+      ['Ctrl+Alt+S', 'Widok dzielony'],
+      ['F11', 'Pełny ekran'],
+    ]],
+    ['Nawigacja', [
+      ['Ctrl+L', 'Pasek adresu'],
+      ['Alt+←', 'Wstecz'],
+      ['Alt+→', 'Dalej'],
+      ['Ctrl+R', 'Odśwież'],
+      ['Ctrl+Shift+R', 'Odśwież bez pamięci podręcznej'],
+      ['Alt+Home', 'Strona startowa'],
+    ]],
+    ['Strona', [
+      ['Ctrl+F', 'Znajdź na stronie'],
+      ['Enter / Shift+Enter', 'Następne / poprzednie trafienie'],
+      ['Ctrl++', 'Powiększ'],
+      ['Ctrl+-', 'Pomniejsz'],
+      ['Ctrl+0', 'Rozmiar domyślny'],
+      ['Ctrl+Alt+R', 'Tryb czytnika'],
+      ['Ctrl+D', 'Dodaj lub usuń zakładkę'],
+      ['Ctrl+P', 'Drukuj na drukarce'],
+      ['Ctrl+Alt+P', 'Zapisz stronę do PDF'],
+      ['Ctrl+Shift+S', 'Zrzut strony'],
+    ]],
+    ['Narzędzia', [
+      ['Ctrl+K', 'Paleta poleceń'],
+      ['Ctrl+E', 'Panel Danaco AI'],
+      ['Ctrl+H', 'Historia'],
+      ['Ctrl+J', 'Pobierania'],
+      ['Ctrl+Shift+O', 'Zakładki'],
+      ['Ctrl+Shift+N', 'Notatnik'],
+      ['Ctrl+,', 'Ustawienia'],
+      ['Shift+Esc', 'Menedżer zadań'],
+      ['Esc', 'Zamknij warstwę podręczną'],
+    ]],
+    ['Omnibox — skróty wyszukiwarek', [
+      ['lex', 'Danaco LEX — np. „lex podatek VAT”'],
+      ['g', 'Google'],
+      ['dd', 'DuckDuckGo'],
+      ['b', 'Bing'],
+      ['br', 'Brave Search'],
+      ['sp', 'Startpage'],
+    ]],
+    ['Mysz', [ /* opisy gestow, nie kombinacje klawiszy */
+      ['Prawy przycisk', 'Menu podręczne strony'],
+      ['Środkowy przycisk', 'Zamknij kartę / otwórz zakładkę w nowej karcie'],
+      ['Przeciągnij kartę', 'Zmiana kolejności w pasku'],
+      ['Prawy na karcie', 'Przypnij, wycisz, uśpij, grupa, zamknij pozostałe'],
+      ['Prawy na zakładce', 'Otwórz w nowej karcie, usuń'],
+    ]],
+  ];
+
+  const kolumny = document.getElementById('kolumny');
+  for (const [nazwa, pozycje] of SKROTY) {
+    const sekcja = document.createElement('section');
+    sekcja.className = 'grupa';
+    const h2 = document.createElement('h2');
+    h2.textContent = nazwa;
+    sekcja.appendChild(h2);
+
+    const tabela = document.createElement('table');
+    const ciało = document.createElement('tbody');
+    for (const [skrot, opis] of pozycje) {
+      const tr = document.createElement('tr');
+      const tdSkrot = document.createElement('td');
+      tdSkrot.className = 'skrot';
+      // Gesty myszy to opisy, nie kombinacje - rozbicie ich na klawisze
+      // dawaloby "Prawy" i "przycisk" w dwoch ramkach.
+      if (nazwa === 'Mysz') {
+        tdSkrot.textContent = skrot;
+      } else {
+        for (const czesc of skrot.split(' ')) {
+          if (czesc === '/') { tdSkrot.append(' / '); continue; }
+          const kbd = document.createElement('kbd');
+          kbd.textContent = czesc;
+          tdSkrot.appendChild(kbd);
+        }
+      }
+      const tdOpis = document.createElement('td');
+      tdOpis.textContent = opis;
+      tr.append(tdSkrot, tdOpis);
+      ciało.appendChild(tr);
+    }
+    tabela.appendChild(ciało);
+    sekcja.appendChild(tabela);
+    kolumny.appendChild(sekcja);
+  }
+</script>
+</body>
+</html>

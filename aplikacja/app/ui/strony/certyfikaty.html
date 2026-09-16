@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - menedzer wyjatkow certyfikatow (lynx://certyfikaty)
+     Podglad i usuwanie swiadomych wyjatkow TLS (per host) z certyfikaty.js.
+     Dane przez window.lynxWewnetrzne (preload-karta.js). -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Wyjatki certyfikatow - Danaco Lynx</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+      font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
+    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+      padding: 18px 28px; z-index: 5; }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; }
+    header h1 strong { color: #c9a24b; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 28px 60px; }
+    .info { background: #1c2740; border-left: 3px solid #e0a63c; border-radius: 8px;
+      padding: 12px 16px; color: #9aa5bd; font-size: 13px; margin-bottom: 22px; }
+    .wyjatek { display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+      background: #161d2e; border: 1px solid #2a3654; border-radius: 10px; margin-bottom: 10px; }
+    .wyjatek .dane { flex: 1; overflow: hidden; }
+    .wyjatek .host { font-size: 15px; color: #e8ebf2; }
+    .wyjatek .meta { font-size: 12px; color: #6f7a94; margin-top: 3px; word-break: break-word; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #d95757;
+      background: transparent; color: #d95757; padding: 7px 14px; flex: none; }
+    button:hover { background: #d9575722; }
+    .pusto { color: #6f7a94; font-style: italic; padding: 40px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <header><h1><strong>Danaco</strong> Lynx — Wyjatki certyfikatow TLS</h1></header>
+  <main>
+    <div class="info">Ponizsze hosty zostaly SWIADOMIE wyroznione jako zaufane mimo bledu
+      weryfikacji certyfikatu. Usuniecie wyjatku przywraca standardowa blokade
+      przy nastepnej wizycie. Wyjatki obowiazuja wylacznie na tym profilu uzytkownika.</div>
+    <div id="lista"><div class="pusto">Wczytywanie...</div></div>
+  </main>
+
+  <script>
+    const api = window.lynxWewnetrzne || {};
+    const listaEl = document.getElementById('lista');
+
+    function renderuj(wyjatki) {
+      listaEl.textContent = '';
+      if (!wyjatki || wyjatki.length === 0) {
+        const p = document.createElement('div'); p.className = 'pusto';
+        p.textContent = 'Brak zapisanych wyjatkow certyfikatow.'; listaEl.appendChild(p); return;
+      }
+      for (const w of wyjatki) {
+        const el = document.createElement('div'); el.className = 'wyjatek';
+        const dane = document.createElement('div'); dane.className = 'dane';
+        const host = document.createElement('div'); host.className = 'host'; host.textContent = w.host;
+        const meta = document.createElement('div'); meta.className = 'meta';
+        const dodano = w.dodano ? new Date(w.dodano).toLocaleString('pl-PL') : 'nieznana data';
+        meta.textContent = 'Dodano: ' + dodano + ' • Powod: ' + (w.blad || 'reczny wyjatek');
+        dane.appendChild(host); dane.appendChild(meta);
+        el.appendChild(dane);
+        const usun = document.createElement('button'); usun.textContent = 'Usun wyjatek';
+        usun.addEventListener('click', async () => { await api.certUsun(w.host); odswiez(); });
+        el.appendChild(usun);
+        listaEl.appendChild(el);
+      }
+    }
+
+    async function odswiez() { if (api.certLista) renderuj(await api.certLista()); }
+    odswiez();
+  </script>
+</body>
+</html>

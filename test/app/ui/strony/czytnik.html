@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - tryb czytnika (lynx://czytnik)
+     Wyswietla ostatni wyciag tresci przygotowany przez czytnik.js.
+     Dane przez window.lynxWewnetrzne (preload-karta.js, tylko lynx://). -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Czytnik</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .czytnik { max-width: 44rem; margin: 0 auto; padding: var(--dn-od-12) var(--dn-od-6); }
+    .czytnik h1 {
+      font-family: var(--dn-ff-naglowek);
+      font-size: var(--dn-fs-3xl);
+      line-height: var(--dn-lh-ciasny);
+      margin: 0 0 var(--dn-od-3);
+    }
+    .metryka {
+      display: flex; flex-wrap: wrap; gap: var(--dn-od-4);
+      padding-bottom: var(--dn-od-4);
+      margin-bottom: var(--dn-od-6);
+      border-bottom: 1px solid var(--dn-obrys);
+      color: var(--dn-tekst-3); font-size: var(--dn-fs-sm);
+    }
+    .tresc { font-size: var(--dn-fs-lg); line-height: var(--dn-lh-luzny); }
+    .tresc h2 { font-size: var(--dn-fs-xl); margin: var(--dn-od-8) 0 var(--dn-od-2); }
+    .tresc h3, .tresc h4 { font-size: var(--dn-fs-lg); margin: var(--dn-od-6) 0 var(--dn-od-2); }
+    .tresc p { margin: 0 0 var(--dn-od-5); }
+    .tresc li { margin: 0 0 var(--dn-od-2) var(--dn-od-5); }
+    .tresc blockquote {
+      margin: 0 0 var(--dn-od-5);
+      padding-left: var(--dn-od-4);
+      border-left: 3px solid var(--dn-akcent);
+      color: var(--dn-tekst-2);
+    }
+    .tresc pre {
+      background: var(--dn-powierzchnia-2);
+      border: 1px solid var(--dn-obrys);
+      border-radius: var(--dn-r-sm);
+      padding: var(--dn-od-3);
+      overflow-x: auto;
+      font-family: var(--dn-ff-mono);
+      font-size: var(--dn-fs-sm);
+    }
+    .pasek-czytnika {
+      position: sticky; top: 0; z-index: 5;
+      display: flex; align-items: center; justify-content: space-between; gap: var(--dn-od-3);
+      padding: var(--dn-od-3) var(--dn-od-6);
+      background: var(--dn-powierzchnia);
+      border-bottom: 1px solid var(--dn-obrys);
+    }
+    .pasek-czytnika .grupa { display: flex; gap: var(--dn-od-2); align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="pasek-czytnika">
+    <div class="grupa">
+      <strong class="drobne">Tryb czytnika</strong>
+    </div>
+    <div class="grupa">
+      <button id="mniejsza">A−</button>
+      <button id="wieksza">A+</button>
+      <button id="do-notatek">Zapisz jako notatkę</button>
+      <button id="do-czytania">Do przeczytania</button>
+      <button id="zrodlo" class="glowny">Otwórz oryginał</button>
+    </div>
+  </div>
+
+  <article class="czytnik" id="czytnik">
+    <div class="pusto">Wczytywanie treści…</div>
+  </article>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const pojemnik = document.getElementById('czytnik');
+  let wyciag = null;
+  let skala = 1;
+
+  const ZNACZNIKI = { h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h4', p: 'p', li: 'li',
+                      blockquote: 'blockquote', pre: 'pre' };
+
+  function rysuj(dane) {
+    pojemnik.textContent = '';
+    if (!dane || !dane.ok) {
+      const pusto = document.createElement('div');
+      pusto.className = 'pusto';
+      pusto.textContent = 'Brak treści do wyświetlenia. Otwórz artykuł i włącz '
+        + 'tryb czytnika skrótem Ctrl+Alt+R.';
+      pojemnik.appendChild(pusto);
+      return;
+    }
+    const tytul = document.createElement('h1');
+    tytul.textContent = dane.tytul || '(bez tytułu)';
+    pojemnik.appendChild(tytul);
+
+    const metryka = document.createElement('div');
+    metryka.className = 'metryka';
+    const czesci = [];
+    if (dane.autor) czesci.push(dane.autor);
+    if (dane.data) czesci.push(new Date(dane.data).toLocaleDateString('pl-PL'));
+    czesci.push(dane.liczbaSlow + ' słów');
+    czesci.push('~' + Math.max(1, Math.round(dane.liczbaSlow / 200)) + ' min czytania');
+    try { czesci.push(new URL(dane.url).hostname); } catch { /* adres nietypowy */ }
+    for (const c of czesci) {
+      const span = document.createElement('span');
+      span.textContent = c;
+      metryka.appendChild(span);
+    }
+    pojemnik.appendChild(metryka);
+
+    const tresc = document.createElement('div');
+    tresc.className = 'tresc';
+    let listaBiezaca = null;
+    for (const blok of dane.bloki) {
+      const znacznik = ZNACZNIKI[blok.znacznik] || 'p';
+      if (znacznik === 'li') {
+        if (!listaBiezaca) { listaBiezaca = document.createElement('ul'); tresc.appendChild(listaBiezaca); }
+        const li = document.createElement('li');
+        li.textContent = blok.tekst;
+        listaBiezaca.appendChild(li);
+        continue;
+      }
+      listaBiezaca = null;
+      const w = document.createElement(znacznik);
+      w.textContent = blok.tekst;
+      tresc.appendChild(w);
+    }
+    pojemnik.appendChild(tresc);
+  }
+
+  function zmienSkale(krok) {
+    skala = Math.max(0.8, Math.min(1.6, skala + krok));
+    pojemnik.style.fontSize = skala + 'rem';
+  }
+
+  document.getElementById('wieksza').addEventListener('click', () => zmienSkale(0.1));
+  document.getElementById('mniejsza').addEventListener('click', () => zmienSkale(-0.1));
+  document.getElementById('zrodlo').addEventListener('click', () => {
+    if (wyciag && wyciag.url) most.nawiguj(wyciag.url);
+  });
+  document.getElementById('do-notatek').addEventListener('click', async () => {
+    if (!wyciag) return;
+    await most.notatkiDodaj({ tytul: wyciag.tytul, tresc: wyciag.tekst, url: wyciag.url });
+    most.nawiguj('lynx://notatki');
+  });
+  document.getElementById('do-czytania').addEventListener('click', async () => {
+    if (!wyciag) return;
+    await most.czytanieDodaj(wyciag.url, wyciag.tytul);
+    document.getElementById('do-czytania').textContent = 'Dodano';
+  });
+
+  most.czytnikOstatni().then((dane) => { wyciag = dane; rysuj(dane); });
+</script>
+</body>
+</html>

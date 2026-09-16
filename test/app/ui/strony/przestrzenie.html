@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - przestrzenie robocze (lynx://przestrzenie) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Przestrzenie robocze</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .zapis { display: flex; gap: var(--dn-od-2); align-items: flex-end; }
+    .zapis label.pole { flex: 1 1 auto; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Przestrzenie robocze</h1>
+      <p class="podtytul">Nazwany zestaw kart. Zapisujesz układ pracy nad sprawą i wracasz
+        do niego jednym kliknięciem, nie gubiąc otwartych stron.</p>
+    </div>
+  </div>
+
+  <div class="karta-tresci">
+    <h3 style="margin-top:0">Zapisz bieżące karty</h3>
+    <div class="zapis">
+      <label class="pole">
+        <span>Nazwa przestrzeni</span>
+        <input id="nazwa" type="text" placeholder="np. Sprawa Kowalski — alimenty">
+      </label>
+      <button id="zapisz" class="glowny">Zapisz</button>
+    </div>
+    <p class="drobne" style="margin: var(--dn-od-3) 0 0">
+      Karty prywatne nie są zapisywane. Otwarcie przestrzeni dokłada jej karty
+      do bieżącego okna — nie zamyka tego, co masz otwarte.
+    </p>
+  </div>
+
+  <h2>Zapisane przestrzenie</h2>
+  <ul class="lista" id="lista"></ul>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  async function wczytaj() {
+    const pozycje = await most.przestrzenieLista();
+    const lista = el('lista');
+    lista.textContent = '';
+    if (!pozycje.length) {
+      const li = document.createElement('li');
+      li.className = 'drobne';
+      li.textContent = 'Nie zapisano jeszcze żadnej przestrzeni.';
+      lista.appendChild(li);
+      return;
+    }
+    for (const p of pozycje) {
+      const li = document.createElement('li');
+
+      const odznaka = document.createElement('span');
+      odznaka.className = 'odznaka info';
+      odznaka.textContent = p.liczbaKart + (p.liczbaKart === 1 ? ' karta' : ' kart');
+      li.appendChild(odznaka);
+
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      const tytul = document.createElement('span');
+      tytul.className = 'tytul';
+      tytul.textContent = p.nazwa;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = 'zmieniona ' + new Date(p.zmieniona).toLocaleString('pl-PL')
+        + (p.opis ? ' · ' + p.opis : '');
+      tresc.append(tytul, meta);
+      li.appendChild(tresc);
+
+      const akcje = document.createElement('div');
+      akcje.className = 'akcje';
+      const otworz = document.createElement('button');
+      otworz.className = 'glowny';
+      otworz.textContent = 'Otwórz';
+      otworz.addEventListener('click', () => most.przestrzenieOtworz(p.id));
+      const nadpisz = document.createElement('button');
+      nadpisz.textContent = 'Nadpisz bieżącymi';
+      nadpisz.addEventListener('click', async () => {
+        await most.przestrzenieZapisz(p.nazwa, { id: p.id });
+        wczytaj();
+      });
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => {
+        await most.przestrzenieUsun(p.id);
+        wczytaj();
+      });
+      akcje.append(otworz, nadpisz, usun);
+      li.appendChild(akcje);
+      lista.appendChild(li);
+    }
+  }
+
+  el('zapisz').addEventListener('click', async () => {
+    const nazwa = el('nazwa').value.trim();
+    if (!nazwa) { el('nazwa').focus(); return; }
+    await most.przestrzenieZapisz(nazwa, {});
+    el('nazwa').value = '';
+    wczytaj();
+  });
+  el('nazwa').addEventListener('keydown', (zd) => {
+    if (zd.key === 'Enter') el('zapisz').click();
+  });
+
+  wczytaj();
+</script>
+</body>
+</html>

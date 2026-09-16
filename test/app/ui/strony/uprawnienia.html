@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - uprawnienia stron (lynx://uprawnienia) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Uprawnienia stron</title>
+  <link rel="stylesheet" href="/wspolny.css">
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Uprawnienia stron</h1>
+      <p class="podtytul">Kamera, mikrofon, położenie, powiadomienia i pozostałe zgody.
+        Zasada domyślna to odmowa — poniżej widać wyłącznie decyzje, które zapadły świadomie.</p>
+    </div>
+  </div>
+
+  <div class="komunikat">
+    Zgoda obowiązuje dla całego pochodzenia (schemat + host + port), nie dla
+    pojedynczej podstrony. Usunięcie wpisu sprawia, że strona zapyta ponownie.
+  </div>
+
+  <table id="tabela">
+    <thead>
+      <tr><th>Witryna</th><th>Uprawnienie</th><th>Decyzja</th><th></th></tr>
+    </thead>
+    <tbody id="ciało"></tbody>
+  </table>
+  <p id="pusto" class="pusto ukryty">Żadna witryna nie ma jeszcze zapisanej decyzji.</p>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  async function wczytaj() {
+    const pozycje = await most.uprawnieniaLista();
+    const ciało = el('ciało');
+    ciało.textContent = '';
+    el('pusto').classList.toggle('ukryty', pozycje.length > 0);
+    el('tabela').classList.toggle('ukryty', pozycje.length === 0);
+
+    for (const p of pozycje) {
+      const tr = document.createElement('tr');
+
+      const tdOrigin = document.createElement('td');
+      tdOrigin.textContent = p.origin;
+      tr.appendChild(tdOrigin);
+
+      const tdUpr = document.createElement('td');
+      tdUpr.textContent = p.etykieta;
+      tr.appendChild(tdUpr);
+
+      const tdDecyzja = document.createElement('td');
+      const wybor = document.createElement('select');
+      for (const [wartosc, etykieta] of [['zgoda', 'Zezwolone'], ['odmowa', 'Zablokowane']]) {
+        const opcja = document.createElement('option');
+        opcja.value = wartosc;
+        opcja.textContent = etykieta;
+        if (p.decyzja === wartosc) opcja.selected = true;
+        wybor.appendChild(opcja);
+      }
+      wybor.addEventListener('change', () =>
+        most.uprawnieniaUstaw(p.origin, p.uprawnienie, wybor.value));
+      tdDecyzja.appendChild(wybor);
+      tr.appendChild(tdDecyzja);
+
+      const tdAkcje = document.createElement('td');
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => {
+        await most.uprawnieniaUsun(p.klucz);
+        wczytaj();
+      });
+      tdAkcje.appendChild(usun);
+      tr.appendChild(tdAkcje);
+
+      ciało.appendChild(tr);
+    }
+  }
+
+  wczytaj();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - ustawienia (lynx://ustawienia)
+     UI dla modulu ustawien.js: wyszukiwarka, adresy Danaco Hub (rdzen e-admin),
+     motyw, prywatnosc. Zapis przez window.lynxWewnetrzne.ustawieniaZapisz. -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Ustawienia - Danaco Lynx</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+      font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
+    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+      padding: 18px 28px; z-index: 5; }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; }
+    header h1 strong { color: #c9a24b; }
+    main { max-width: 720px; margin: 0 auto; padding: 24px 28px 80px; }
+    .sekcja { background: #161d2e; border: 1px solid #2a3654; border-radius: 12px;
+      padding: 20px 22px; margin-bottom: 18px; }
+    .sekcja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #c9a24b;
+      margin-bottom: 16px; }
+    label.pole { display: block; margin-bottom: 14px; }
+    label.pole > span { display: block; font-size: 13px; color: #9aa5bd; margin-bottom: 5px; }
+    input[type=text], select { width: 100%; height: 38px; padding: 0 12px; background: #10141f;
+      border: 1px solid #2a3654; border-radius: 8px; color: #e8ebf2; font: inherit; outline: none; }
+    input[type=text]:focus, select:focus { border-color: #c9a24b; }
+    label.przelacznik { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+    label.przelacznik input { width: 18px; height: 18px; accent-color: #c9a24b; }
+    .podpis { font-size: 12px; color: #6f7a94; margin-top: -8px; margin-bottom: 12px; }
+    .stopka { position: fixed; bottom: 0; left: 0; right: 0; background: #161d2e;
+      border-top: 1px solid #2a3654; padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
+    .stopka .rozciag { flex: 1; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 20px; }
+    #zapisz { background: #c9a24b; color: #14192a; font-weight: 700; border: none; }
+    #zapisz:hover { background: #e6c67a; }
+    #komunikat { color: #4caf7d; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <header><h1><strong>Danaco</strong> Lynx — Ustawienia</h1></header>
+  <main>
+    <section class="sekcja">
+      <h2>Wyszukiwarka</h2>
+      <label class="pole"><span>Domyslna wyszukiwarka</span>
+        <select id="wyszukiwarka-wybor">
+          <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
+          <option value="https://www.google.com/search?q=">Google</option>
+          <option value="https://www.bing.com/search?q=">Bing</option>
+          <option value="__wlasna__">Wlasna (podaj adres z prefiksem zapytania)...</option>
+        </select>
+      </label>
+      <label class="pole" id="pole-wlasna" style="display:none"><span>Wlasny adres wyszukiwarki (konczy sie na ?q= lub podobnie)</span>
+        <input id="wyszukiwarka-url" type="text" spellcheck="false" placeholder="https://przyklad.pl/szukaj?q=">
+      </label>
+    </section>
+
+    <section class="sekcja">
+      <h2>Rdzen E-Administratora (danaco-eadmin-core)</h2>
+      <label class="pole"><span>Adres rdzenia (WebSocket)</span>
+        <input id="rdzen-url" type="text" spellcheck="false" placeholder="ws://10.66.0.1:8790">
+      </label>
+      <label class="pole"><span>Adres zapasowy (fallback)</span>
+        <input id="rdzen-url-zapas" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8790">
+      </label>
+      <label class="pole"><span>Token dostepu (plik konfiguracja/token rdzenia)</span>
+        <input id="rdzen-token" type="text" spellcheck="false" placeholder="secrets.token_urlsafe(32)">
+      </label>
+      <label class="pole"><span>Jezyk rozpoznawania mowy (sterowanie glosem)</span>
+        <input id="rdzen-jezyk" type="text" spellcheck="false" placeholder="pl-PL">
+      </label>
+      <div class="podpis">Rdzen laczy sie po WireGuard (10.66.0.1) z fallbackiem lokalnym.
+        Po zapisie przegladarka laczy sie ponownie.</div>
+    </section>
+
+    <section class="sekcja">
+      <h2>Wyglad</h2>
+      <label class="pole"><span>Motyw</span>
+        <select id="motyw">
+          <option value="ciemny">Ciemny (granatowo-zloty Danaco)</option>
+        </select>
+      </label>
+      <div class="podpis">Obecnie dostepny jest wylacznie motyw ciemny — zgodny z identyfikacja Danaco.</div>
+      <label class="przelacznik"><input id="pasek-zakladek" type="checkbox"> Pokazuj pasek zakladek pod paskiem adresu</label>
+    </section>
+
+    <section class="sekcja">
+      <h2>Prywatnosc</h2>
+      <label class="przelacznik"><input id="historia-wlaczona" type="checkbox"> Zapisuj historie przegladania</label>
+      <div class="podpis">Wylaczenie zatrzymuje zapis nowych wpisow. Istniejaca historie mozna
+        wyczyscic na stronie <strong>lynx://historia</strong>.</div>
+    </section>
+  </main>
+
+  <div class="stopka">
+    <span id="komunikat"></span>
+    <span class="rozciag"></span>
+    <button id="zapisz">Zapisz ustawienia</button>
+  </div>
+
+  <script>
+    const api = window.lynxWewnetrzne || {};
+    const el = (id) => document.getElementById(id);
+    const PRESETY = ['https://duckduckgo.com/?q=', 'https://www.google.com/search?q=', 'https://www.bing.com/search?q='];
+
+    function ustawWyszukiwarke(url) {
+      if (PRESETY.includes(url)) {
+        el('wyszukiwarka-wybor').value = url;
+        el('pole-wlasna').style.display = 'none';
+      } else {
+        el('wyszukiwarka-wybor').value = '__wlasna__';
+        el('pole-wlasna').style.display = '';
+        el('wyszukiwarka-url').value = url || '';
+      }
+    }
+
+    el('wyszukiwarka-wybor').addEventListener('change', () => {
+      el('pole-wlasna').style.display = el('wyszukiwarka-wybor').value === '__wlasna__' ? '' : 'none';
+    });
+
+    async function wczytaj() {
+      if (!api.ustawieniaPobierz) return;
+      const u = await api.ustawieniaPobierz();
+      ustawWyszukiwarke(u.wyszukiwarka);
+      el('rdzen-url').value = u.rdzenUrl || '';
+      el('rdzen-url-zapas').value = u.rdzenUrlZapasowy || '';
+      el('rdzen-token').value = u.rdzenToken || '';
+      el('rdzen-jezyk').value = u.jezykRozpoznawania || 'pl-PL';
+      el('motyw').value = u.motyw || 'ciemny';
+      el('pasek-zakladek').checked = u.paskaZakladek !== false;
+      el('historia-wlaczona').checked = u.historiaWlaczona !== false;
+    }
+
+    el('zapisz').addEventListener('click', async () => {
+      const wybor = el('wyszukiwarka-wybor').value;
+      const wyszukiwarka = wybor === '__wlasna__' ? el('wyszukiwarka-url').value.trim() : wybor;
+      const czesc = {
+        wyszukiwarka: wyszukiwarka || 'https://duckduckgo.com/?q=',
+        rdzenUrl: el('rdzen-url').value.trim(),
+        rdzenUrlZapasowy: el('rdzen-url-zapas').value.trim(),
+        rdzenToken: el('rdzen-token').value.trim(),
+        jezykRozpoznawania: el('rdzen-jezyk').value.trim() || 'pl-PL',
+        motyw: el('motyw').value,
+        paskaZakladek: el('pasek-zakladek').checked,
+        historiaWlaczona: el('historia-wlaczona').checked,
+      };
+      await api.ustawieniaZapisz(czesc);
+      const k = el('komunikat'); k.textContent = 'Zapisano ✓';
+      setTimeout(() => { k.textContent = ''; }, 2500);
+    });
+
+    wczytaj();
+  </script>
+</body>
+</html>

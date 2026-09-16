@@ -1,0 +1,213 @@
+/* ============================================================================
+   Danaco Lynx — wspolny arkusz stron wewnetrznych (lynx://).
+   Serwowany przez protokol.js jako /wspolny.css; tokeny marki dociagane
+   z /tokens.css. Strony wewnetrzne NIE definiuja wlasnych barw — wszystko
+   pochodzi z tokenow --dn-*.
+   ============================================================================ */
+@import url('/tokens.css');
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--dn-tlo);
+  color: var(--dn-tekst);
+  font-family: var(--dn-ff-bazowa);
+  font-size: var(--dn-fs-base);
+  line-height: var(--dn-lh-bazowy);
+}
+
+/* Uklad strony wewnetrznej: naglowek + tresc o stalej szerokosci. */
+.strona {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: var(--dn-od-10) var(--dn-od-6) var(--dn-od-12);
+}
+.strona.waska { max-width: 760px; }
+
+.naglowek-strony {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--dn-od-4);
+  padding-bottom: var(--dn-od-4);
+  margin-bottom: var(--dn-od-6);
+  border-bottom: 1px solid var(--dn-obrys);
+}
+.naglowek-strony h1 {
+  margin: 0;
+  font-family: var(--dn-ff-naglowek);
+  font-size: var(--dn-fs-2xl);
+  font-weight: var(--dn-fw-bold);
+  letter-spacing: var(--dn-ls-nagl);
+}
+.naglowek-strony .podtytul {
+  margin: var(--dn-od-1) 0 0;
+  color: var(--dn-tekst-2);
+  font-size: var(--dn-fs-sm);
+}
+.naglowek-akcje { display: flex; gap: var(--dn-od-2); flex-wrap: wrap; }
+
+h2 {
+  margin: var(--dn-od-8) 0 var(--dn-od-3);
+  font-size: var(--dn-fs-lg);
+  font-weight: var(--dn-fw-semibold);
+}
+h3 { margin: var(--dn-od-5) 0 var(--dn-od-2); font-size: var(--dn-fs-md); font-weight: var(--dn-fw-semibold); }
+p { margin: 0 0 var(--dn-od-3); }
+a { color: var(--dn-akcent-txt); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* --- Formanty --- */
+button, .przycisk {
+  font: inherit;
+  color: var(--dn-tekst-2);
+  background: transparent;
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm);
+  padding: var(--dn-od-2) var(--dn-od-3);
+  cursor: pointer;
+  transition: background var(--dn-czas-1) var(--dn-ease), border-color var(--dn-czas-1) var(--dn-ease);
+}
+button:hover, .przycisk:hover { background: var(--dn-hover); color: var(--dn-tekst); }
+button.glowny {
+  background: var(--dn-marka);
+  color: var(--dn-tekst);
+  border-color: var(--dn-akcent-obrys);
+  font-weight: var(--dn-fw-semibold);
+}
+button.glowny:hover { background: var(--dn-marka-hover); }
+button.niebezpieczny { color: var(--dn-blad-fg); border-color: var(--dn-blad-br); }
+button.niebezpieczny:hover { background: var(--dn-blad-bg); }
+button:disabled { opacity: .45; cursor: default; }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--dn-tekst);
+  background: var(--dn-powierzchnia-2);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm);
+  padding: var(--dn-od-2) var(--dn-od-3);
+  width: 100%;
+}
+input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
+:focus-visible { outline: 2px solid var(--dn-focus); outline-offset: 1px; }
+
+label.pole { display: block; margin-bottom: var(--dn-od-4); }
+label.pole > span {
+  display: block;
+  margin-bottom: var(--dn-od-1);
+  font-size: var(--dn-fs-sm);
+  color: var(--dn-tekst-2);
+}
+label.pole .wskazowka { color: var(--dn-tekst-3); font-size: var(--dn-fs-xs); }
+label.przelacznik {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  margin-bottom: var(--dn-od-3);
+  cursor: pointer;
+}
+label.przelacznik input { width: auto; }
+
+/* --- Karta / sekcja --- */
+.karta-tresci {
+  background: var(--dn-powierzchnia);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-lg);
+  padding: var(--dn-od-5);
+  margin-bottom: var(--dn-od-4);
+}
+
+/* --- Listy pozycji --- */
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista > li {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-3);
+  padding: var(--dn-od-3);
+  border: 1px solid var(--dn-obrys-subtelny);
+  border-radius: var(--dn-r-md);
+  margin-bottom: var(--dn-od-2);
+  background: var(--dn-powierzchnia);
+}
+.lista .tresc { flex: 1 1 auto; min-width: 0; }
+.lista .tytul {
+  display: block;
+  font-weight: var(--dn-fw-medium);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lista .meta {
+  display: block;
+  color: var(--dn-tekst-3);
+  font-size: var(--dn-fs-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lista .akcje { display: flex; gap: var(--dn-od-1); flex: 0 0 auto; }
+
+/* --- Tabela --- */
+table { width: 100%; border-collapse: collapse; font-size: var(--dn-fs-sm); }
+th, td { padding: var(--dn-od-2) var(--dn-od-3); text-align: left; border-bottom: 1px solid var(--dn-obrys-subtelny); }
+th { color: var(--dn-tekst-2); font-weight: var(--dn-fw-semibold); font-size: var(--dn-fs-xs); text-transform: uppercase; letter-spacing: var(--dn-ls-caps); }
+
+/* --- Odznaki i komunikaty --- */
+.odznaka {
+  display: inline-block;
+  padding: 1px var(--dn-od-2);
+  border-radius: var(--dn-r-pill);
+  font-size: var(--dn-fs-xs);
+  font-weight: var(--dn-fw-semibold);
+  border: 1px solid transparent;
+}
+.odznaka.sukces { background: var(--dn-sukces-bg); color: var(--dn-sukces-fg); border-color: var(--dn-sukces-br); }
+.odznaka.ostrzezenie { background: var(--dn-ostrz-bg); color: var(--dn-ostrz-fg); border-color: var(--dn-ostrz-br); }
+.odznaka.blad { background: var(--dn-blad-bg); color: var(--dn-blad-fg); border-color: var(--dn-blad-br); }
+.odznaka.info { background: var(--dn-info-bg); color: var(--dn-info-fg); border-color: var(--dn-info-br); }
+
+.komunikat {
+  padding: var(--dn-od-3) var(--dn-od-4);
+  border-radius: var(--dn-r-md);
+  border: 1px solid var(--dn-obrys);
+  background: var(--dn-powierzchnia-2);
+  font-size: var(--dn-fs-sm);
+  margin-bottom: var(--dn-od-4);
+}
+.komunikat.ostrzezenie { background: var(--dn-ostrz-bg); color: var(--dn-ostrz-fg); border-color: var(--dn-ostrz-br); }
+.komunikat.blad { background: var(--dn-blad-bg); color: var(--dn-blad-fg); border-color: var(--dn-blad-br); }
+.komunikat.sukces { background: var(--dn-sukces-bg); color: var(--dn-sukces-fg); border-color: var(--dn-sukces-br); }
+
+.pusto {
+  padding: var(--dn-od-12) var(--dn-od-4);
+  text-align: center;
+  color: var(--dn-tekst-3);
+}
+.drobne { font-size: var(--dn-fs-sm); color: var(--dn-tekst-2); }
+.ukryty { display: none !important; }
+kbd {
+  font-family: var(--dn-ff-mono);
+  font-size: var(--dn-fs-xs);
+  padding: 1px var(--dn-od-2);
+  border: 1px solid var(--dn-obrys);
+  border-bottom-width: 2px;
+  border-radius: var(--dn-r-xs);
+  background: var(--dn-powierzchnia-2);
+  color: var(--dn-tekst-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation: none !important; }
+}
+
+/* Nazwa produktu tam, gdzie wcześniej stał znak graficzny. */
+.nazwa-produktu {
+  font-family: var(--dn-ff-naglowek, var(--dn-ff-bazowa));
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--dn-akcent-txt, var(--dn-akcent));
+}

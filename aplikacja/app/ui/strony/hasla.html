@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - menedzer hasel (lynx://hasla)
+     Zapisz/wypelnij/usun, generator silnych hasel, podglad. Hasla szyfrowane
+     przez safeStorage (klucz systemowy) w procesie glownym - patrz app/hasla.js.
+     Dane przez window.lynxWewnetrzne (preload-karta.js). -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Hasla - Danaco Lynx</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+      font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
+    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+      padding: 18px 28px; z-index: 5; }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; }
+    header h1 strong { color: #c9a24b; }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 28px 60px; }
+    .sekcja { background: #161d2e; border: 1px solid #2a3654; border-radius: 12px;
+      padding: 20px 22px; margin-bottom: 18px; }
+    .sekcja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #c9a24b; margin-bottom: 16px; }
+    label.pole { display: block; margin-bottom: 14px; }
+    label.pole > span { display: block; font-size: 13px; color: #9aa5bd; margin-bottom: 5px; }
+    input[type=text], input[type=password], input[type=number] { width: 100%; height: 38px; padding: 0 12px;
+      background: #10141f; border: 1px solid #2a3654; border-radius: 8px; color: #e8ebf2; font: inherit; outline: none; }
+    input:focus { border-color: #c9a24b; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; }
+    .glowny { background: #c9a24b; color: #14192a; font-weight: 700; border: none; padding: 9px 18px; }
+    .glowny:hover { background: #e6c67a; }
+    .drugi { background: transparent; border: 1px solid #2a3654; color: #cdd5e6; padding: 8px 14px; }
+    .drugi:hover { border-color: #c9a24b; }
+    .rzad { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+    .rzad > .pole { flex: 1; min-width: 180px; margin-bottom: 0; }
+    .haslo-rzad { display: flex; gap: 8px; }
+    .haslo-rzad input { flex: 1; }
+    .ostrzezenie { background: #2a1c1c; border-left: 3px solid #d95757; border-radius: 8px;
+      padding: 12px 16px; color: #e8b3b3; font-size: 13px; margin-bottom: 18px; }
+    .info { background: #1c2740; border-left: 3px solid #e0a63c; border-radius: 8px;
+      padding: 12px 16px; color: #9aa5bd; font-size: 13px; margin-bottom: 18px; }
+    .sila { height: 6px; border-radius: 3px; background: #2a3654; margin-top: 8px; overflow: hidden; }
+    .sila i { display: block; height: 100%; width: 0; transition: .2s; }
+    .wpis { display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+      background: #10141f; border: 1px solid #2a3654; border-radius: 10px; margin-bottom: 10px; }
+    .wpis .dane { flex: 1; overflow: hidden; }
+    .wpis .domena { font-size: 15px; }
+    .wpis .login { font-size: 12px; color: #6f7a94; margin-top: 2px; }
+    .wpis .ha { font-family: monospace; color: #c9a24b; font-size: 13px; margin-top: 4px; }
+    .wpis .akcje { display: flex; gap: 6px; flex: none; }
+    .wpis .akcje button { padding: 6px 10px; background: transparent; border: 1px solid #2a3654; color: #cdd5e6; }
+    .wpis .akcje button.usun { border-color: #d95757; color: #d95757; }
+    .pusto { color: #6f7a94; font-style: italic; padding: 30px 0; text-align: center; }
+    #komunikat { font-size: 13px; color: #4caf7d; min-height: 18px; margin-top: 8px; }
+    .opcje-gen { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: #9aa5bd; margin-top: 8px; }
+    .opcje-gen label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .opcje-gen input { accent-color: #c9a24b; width: 16px; height: 16px; }
+  </style>
+</head>
+<body>
+  <header><h1><strong>Danaco</strong> Lynx — Menedzer hasel</h1></header>
+  <main>
+    <div class="ostrzezenie" id="ostrzezenie-szyfr" style="display:none"></div>
+    <div class="info">
+      Hasla sa szyfrowane kluczem systemowym (<strong>safeStorage</strong>: DPAPI /
+      Keychain / Secret Service) i przechowywane wylacznie na tym profilu.
+      Automatyczne uzupelnianie na stronach WWW dziala tylko dla <strong>dokladnie tej samej domeny</strong>,
+      pod ktora zapisano dane — chroni to przed podszywaniem (phishing).
+    </div>
+
+    <section class="sekcja">
+      <h2>Dodaj / zaktualizuj wpis</h2>
+      <div class="rzad">
+        <label class="pole"><span>Domena lub adres</span>
+          <input id="f-domena" type="text" spellcheck="false" placeholder="np. intranet.danaco-group.pl"></label>
+        <label class="pole"><span>Login</span>
+          <input id="f-login" type="text" spellcheck="false" placeholder="nazwa uzytkownika"></label>
+      </div>
+      <label class="pole"><span>Haslo</span>
+        <div class="haslo-rzad">
+          <input id="f-haslo" type="password" spellcheck="false" placeholder="haslo">
+          <button class="drugi" id="pokaz-haslo" type="button" title="Pokaz/ukryj">Pokaz</button>
+          <button class="drugi" id="generuj" type="button" title="Wygeneruj silne haslo">Generuj</button>
+        </div>
+        <div class="sila"><i id="sila-pasek"></i></div>
+      </label>
+      <div class="opcje-gen">
+        <label><span>Dlugosc</span> <input id="gen-dl" type="number" min="8" max="128" value="20" style="width:70px;height:32px"></label>
+        <label><input id="gen-male" type="checkbox" checked> male</label>
+        <label><input id="gen-duze" type="checkbox" checked> DUZE</label>
+        <label><input id="gen-cyfry" type="checkbox" checked> cyfry</label>
+        <label><input id="gen-znaki" type="checkbox" checked> znaki</label>
+      </div>
+      <div style="margin-top:16px"><button class="glowny" id="zapisz">Zapisz wpis</button></div>
+      <div id="komunikat"></div>
+    </section>
+
+    <section class="sekcja">
+      <h2>Zapisane dane logowania</h2>
+      <div id="lista"><div class="pusto">Wczytywanie…</div></div>
+    </section>
+  </main>
+
+  <script>
+    const api = window.lynxWewnetrzne || {};
+    const el = (id) => document.getElementById(id);
+    let szyfrowanieOk = false;
+
+    function komunikat(t, blad) {
+      const k = el('komunikat'); k.textContent = t || '';
+      k.style.color = blad ? '#d95757' : '#4caf7d';
+      if (t && !blad) setTimeout(() => { k.textContent = ''; }, 3000);
+    }
+
+    // --- Wskaznik sily (heurystyka lokalna, zgodna z hasla.ocenaSily) ---------
+    function ocenaSily(h) {
+      let p = 0;
+      if (h.length >= 12) p++; if (h.length >= 16) p++;
+      if (/[a-z]/.test(h) && /[A-Z]/.test(h)) p++;
+      if (/[0-9]/.test(h) && /[^a-zA-Z0-9]/.test(h)) p++;
+      return Math.min(4, p);
+    }
+    function rysujSile() {
+      const h = el('f-haslo').value; const s = ocenaSily(h);
+      const kolory = ['#d95757', '#d9a557', '#d9d557', '#8fd957', '#4caf7d'];
+      const pasek = el('sila-pasek');
+      pasek.style.width = h ? ((s / 4) * 100) + '%' : '0';
+      pasek.style.background = kolory[s];
+    }
+    el('f-haslo').addEventListener('input', rysujSile);
+
+    el('pokaz-haslo').addEventListener('click', () => {
+      const p = el('f-haslo'); p.type = p.type === 'password' ? 'text' : 'password';
+      el('pokaz-haslo').textContent = p.type === 'password' ? 'Pokaz' : 'Ukryj';
+    });
+
+    el('generuj').addEventListener('click', async () => {
+      const opcje = { male: el('gen-male').checked, duze: el('gen-duze').checked,
+        cyfry: el('gen-cyfry').checked, znaki: el('gen-znaki').checked };
+      const dl = Number(el('gen-dl').value) || 20;
+      const h = await api.haslaGeneruj(dl, opcje);
+      el('f-haslo').value = h; el('f-haslo').type = 'text'; el('pokaz-haslo').textContent = 'Ukryj';
+      rysujSile();
+    });
+
+    el('zapisz').addEventListener('click', async () => {
+      const wpis = { domena: el('f-domena').value.trim(), login: el('f-login').value.trim(), haslo: el('f-haslo').value };
+      if (!wpis.domena) return komunikat('Podaj domene.', true);
+      if (!wpis.haslo) return komunikat('Podaj haslo.', true);
+      const w = await api.haslaZapisz(wpis);
+      if (w && w.ok) {
+        komunikat(w.zaktualizowano ? 'Zaktualizowano wpis ✓' : 'Zapisano wpis ✓');
+        el('f-haslo').value = ''; rysujSile(); odswiez();
+      } else {
+        komunikat('Blad: ' + ((w && w.blad) || 'nieznany'), true);
+      }
+    });
+
+    // --- Lista wpisow ---------------------------------------------------------
+    function wierszWpisu(w) {
+      const box = document.createElement('div'); box.className = 'wpis';
+      const dane = document.createElement('div'); dane.className = 'dane';
+      const dom = document.createElement('div'); dom.className = 'domena'; dom.textContent = w.domena;
+      const log = document.createElement('div'); log.className = 'login'; log.textContent = w.login || '(bez loginu)';
+      const ha = document.createElement('div'); ha.className = 'ha'; ha.textContent = '••••••••';
+      dane.append(dom, log, ha);
+
+      const akcje = document.createElement('div'); akcje.className = 'akcje';
+      const pokaz = document.createElement('button'); pokaz.textContent = 'Pokaz';
+      pokaz.addEventListener('click', async () => {
+        if (ha.dataset.jawne) { ha.textContent = '••••••••'; delete ha.dataset.jawne; pokaz.textContent = 'Pokaz'; return; }
+        const r = await api.haslaPobierz(w.id);
+        if (r && r.ok) { ha.textContent = r.haslo; ha.dataset.jawne = '1'; pokaz.textContent = 'Ukryj'; }
+        else komunikat('Nie mozna odczytac: ' + ((r && r.blad) || '?'), true);
+      });
+      const edytuj = document.createElement('button'); edytuj.textContent = 'Edytuj';
+      edytuj.addEventListener('click', async () => {
+        el('f-domena').value = w.domena; el('f-login').value = w.login;
+        const r = await api.haslaPobierz(w.id);
+        if (r && r.ok) { el('f-haslo').value = r.haslo; rysujSile(); }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      const usun = document.createElement('button'); usun.className = 'usun'; usun.textContent = 'Usun';
+      usun.addEventListener('click', async () => {
+        if (!confirm('Usunac zapisane dane dla ' + w.domena + ' (' + (w.login || 'bez loginu') + ')?')) return;
+        await api.haslaUsun(w.id); odswiez();
+      });
+      akcje.append(pokaz, edytuj, usun);
+      box.append(dane, akcje);
+      return box;
+    }
+
+    async function odswiez() {
+      const listaEl = el('lista');
+      const lista = api.haslaLista ? await api.haslaLista() : [];
+      listaEl.textContent = '';
+      if (!lista.length) {
+        const p = document.createElement('div'); p.className = 'pusto';
+        p.textContent = 'Brak zapisanych danych logowania.'; listaEl.appendChild(p); return;
+      }
+      for (const w of lista) listaEl.appendChild(wierszWpisu(w));
+    }
+
+    async function sprawdzSzyfrowanie() {
+      if (!api.haslaStan) return;
+      const st = await api.haslaStan();
+      szyfrowanieOk = !!st.dostepne;
+      const box = el('ostrzezenie-szyfr');
+      if (!st.dostepne) {
+        box.style.display = ''; box.innerHTML = 'Szyfrowanie systemowe jest <strong>niedostepne</strong> ' +
+          '(brak keyringa/Secret Service). Zapis hasel jest zablokowany — nie przechowujemy hasel jawnym tekstem. ' +
+          'Zainstaluj/uruchom menedzer sekretow systemu (np. gnome-keyring / KWallet).';
+      } else if (st.slabe) {
+        box.style.display = ''; box.innerHTML = 'Uwaga: backend szyfrowania to <strong>basic_text</strong> ' +
+          '(brak systemowego keyringa). To jedynie obfuskacja, nie pelne szyfrowanie. ' +
+          'Dla realnej ochrony uruchom gnome-keyring lub KWallet.';
+      }
+    }
+
+    sprawdzSzyfrowanie();
+    odswiez();
+  </script>
+</body>
+</html>

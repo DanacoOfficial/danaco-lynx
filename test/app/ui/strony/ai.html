@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - konta rdzenia Danaco AI (lynx://ai) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Konta Danaco AI</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .stan-wiersz { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+    .kropka { width: 10px; height: 10px; border-radius: 50%; background: var(--dn-tekst-3); }
+    .kropka.online { background: var(--dn-ok-fg, #2E7D5B); }
+    .kropka.blad { background: var(--dn-blad-fg, #B3261E); }
+    .karty-torow { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .tor { border: 1px solid var(--dn-linia); border-radius: var(--dn-promien-2, 8px); padding: 12px; }
+    .tor h2 { margin: 0 0 4px; font-size: 15px; }
+    .tor dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+    .tor dt { color: var(--dn-tekst-3); }
+    .tor dd { margin: 0; overflow-wrap: anywhere; }
+    .znacznik { font-size: 12px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--dn-linia); }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Konta Danaco AI</h1>
+      <p class="podtytul">Cztery tory kont pracują niezależnie: bieg zlecony
+        w jednym trwa dalej po przełączeniu na inny. Polecenia wydaje się
+        w panelu (Ctrl+E) — ta strona pokazuje stan.</p>
+    </div>
+    <button id="polacz">Połącz ponownie</button>
+  </div>
+
+  <div class="stan-wiersz">
+    <span id="kropka" class="kropka"></span>
+    <span id="stan"></span>
+  </div>
+
+  <div class="karty-torow" id="tory"></div>
+  <p id="pusto" class="pusto ukryty">Rdzeń nie zgłosił żadnego toru.</p>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  const OPIS_STANU = {
+    online: 'Połączono z rdzeniem',
+    laczenie: 'Łączenie…',
+    rozlaczony: 'Brak połączenia',
+    blad: 'Błąd połączenia',
+  };
+
+  function wiersz(dl, etykieta, wartosc) {
+    const dt = document.createElement('dt');
+    dt.textContent = etykieta;
+    const dd = document.createElement('dd');
+    dd.textContent = wartosc;
+    dl.appendChild(dt);
+    dl.appendChild(dd);
+  }
+
+  function kartaToru(tor, zywy) {
+    const box = document.createElement('div');
+    box.className = 'tor';
+
+    const naglowek = document.createElement('h2');
+    naglowek.textContent = tor.etykieta || tor.id;
+    if (tor.dostepny === false || tor.zalogowany === false) {
+      const zn = document.createElement('span');
+      zn.className = 'znacznik';
+      zn.textContent = tor.dostepny === false ? ' niedostępny' : ' niezalogowany';
+      naglowek.appendChild(zn);
+    }
+    box.appendChild(naglowek);
+
+    const dl = document.createElement('dl');
+    wiersz(dl, 'Konto', tor.email || '—');
+    wiersz(dl, 'Rola', tor.opis || '—');
+    wiersz(dl, 'Profil', tor.katalog || '—');
+    wiersz(dl, 'Konto zalogowane', tor.zalogowany ? 'tak' : 'nie');
+    if (zywy) {
+      wiersz(dl, 'Zajęty', zywy.zajety ? 'tak — bieg w toku' : 'nie');
+      wiersz(dl, 'Wykonane biegi', String(zywy.liczba_biegow != null ? zywy.liczba_biegow : '—'));
+      wiersz(dl, 'Model', zywy.model || '—');
+      if (zywy.limit_wyczerpany) wiersz(dl, 'Limit', 'wyczerpany na tym koncie');
+      if (zywy.ostatni_blad) wiersz(dl, 'Ostatni błąd', zywy.ostatni_blad);
+    }
+    box.appendChild(dl);
+    return box;
+  }
+
+  async function wczytaj() {
+    const s = await most.aiStanPolaczenia();
+    el('kropka').className = 'kropka ' + (s.stan === 'online' ? 'online'
+      : (s.stan === 'blad' ? 'blad' : ''));
+    const kolejka = s.wKolejce ? ' — w kolejce: ' + s.wKolejce : '';
+    el('stan').textContent = (OPIS_STANU[s.stan] || s.stan)
+      + (s.adres ? ' (' + s.adres + ')' : '') + kolejka;
+
+    const tory = (s.powitanie && s.powitanie.tory) || s.tory || [];
+    const zywe = s.stanyTorow || {};
+    const pojemnik = el('tory');
+    pojemnik.textContent = '';
+    for (const tor of tory) pojemnik.appendChild(kartaToru(tor, zywe[tor.id]));
+    // Prosba o swiezy stan kazdego toru; odpowiedzi dojda do nastepnego odczytu.
+    for (const tor of tory) most.aiOdswiezStan(tor.id);
+    el('pusto').classList.toggle('ukryty', tory.length > 0);
+  }
+
+  el('polacz').addEventListener('click', async () => {
+    el('polacz').disabled = true;
+    await most.aiPolacz();
+    setTimeout(async () => { await wczytaj(); el('polacz').disabled = false; }, 1500);
+  });
+
+  let budzik = null;
+  function ustawOdswiezanie() {
+    if (budzik) { clearInterval(budzik); budzik = null; }
+    if (!document.hidden) budzik = setInterval(wczytaj, 5000);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) wczytaj();
+    ustawOdswiezanie();
+  });
+
+  wczytaj();
+  ustawOdswiezanie();
+</script>
+</body>
+</html>

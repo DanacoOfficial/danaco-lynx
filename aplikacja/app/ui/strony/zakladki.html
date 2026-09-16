@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - menedzer zakladek (lynx://zakladki)
+     Lista zakladek z wyszukiwaniem, otwieraniem i usuwaniem.
+     Dane przez window.lynxWewnetrzne (preload-karta.js). -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Zakladki - Danaco Lynx</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+      font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
+    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+      padding: 18px 28px; display: flex; align-items: center; gap: 16px; z-index: 5; }
+    header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: none; }
+    header h1 strong { color: #c9a24b; }
+    #szukaj { flex: 1; height: 36px; padding: 0 14px; background: #10141f;
+      border: 1px solid #2a3654; border-radius: 18px; color: #e8ebf2; font: inherit; outline: none; }
+    #szukaj:focus { border-color: #c9a24b; }
+    main { max-width: 900px; margin: 0 auto; padding: 24px 28px 60px; }
+    .zakladka { display: flex; align-items: center; gap: 14px; padding: 12px 14px;
+      background: #161d2e; border: 1px solid #2a3654; border-radius: 10px; margin-bottom: 8px; }
+    .zakladka:hover { border-color: #c9a24b; }
+    .awatar { width: 34px; height: 34px; flex: none; border-radius: 8px; background: #24335c;
+      color: #c9a24b; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      text-transform: uppercase; }
+    .tresc { flex: 1; overflow: hidden; cursor: pointer; }
+    .tytul { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .adres { font-size: 12px; color: #6f7a94; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #d95757;
+      background: transparent; color: #d95757; padding: 6px 12px; flex: none; }
+    button:hover { background: #d9575722; }
+    .pusto { color: #6f7a94; font-style: italic; padding: 40px 0; text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><strong>Danaco</strong> Lynx — Zakladki</h1>
+    <input id="szukaj" type="text" spellcheck="false" placeholder="Filtruj zakladki...">
+  </header>
+  <main id="lista"><div class="pusto">Wczytywanie...</div></main>
+
+  <script>
+    const api = window.lynxWewnetrzne || {};
+    const listaEl = document.getElementById('lista');
+    const szukajEl = document.getElementById('szukaj');
+    let wszystkie = [];
+
+    function litera(url, tytul) {
+      const zrodlo = (tytul || url || '?').replace(/^https?:\/\/(www\.)?/i, '');
+      return (zrodlo.trim()[0] || '?');
+    }
+
+    function renderuj() {
+      const fraza = szukajEl.value.trim().toLowerCase();
+      const widoczne = wszystkie.filter((z) =>
+        !fraza || (z.tytul || '').toLowerCase().includes(fraza) || z.url.toLowerCase().includes(fraza));
+      listaEl.textContent = '';
+      if (widoczne.length === 0) {
+        const p = document.createElement('div'); p.className = 'pusto';
+        p.textContent = wszystkie.length === 0 ? 'Brak zakladek. Dodaj strone gwiazdka w pasku adresu.' : 'Brak wynikow.';
+        listaEl.appendChild(p); return;
+      }
+      for (const z of widoczne) {
+        const wiersz = document.createElement('div'); wiersz.className = 'zakladka';
+        const aw = document.createElement('div'); aw.className = 'awatar'; aw.textContent = litera(z.url, z.tytul);
+        wiersz.appendChild(aw);
+        const tresc = document.createElement('div'); tresc.className = 'tresc'; tresc.title = z.url;
+        const t = document.createElement('div'); t.className = 'tytul'; t.textContent = z.tytul || z.url;
+        const a = document.createElement('div'); a.className = 'adres'; a.textContent = z.url;
+        tresc.appendChild(t); tresc.appendChild(a);
+        tresc.addEventListener('click', () => api.nawiguj && api.nawiguj(z.url));
+        wiersz.appendChild(tresc);
+        const usun = document.createElement('button'); usun.textContent = 'Usun';
+        usun.addEventListener('click', async () => { await api.zakladkiUsun(z.id); odswiez(); });
+        wiersz.appendChild(usun);
+        listaEl.appendChild(wiersz);
+      }
+    }
+
+    async function odswiez() {
+      if (!api.zakladkiLista) return;
+      wszystkie = await api.zakladkiLista();
+      renderuj();
+    }
+
+    szukajEl.addEventListener('input', renderuj);
+    if (api.naZakladki) api.naZakladki((lista) => { wszystkie = lista; renderuj(); });
+    odswiez();
+  </script>
+</body>
+</html>

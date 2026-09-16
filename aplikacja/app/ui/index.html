@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - powloka UI (pasek kart, omnibox, panel E-Administratora) -->
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https: http:">
+  <title>Danaco Lynx</title>
+  <!-- Tokeny systemu projektowego Danaco (--dn-*) - przed arkuszem powloki -->
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="styl.css">
+</head>
+<body>
+  <!-- ======================= PASEK GORNY ======================= -->
+  <header id="pasek-gorny">
+    <!-- Wiersz kart -->
+    <div id="wiersz-kart">
+      <div id="lista-kart" role="tablist" aria-label="Karty przegladarki"></div>
+      <button id="przycisk-nowa-karta" title="Nowa karta (Ctrl+T)">+</button>
+    </div>
+
+    <!-- Wiersz adresu -->
+    <div id="wiersz-adresu">
+      <button id="przycisk-wstecz" title="Wstecz" disabled>&#8592;</button>
+      <button id="przycisk-dalej" title="Dalej" disabled>&#8594;</button>
+      <button id="przycisk-odswiez" title="Odswiez (Ctrl+R)">&#8635;</button>
+
+      <div id="omnibox">
+        <span id="klodka" class="klodka-nieznana" title="Stan polaczenia"></span>
+        <input id="pole-adresu" type="text" spellcheck="false"
+               placeholder="Wpisz adres URL lub fraze do wyszukania..."
+               aria-label="Pasek adresu">
+        <button id="przycisk-gwiazdka" title="Dodaj do zakladek (Ctrl+D)"
+                aria-label="Dodaj do zakladek">&#9734;</button>
+      </div>
+
+      <button id="przycisk-menu" title="Menu: historia, zakladki, pobierania, ustawienia">&#9776;</button>
+      <button id="przycisk-eadmin" title="Panel E-Administratora (Ctrl+E)">E-Admin</button>
+    </div>
+
+    <!-- Wiersz zakladek -->
+    <nav id="wiersz-zakladek" aria-label="Pasek zakladek"></nav>
+  </header>
+
+  <!-- Menu podreczne (historia / zakladki / pobierania / ustawienia / certyfikaty) -->
+  <div id="menu-podreczne" class="ukryty" role="menu">
+    <button data-strona="lynx://zakladki" role="menuitem">Zakladki</button>
+    <button data-strona="lynx://historia" role="menuitem">Historia przegladania</button>
+    <button data-strona="lynx://pobierania" role="menuitem">Pobierania</button>
+    <button data-strona="lynx://hasla" role="menuitem">Menedzer hasel</button>
+    <button data-strona="lynx://rozszerzenia" role="menuitem">Rozszerzenia</button>
+    <hr>
+    <button data-strona="lynx://ustawienia" role="menuitem">Ustawienia</button>
+    <button data-strona="lynx://certyfikaty" role="menuitem">Wyjatki certyfikatow</button>
+  </div>
+
+  <!-- Obszar tresci: przykrywany przez WebContentsView aktywnej karty -->
+  <main id="obszar-tresci" aria-hidden="true"></main>
+
+  <!-- ======================= PANEL E-ADMINISTRATORA ======================= -->
+  <aside id="panel-eadmin" class="ukryty" aria-label="Panel E-Administratora">
+    <div id="eadmin-naglowek">
+      <div>
+        <h2>E-Administrator</h2>
+        <span id="eadmin-stan" class="stan-rozlaczony" title="Stan polaczenia z rdzeniem">rozlaczony</span>
+      </div>
+      <button id="eadmin-zamknij" title="Zamknij panel (Ctrl+E)">&#10005;</button>
+    </div>
+
+    <!-- Pasek biegu: widoczny podczas trwajacego biegu; przycisk stop -->
+    <div id="eadmin-bieg" class="ukryty">
+      <span class="bieg-wskaznik"></span>
+      <span id="eadmin-bieg-opis">Bieg w toku...</span>
+      <button id="eadmin-stop" title="Przerwij biezacy bieg">Stop</button>
+    </div>
+
+    <div id="eadmin-historia" aria-live="polite"></div>
+
+    <div id="eadmin-kompozytor">
+      <button id="eadmin-mikrofon" title="Dyktowanie glosowe (Web Speech API)"
+              aria-label="Sterowanie glosem">&#127908;</button>
+      <textarea id="eadmin-pole" rows="2"
+                placeholder="Napisz polecenie do E-Administratora... (Enter = wyslij, Shift+Enter = nowa linia)"></textarea>
+      <button id="eadmin-wyslij">Wyslij</button>
+    </div>
+    <div id="eadmin-nasluch" class="ukryty" aria-live="polite">
+      <span class="nasluch-kropka"></span> Slucham... mow po polsku
+    </div>
+
+    <details id="eadmin-ustawienia">
+      <summary>Ustawienia rdzenia e-Administratora</summary>
+      <label>Adres rdzenia (WebSocket)
+        <input id="ust-rdzen-url" type="text" spellcheck="false" placeholder="ws://10.66.0.1:8790">
+      </label>
+      <label>Adres zapasowy
+        <input id="ust-rdzen-url-zapas" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8790">
+      </label>
+      <label>Token dostepu
+        <input id="ust-rdzen-token" type="password" spellcheck="false"
+               placeholder="token z konfiguracja/token rdzenia">
+      </label>
+      <label>Jezyk rozpoznawania mowy
+        <input id="ust-jezyk" type="text" spellcheck="false" placeholder="pl-PL">
+      </label>
+      <button id="ust-zapisz">Zapisz i polacz ponownie</button>
+    </details>
+  </aside>
+
+  <script type="module" src="interfejs.js"></script>
+</body>
+</html>

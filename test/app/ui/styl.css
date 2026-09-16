@@ -1,0 +1,797 @@
+/* ============================================================================
+   Danaco Lynx — arkusz powloki UI (pasek kart, omnibox, narzedzia, panel AI).
+   Wszystkie barwy pochodza z tokenow --dn-* (tokens.css). Bez literalow barwy
+   poza cieniami wewnetrznymi i przezroczystosciami warstw.
+   ============================================================================ */
+
+:root {
+  --wysokosc-kart: 38px;
+  --wysokosc-adresu: 46px;
+  --wysokosc-zakladek: 32px;
+  --szerokosc-panelu: 400px;
+  --w-panel: 60;      /* warstwa: panel AI */
+  --w-popover: 70;    /* warstwa: menu i popovery */
+  --w-nakladka: 80;   /* warstwa: paleta polecen */
+  --w-powiadomienie: 90;
+}
+
+/* Gestosc zwarta: nizsze wiersze paska. Wartosci MUSZA zgadzac sie ze stalymi
+   ukladu w main.js (wysokoscPaska), inaczej widok karty zakryje pasek. */
+[data-gestosc="zwarta"] {
+  --wysokosc-kart: 32px;
+  --wysokosc-adresu: 38px;
+  --wysokosc-zakladek: 26px;
+}
+[data-gestosc="zwarta"] .karta { height: 26px; }
+[data-gestosc="zwarta"] #omnibox { height: 28px; }
+[data-gestosc="zwarta"] .ikona { width: 28px; height: 28px; }
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--dn-tlo);
+  color: var(--dn-tekst);
+  font-family: var(--dn-ff-bazowa);
+  font-size: var(--dn-fs-base);
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  border-radius: var(--dn-r-sm);
+  transition: background var(--dn-czas-1) var(--dn-ease), color var(--dn-czas-1) var(--dn-ease);
+}
+button:hover { background: var(--dn-hover); }
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--dn-focus);
+  outline-offset: 1px;
+}
+
+input, textarea {
+  font: inherit;
+  color: var(--dn-tekst);
+  background: var(--dn-powierzchnia-2);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm);
+  padding: var(--dn-od-2) var(--dn-od-3);
+}
+input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
+
+.ukryty { display: none !important; }
+.drobne { font-size: var(--dn-fs-sm); color: var(--dn-tekst-2); }
+
+/* Ikona paska narzedzi */
+.ikona {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  font-size: var(--dn-fs-md);
+  color: var(--dn-tekst-2);
+}
+.ikona:hover { color: var(--dn-tekst); }
+.ikona:disabled { opacity: .32; cursor: default; }
+.ikona:disabled:hover { background: transparent; }
+.ikona.aktywna { color: var(--dn-akcent-txt); background: var(--dn-akcent-tlo); }
+
+.odznaka {
+  position: absolute;
+  top: 2px; right: 1px;
+  min-width: 15px; height: 15px;
+  padding: 0 3px;
+  border-radius: var(--dn-r-pill);
+  background: var(--dn-akcent);
+  color: var(--dn-tekst-inv);
+  font-size: 9px;
+  font-weight: var(--dn-fw-bold);
+  line-height: 15px;
+  text-align: center;
+}
+
+.glowny {
+  background: var(--dn-marka);
+  color: var(--dn-tekst-inv);
+  border: 1px solid var(--dn-akcent-obrys);
+  padding: var(--dn-od-2) var(--dn-od-4);
+  font-weight: var(--dn-fw-semibold);
+}
+[data-theme="dark"] .glowny { color: var(--dn-tekst); }
+.glowny:hover { background: var(--dn-marka-hover); }
+
+.drugorzedny {
+  border: 1px solid var(--dn-obrys);
+  padding: var(--dn-od-1) var(--dn-od-3);
+  color: var(--dn-tekst-2);
+}
+
+/* ============================ PASEK GORNY ============================ */
+#pasek-gorny {
+  position: fixed;
+  inset: 0 0 auto 0;
+  background: var(--dn-powierzchnia);
+  border-bottom: 1px solid var(--dn-obrys);
+  z-index: 10;
+}
+
+/* --- Wiersz kart --- */
+#wiersz-kart {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-1);
+  height: var(--wysokosc-kart);
+  padding: 0 var(--dn-od-2);
+  background: var(--dn-powierzchnia-2);
+}
+#znak-marki { flex: 0 0 auto; margin-right: var(--dn-od-1); opacity: .9; }
+
+#lista-kart {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#lista-kart::-webkit-scrollbar { display: none; }
+#prawe-kart { display: flex; flex: 0 0 auto; }
+
+.karta {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  flex: 0 1 200px;
+  min-width: 46px;
+  max-width: 200px;
+  height: 30px;
+  padding: 0 var(--dn-od-2);
+  border-radius: var(--dn-r-sm) var(--dn-r-sm) 0 0;
+  border-top: 2px solid transparent;
+  color: var(--dn-tekst-2);
+  cursor: default;
+  transition: background var(--dn-czas-1) var(--dn-ease);
+}
+.karta:hover { background: var(--dn-hover); }
+.karta.aktywna {
+  background: var(--dn-powierzchnia);
+  border-top-color: var(--dn-akcent);
+  color: var(--dn-tekst);
+}
+.karta.przypieta { flex: 0 0 40px; max-width: 40px; padding: 0; justify-content: center; }
+.karta.przypieta .tytul, .karta.przypieta .zamknij { display: none; }
+.karta.uspiona { opacity: .55; font-style: italic; }
+.karta.prywatna { border-top-style: dashed; }
+
+.karta .favikona { width: 16px; height: 16px; flex: 0 0 auto; border-radius: 3px; }
+.karta .tytul {
+  flex: 1 1 auto;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--dn-fs-sm);
+}
+.karta .zamknij {
+  flex: 0 0 auto;
+  width: 18px; height: 18px;
+  font-size: 10px;
+  color: var(--dn-tekst-3);
+  border-radius: var(--dn-r-xs);
+}
+/* Znaki formantow trzymamy w arkuszu, nie w kodzie - kod produkcyjny Danaco
+   nie zawiera piktogramow, a stan i tak niesie klasa. */
+.karta .zamknij::before { content: '\2715'; }
+.karta .glosnik { flex: 0 0 auto; font-size: 11px; color: var(--dn-akcent-txt); }
+.karta .glosnik::before { content: '\1F50A'; }
+.karta .glosnik.wyciszony::before { content: '\1F507'; }
+
+.wskaznik-ladowania {
+  flex: 0 0 auto;
+  width: 12px; height: 12px;
+  border: 2px solid var(--dn-obrys-mocny);
+  border-top-color: var(--dn-akcent);
+  border-radius: 50%;
+  animation: obrot 0.8s linear infinite;
+}
+@keyframes obrot { to { transform: rotate(360deg); } }
+
+/* Oznaczenie grupy: kropka barwy grupy przed tytulem karty. Barwa przychodzi
+   z powloki jako zmienna --barwa-grupy ustawiana na wezle karty. */
+.kropka-grupy {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--barwa-grupy, var(--dn-akcent));
+}
+.karta[data-grupa] { border-bottom: 2px solid var(--barwa-grupy, var(--dn-akcent)); }
+
+/* --- Wiersz adresu --- */
+#wiersz-adresu {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-1);
+  height: var(--wysokosc-adresu);
+  padding: 0 var(--dn-od-3);
+}
+
+#omnibox {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 var(--dn-od-2);
+  background: var(--dn-powierzchnia-2);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-pill);
+  transition: border-color var(--dn-czas-2) var(--dn-ease), box-shadow var(--dn-czas-2) var(--dn-ease);
+}
+#omnibox:focus-within {
+  border-color: var(--dn-akcent-obrys);
+  box-shadow: 0 0 0 3px var(--dn-focus-cień);
+}
+#pole-adresu {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  user-select: text;
+}
+#pole-adresu:focus-visible { outline: none; }
+.ikona.w-omniboksie { width: 26px; height: 26px; font-size: var(--dn-fs-base); }
+#przycisk-gwiazdka::before { content: '\2606'; }
+#przycisk-gwiazdka.aktywna::before { content: '\2605'; }
+#przycisk-gwiazdka.aktywna { color: var(--dn-akcent); background: transparent; }
+
+#znacznik-powiekszenia {
+  flex: 0 0 auto;
+  padding: 1px var(--dn-od-2);
+  border-radius: var(--dn-r-pill);
+  background: var(--dn-akcent-tlo);
+  color: var(--dn-akcent-txt);
+  font-size: var(--dn-fs-xs);
+  font-weight: var(--dn-fw-semibold);
+}
+
+/* Klodka: stany bezpieczenstwa */
+#klodka {
+  flex: 0 0 auto;
+  width: 20px; height: 20px;
+  font-size: 12px;
+  border-radius: var(--dn-r-xs);
+}
+#klodka::before { content: '?'; }
+.klodka-bezpieczna::before { content: '🔒'; }
+.klodka-ostrzezenie::before { content: '⚠'; color: var(--dn-ostrz-fg); }
+.klodka-niebezpieczna::before { content: '⚠'; color: var(--dn-blad-fg); }
+.klodka-lokalna::before { content: '◈'; color: var(--dn-akcent-txt); }
+.klodka-nieznana::before { content: '○'; color: var(--dn-tekst-3); }
+
+.przycisk-ai {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 var(--dn-od-3);
+  border: 1px solid var(--dn-akcent-obrys);
+  background: var(--dn-akcent-tlo);
+  color: var(--dn-akcent-txt);
+  font-weight: var(--dn-fw-bold);
+  letter-spacing: var(--dn-ls-caps);
+  font-size: var(--dn-fs-sm);
+}
+.przycisk-ai:hover { background: var(--dn-akcent); color: var(--dn-tekst-inv); }
+.przycisk-ai.aktywny { background: var(--dn-akcent); color: var(--dn-tekst-inv); }
+
+/* --- Pasek zakladek --- */
+#wiersz-zakladek {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-1);
+  height: var(--wysokosc-zakladek);
+  padding: 0 var(--dn-od-3);
+  border-top: 1px solid var(--dn-obrys-subtelny);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#wiersz-zakladek::-webkit-scrollbar { display: none; }
+.zakladka-pasek {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-1);
+  flex: 0 0 auto;
+  height: 24px;
+  padding: 0 var(--dn-od-2);
+  font-size: var(--dn-fs-sm);
+  color: var(--dn-tekst-2);
+  white-space: nowrap;
+}
+.zakladki-pusto { font-size: var(--dn-fs-sm); color: var(--dn-tekst-3); }
+
+/* ============================ WARSTWY PODRECZNE ============================ */
+.popover {
+  position: fixed;
+  min-width: 260px;
+  max-width: 380px;
+  padding: var(--dn-od-3);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-lg);
+  box-shadow: var(--dn-cien-3);
+  z-index: var(--w-popover);
+}
+.popover.szeroki { max-width: 460px; width: 460px; }
+.popover h3 {
+  margin: 0 0 var(--dn-od-2);
+  font-size: var(--dn-fs-md);
+  font-weight: var(--dn-fw-semibold);
+}
+.popover-akcje {
+  display: flex;
+  gap: var(--dn-od-2);
+  margin-top: var(--dn-od-3);
+}
+.lista-zwiezla { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.lista-zwiezla li {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-2);
+  border-radius: var(--dn-r-sm);
+  font-size: var(--dn-fs-sm);
+  cursor: default;
+}
+.lista-zwiezla li:hover { background: var(--dn-hover); }
+.lista-zwiezla .opis { flex: 1 1 auto; min-width: 0; }
+.lista-zwiezla .opis strong { display: block; font-weight: var(--dn-fw-medium); }
+.lista-zwiezla .opis span {
+  display: block;
+  color: var(--dn-tekst-3);
+  font-size: var(--dn-fs-xs);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#menu-podreczne {
+  position: fixed;
+  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) - 4px);
+  right: var(--dn-od-3);
+  min-width: 264px;
+  padding: var(--dn-od-2);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-lg);
+  box-shadow: var(--dn-cien-3);
+  z-index: var(--w-popover);
+}
+#menu-podreczne button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dn-od-4);
+  width: 100%;
+  padding: var(--dn-od-2) var(--dn-od-3);
+  text-align: left;
+  font-size: var(--dn-fs-sm);
+}
+#menu-podreczne kbd {
+  font-family: var(--dn-ff-mono);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-3);
+}
+#menu-podreczne hr {
+  margin: var(--dn-od-1) 0;
+  border: 0;
+  border-top: 1px solid var(--dn-obrys-subtelny);
+}
+
+/* Podpowiedzi omniboksu */
+#podpowiedzi {
+  position: fixed;
+  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) - 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(720px, 74vw);
+  max-height: 420px;
+  overflow-y: auto;
+  padding: var(--dn-od-2);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-lg);
+  box-shadow: var(--dn-cien-3);
+  z-index: var(--w-popover);
+}
+.podpowiedz {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-3);
+  padding: var(--dn-od-2) var(--dn-od-3);
+  border-radius: var(--dn-r-sm);
+  font-size: var(--dn-fs-sm);
+  cursor: default;
+}
+.podpowiedz:hover, .podpowiedz.wybrana { background: var(--dn-hover); }
+.podpowiedz .rodzaj {
+  flex: 0 0 auto;
+  width: 60px;
+  font-size: var(--dn-fs-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--dn-ls-caps);
+  color: var(--dn-akcent-txt);
+}
+.podpowiedz .tekst { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.podpowiedz .adres { color: var(--dn-tekst-3); font-size: var(--dn-fs-xs); }
+
+/* Paleta polecen */
+.nakladka {
+  position: fixed;
+  inset: 0;
+  background: var(--dn-nakladka);
+  z-index: var(--w-nakladka);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+}
+#paleta {
+  width: min(640px, 88vw);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-lg);
+  box-shadow: var(--dn-cien-lg);
+  overflow: hidden;
+}
+#paleta-pole {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--dn-obrys);
+  border-radius: 0;
+  padding: var(--dn-od-4);
+  font-size: var(--dn-fs-lg);
+  background: transparent;
+}
+#paleta-lista { list-style: none; margin: 0; padding: var(--dn-od-2); max-height: 44vh; overflow-y: auto; }
+#paleta-lista li {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-3);
+  padding: var(--dn-od-2) var(--dn-od-3);
+  border-radius: var(--dn-r-sm);
+  font-size: var(--dn-fs-sm);
+  cursor: default;
+}
+#paleta-lista li.wybrana { background: var(--dn-akcent-tlo); color: var(--dn-akcent-txt); }
+#paleta-lista .grupa {
+  flex: 0 0 auto;
+  width: 78px;
+  font-size: var(--dn-fs-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--dn-ls-caps);
+  color: var(--dn-tekst-3);
+}
+#paleta footer { padding: var(--dn-od-2) var(--dn-od-4); border-top: 1px solid var(--dn-obrys-subtelny); }
+
+/* Pasek znajdowania */
+#pasek-znajdz {
+  position: fixed;
+  top: calc(var(--wysokosc-kart) + var(--wysokosc-adresu) + var(--dn-od-2));
+  right: var(--dn-od-4);
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-2);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-md);
+  box-shadow: var(--dn-cien-2);
+  z-index: var(--w-popover);
+}
+#znajdz-pole { width: 220px; }
+
+/* Przelacznik */
+.przelacznik { display: inline-flex; align-items: center; gap: var(--dn-od-2); cursor: pointer; }
+
+/* Powiadomienia */
+#powiadomienia {
+  position: fixed;
+  bottom: var(--dn-od-4);
+  right: var(--dn-od-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dn-od-2);
+  z-index: var(--w-powiadomienie);
+  pointer-events: none;
+}
+.powiadomienie {
+  min-width: 240px;
+  max-width: 380px;
+  padding: var(--dn-od-3) var(--dn-od-4);
+  background: var(--dn-panel);
+  border: 1px solid var(--dn-obrys);
+  border-left: 3px solid var(--dn-akcent);
+  border-radius: var(--dn-r-md);
+  box-shadow: var(--dn-cien-3);
+  font-size: var(--dn-fs-sm);
+  animation: wjazd var(--dn-czas-3) var(--dn-ease);
+}
+.powiadomienie-akcje {
+  display: flex;
+  gap: var(--dn-od-2);
+  margin-top: var(--dn-od-3);
+}
+.powiadomienie.blad { border-left-color: var(--dn-blad-fg); }
+.powiadomienie.sukces { border-left-color: var(--dn-sukces-fg); }
+@keyframes wjazd { from { opacity: 0; transform: translateY(8px); } }
+
+/* ============================ PANEL DANACO AI ============================ */
+#panel-ai {
+  position: fixed;
+  top: 0; right: 0; bottom: 0;
+  width: var(--szerokosc-panelu);
+  display: flex;
+  flex-direction: column;
+  background: var(--dn-panel);
+  border-left: 1px solid var(--dn-obrys);
+  z-index: var(--w-panel);
+}
+
+#ai-naglowek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--dn-od-3) var(--dn-od-4);
+  border-bottom: 1px solid var(--dn-obrys);
+}
+.ai-tytul { display: flex; align-items: center; gap: var(--dn-od-2); }
+.ai-tytul h2 {
+  margin: 0;
+  font-family: var(--dn-ff-naglowek);
+  font-size: var(--dn-fs-lg);
+  font-weight: var(--dn-fw-bold);
+  letter-spacing: var(--dn-ls-nagl);
+}
+.ai-naglowek-akcje { display: flex; gap: var(--dn-od-1); }
+
+/* Przelacznik czterech kont */
+#ai-konta {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: var(--dn-od-2);
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+}
+.konto-tor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--dn-od-2) 2px;
+  border: 1px solid transparent;
+  border-radius: var(--dn-r-sm);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-3);
+  overflow: hidden;
+}
+.konto-tor:hover { background: var(--dn-hover); }
+.konto-tor.aktywny {
+  border-color: var(--dn-akcent-obrys);
+  background: var(--dn-akcent-tlo);
+  color: var(--dn-akcent-txt);
+}
+.konto-tor .etykieta {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: var(--dn-fw-semibold);
+}
+.konto-tor .kropka { width: 6px; height: 6px; border-radius: 50%; background: var(--dn-tekst-3); }
+.konto-tor.online .kropka { background: var(--dn-sukces-fg); }
+.konto-tor.pracuje .kropka { background: var(--dn-ostrz-fg); animation: puls 1s ease-in-out infinite; }
+.konto-tor.blad .kropka { background: var(--dn-blad-fg); }
+@keyframes puls { 50% { opacity: .3; } }
+
+#ai-pasek-stanu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-1) var(--dn-od-4);
+  font-size: var(--dn-fs-xs);
+}
+#ai-stan { text-transform: uppercase; letter-spacing: var(--dn-ls-caps); font-weight: var(--dn-fw-semibold); }
+.stan-online { color: var(--dn-sukces-fg); }
+.stan-offline, .stan-rozlaczony { color: var(--dn-tekst-3); }
+.stan-laczenie { color: var(--dn-ostrz-fg); }
+.stan-blad { color: var(--dn-blad-fg); }
+
+#ai-narzedzia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dn-od-1);
+  padding: var(--dn-od-2) var(--dn-od-4);
+  border-bottom: 1px solid var(--dn-obrys-subtelny);
+}
+#ai-narzedzia button {
+  padding: 3px var(--dn-od-2);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-pill);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-2);
+}
+#ai-narzedzia button:hover { border-color: var(--dn-akcent-obrys); color: var(--dn-akcent-txt); }
+
+#ai-bieg {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-2) var(--dn-od-4);
+  background: var(--dn-akcent-tlo);
+  font-size: var(--dn-fs-sm);
+}
+.bieg-wskaznik {
+  width: 10px; height: 10px;
+  border: 2px solid var(--dn-obrys-mocny);
+  border-top-color: var(--dn-akcent);
+  border-radius: 50%;
+  animation: obrot 0.8s linear infinite;
+}
+#ai-bieg-opis { flex: 1 1 auto; }
+#ai-stop { border: 1px solid var(--dn-obrys); padding: 1px var(--dn-od-2); font-size: var(--dn-fs-xs); }
+
+#ai-historia {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: var(--dn-od-3) var(--dn-od-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--dn-od-3);
+  user-select: text;
+}
+.wiadomosc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 94%;
+  padding: var(--dn-od-2) var(--dn-od-3);
+  border-radius: var(--dn-r-md);
+  font-size: var(--dn-fs-sm);
+  line-height: var(--dn-lh-bazowy);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wiadomosc .czas { font-size: var(--dn-fs-xs); color: var(--dn-tekst-3); }
+.od-uzytkownika { align-self: flex-end; background: var(--dn-marka); color: var(--dn-tekst-inv); }
+[data-theme="dark"] .od-uzytkownika { color: var(--dn-tekst); }
+.od-rdzenia { align-self: flex-start; background: var(--dn-powierzchnia-2); border: 1px solid var(--dn-obrys-subtelny); }
+/* Odpowiedz asystenta jest drzewem wezlow, nie tekstem - zawijanie wierszy
+   ustawia juz uklad blokowy, a pre-wrap dokladalby puste linie. */
+.od-rdzenia .tresc { white-space: normal; }
+.akapit-odpowiedzi { margin: 0 0 var(--dn-od-2); }
+.akapit-odpowiedzi:last-child { margin-bottom: 0; }
+.naglowek-odpowiedzi {
+  display: block;
+  margin: var(--dn-od-3) 0 var(--dn-od-1);
+  color: var(--dn-akcent-txt);
+}
+.naglowek-odpowiedzi:first-child { margin-top: 0; }
+.lista-odpowiedzi { margin: 0 0 var(--dn-od-2); padding-left: var(--dn-od-5); }
+.lista-odpowiedzi li { margin-bottom: var(--dn-od-1); }
+.od-rdzenia code {
+  padding: 0 3px;
+  border-radius: var(--dn-r-xs);
+  background: var(--dn-tlo);
+  font-family: var(--dn-ff-mono);
+  font-size: var(--dn-fs-xs);
+}
+.blok-kodu {
+  margin: 0 0 var(--dn-od-2);
+  padding: var(--dn-od-2);
+  border: 1px solid var(--dn-obrys);
+  border-radius: var(--dn-r-sm);
+  background: var(--dn-tlo);
+  font-family: var(--dn-ff-mono);
+  font-size: var(--dn-fs-xs);
+  white-space: pre;
+  overflow-x: auto;
+}
+.systemowa { align-self: center; background: transparent; color: var(--dn-tekst-3); font-size: var(--dn-fs-xs); }
+.blad { align-self: flex-start; background: var(--dn-blad-bg); border: 1px solid var(--dn-blad-br); color: var(--dn-blad-fg); }
+.w-kolejce { opacity: .6; }
+
+#ai-kompozytor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dn-od-2);
+  padding: var(--dn-od-3) var(--dn-od-4);
+  border-top: 1px solid var(--dn-obrys);
+}
+#ai-pole {
+  width: 100%;
+  min-height: 62px;
+  max-height: 180px;
+  resize: vertical;
+  line-height: var(--dn-lh-bazowy);
+  user-select: text;
+}
+#ai-kompozytor-akcje { display: flex; align-items: center; gap: var(--dn-od-1); }
+.podpowiedz-klawiszy {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-3);
+}
+#ai-wyslij { flex: 0 0 auto; }
+#ai-kontekst[aria-pressed="true"] { color: var(--dn-akcent-txt); background: var(--dn-akcent-tlo); }
+#ai-mikrofon.aktywny { color: var(--dn-blad-fg); }
+
+#ai-nasluch {
+  display: flex;
+  align-items: center;
+  gap: var(--dn-od-2);
+  padding: 0 var(--dn-od-4) var(--dn-od-2);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-2);
+}
+.nasluch-kropka {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--dn-blad-fg);
+  animation: puls 1s ease-in-out infinite;
+}
+
+#ai-ustawienia {
+  border-top: 1px solid var(--dn-obrys);
+  padding: var(--dn-od-2) var(--dn-od-4) var(--dn-od-3);
+  font-size: var(--dn-fs-sm);
+}
+#ai-ustawienia summary { cursor: pointer; color: var(--dn-tekst-2); padding: var(--dn-od-1) 0; }
+#ai-ustawienia label {
+  display: block;
+  margin-top: var(--dn-od-2);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-2);
+}
+#ai-ustawienia input { width: 100%; margin-top: 2px; }
+#ust-zapisz { margin-top: var(--dn-od-3); width: 100%; }
+
+/* Obszar tresci pod widokiem karty */
+#obszar-tresci { position: fixed; inset: 0; }
+
+/* ============================ RUCH OGRANICZONY ============================
+   Wskaznik ladowania, pulsujaca kropka toru i wjazd powiadomienia sa ruchem
+   dekoracyjnym. Przy systemowej prosbie o ograniczenie ruchu zatrzymujemy je,
+   zostawiajac sam stan (obrys, barwa) - informacja nie ginie.
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .wskaznik-ladowania,
+  .bieg-wskaznik,
+  .konto-tor.pracuje .kropka,
+  .nasluch-kropka {
+    animation: none;
+  }
+  .wskaznik-ladowania, .bieg-wskaznik { border-top-color: var(--dn-akcent); }
+  .powiadomienie { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+/* Pelny ekran zadany przez strone: widok karty pokrywa cale okno, wiec caly
+   interfejs powloki musi zniknac, inaczej przeswituje pod spodem. */
+html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }

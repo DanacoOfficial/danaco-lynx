@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - notatnik i lista do przeczytania (lynx://notatki) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Notatnik</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .zakladki-sekcji { display: flex; gap: var(--dn-od-2); margin-bottom: var(--dn-od-5); }
+    .zakladki-sekcji button.aktywna {
+      background: var(--dn-akcent-tlo);
+      color: var(--dn-akcent-txt);
+      border-color: var(--dn-akcent-obrys);
+    }
+    .siatka { display: grid; grid-template-columns: 320px 1fr; gap: var(--dn-od-5); align-items: start; }
+    @media (max-width: 900px) { .siatka { grid-template-columns: 1fr; } }
+    .edytor textarea { min-height: 320px; resize: vertical; font-family: var(--dn-ff-mono); font-size: var(--dn-fs-sm); }
+    .lista li.wybrana { border-color: var(--dn-akcent-obrys); background: var(--dn-akcent-tlo); }
+    .lista li { cursor: pointer; }
+    .etykiety { display: flex; gap: var(--dn-od-1); flex-wrap: wrap; margin-top: var(--dn-od-1); }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Notatnik</h1>
+      <p class="podtytul">Notatki robocze i lista stron do przeczytania. Dane zostają na tym komputerze.</p>
+    </div>
+    <div class="naglowek-akcje">
+      <button id="nowa" class="glowny">Nowa notatka</button>
+    </div>
+  </div>
+
+  <div class="zakladki-sekcji">
+    <button id="tab-notatki" class="aktywna">Notatki</button>
+    <button id="tab-czytanie">Do przeczytania</button>
+  </div>
+
+  <!-- Sekcja notatek -->
+  <section id="sekcja-notatki">
+    <div class="siatka">
+      <div>
+        <input id="szukaj" type="search" placeholder="Szukaj w notatkach…" aria-label="Szukaj w notatkach">
+        <ul class="lista" id="lista-notatek" style="margin-top: var(--dn-od-3)"></ul>
+      </div>
+      <div class="karta-tresci edytor">
+        <label class="pole">
+          <span>Tytuł</span>
+          <input id="pole-tytul" type="text" placeholder="Tytuł notatki">
+        </label>
+        <label class="pole">
+          <span>Etykiety <span class="wskazowka">(oddzielone przecinkiem)</span></span>
+          <input id="pole-etykiety" type="text" placeholder="sprawa, klient, termin">
+        </label>
+        <label class="pole">
+          <span>Treść</span>
+          <textarea id="pole-tresc" placeholder="Treść notatki…"></textarea>
+        </label>
+        <p id="zrodlo-notatki" class="drobne"></p>
+        <div class="naglowek-akcje">
+          <button id="zapisz" class="glowny">Zapisz</button>
+          <button id="usun" class="niebezpieczny">Usuń</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sekcja listy do przeczytania -->
+  <section id="sekcja-czytanie" class="ukryty">
+    <ul class="lista" id="lista-czytania"></ul>
+  </section>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  let notatki = [];
+  let wybrana = null;
+
+  const el = (id) => document.getElementById(id);
+
+  // --- Przelaczanie sekcji ---
+  function pokazSekcje(ktora) {
+    el('sekcja-notatki').classList.toggle('ukryty', ktora !== 'notatki');
+    el('sekcja-czytanie').classList.toggle('ukryty', ktora !== 'czytanie');
+    el('tab-notatki').classList.toggle('aktywna', ktora === 'notatki');
+    el('tab-czytanie').classList.toggle('aktywna', ktora === 'czytanie');
+    el('nowa').classList.toggle('ukryty', ktora !== 'notatki');
+    if (ktora === 'czytanie') wczytajCzytanie();
+  }
+  el('tab-notatki').addEventListener('click', () => pokazSekcje('notatki'));
+  el('tab-czytanie').addEventListener('click', () => pokazSekcje('czytanie'));
+
+  // --- Notatki ---
+  async function wczytaj(fraza) {
+    notatki = await most.notatkiLista(fraza || '');
+    rysujListe();
+  }
+
+  function rysujListe() {
+    const lista = el('lista-notatek');
+    lista.textContent = '';
+    if (!notatki.length) {
+      const li = document.createElement('li');
+      li.className = 'drobne';
+      li.textContent = 'Brak notatek.';
+      lista.appendChild(li);
+      return;
+    }
+    for (const n of notatki) {
+      const li = document.createElement('li');
+      li.classList.toggle('wybrana', wybrana && n.id === wybrana.id);
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      const tytul = document.createElement('span');
+      tytul.className = 'tytul';
+      tytul.textContent = n.tytul;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = new Date(n.utworzona).toLocaleString('pl-PL')
+        + (n.url ? ' · ' + n.url : '');
+      tresc.append(tytul, meta);
+      if (n.etykiety && n.etykiety.length) {
+        const etykiety = document.createElement('div');
+        etykiety.className = 'etykiety';
+        for (const e of n.etykiety) {
+          const odz = document.createElement('span');
+          odz.className = 'odznaka info';
+          odz.textContent = e;
+          etykiety.appendChild(odz);
+        }
+        tresc.appendChild(etykiety);
+      }
+      li.appendChild(tresc);
+      li.addEventListener('click', () => wybierz(n));
+      lista.appendChild(li);
+    }
+  }
+
+  function wybierz(n) {
+    wybrana = n;
+    el('pole-tytul').value = n.tytul;
+    el('pole-tresc').value = n.tresc;
+    el('pole-etykiety').value = (n.etykiety || []).join(', ');
+    el('zrodlo-notatki').textContent = n.url ? 'Źródło: ' + n.url : '';
+    rysujListe();
+  }
+
+  function czysc() {
+    wybrana = null;
+    el('pole-tytul').value = '';
+    el('pole-tresc').value = '';
+    el('pole-etykiety').value = '';
+    el('zrodlo-notatki').textContent = '';
+    rysujListe();
+    el('pole-tytul').focus();
+  }
+
+  el('nowa').addEventListener('click', czysc);
+  el('szukaj').addEventListener('input', (zd) => wczytaj(zd.target.value));
+
+  el('zapisz').addEventListener('click', async () => {
+    const etykiety = el('pole-etykiety').value.split(',')
+      .map((e) => e.trim()).filter(Boolean);
+    const dane = {
+      tytul: el('pole-tytul').value.trim() || 'Notatka',
+      tresc: el('pole-tresc').value,
+      etykiety,
+    };
+    if (wybrana) await most.notatkiZmien(wybrana.id, dane);
+    else await most.notatkiDodaj(dane);
+    czysc();
+    await wczytaj(el('szukaj').value);
+  });
+
+  el('usun').addEventListener('click', async () => {
+    if (!wybrana) return;
+    await most.notatkiUsun(wybrana.id);
+    czysc();
+    await wczytaj(el('szukaj').value);
+  });
+
+  // --- Lista do przeczytania ---
+  async function wczytajCzytanie() {
+    const pozycje = await most.czytanieLista();
+    const lista = el('lista-czytania');
+    lista.textContent = '';
+    if (!pozycje.length) {
+      const li = document.createElement('li');
+      li.className = 'drobne';
+      li.textContent = 'Lista jest pusta. Dodawaj strony przyciskiem w trybie czytnika.';
+      lista.appendChild(li);
+      return;
+    }
+    for (const p of pozycje) {
+      const li = document.createElement('li');
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      const tytul = document.createElement('span');
+      tytul.className = 'tytul';
+      tytul.textContent = p.tytul;
+      if (p.przeczytana) tytul.style.textDecoration = 'line-through';
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = p.url;
+      tresc.append(tytul, meta);
+      tresc.addEventListener('click', () => most.nawiguj(p.url));
+      li.appendChild(tresc);
+
+      const akcje = document.createElement('div');
+      akcje.className = 'akcje';
+      const oznacz = document.createElement('button');
+      oznacz.textContent = p.przeczytana ? 'Nieprzeczytana' : 'Przeczytana';
+      oznacz.addEventListener('click', async () => {
+        await most.czytanieOznacz(p.id);
+        wczytajCzytanie();
+      });
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => {
+        await most.czytanieUsun(p.id);
+        wczytajCzytanie();
+      });
+      akcje.append(oznacz, usun);
+      li.appendChild(akcje);
+      lista.appendChild(li);
+    }
+  }
+
+  wczytaj('');
+</script>
+</body>
+</html>

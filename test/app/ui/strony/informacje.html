@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - o programie (lynx://informacje) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — O programie</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .czolo { display: flex; align-items: center; gap: var(--dn-od-5); margin-bottom: var(--dn-od-8); }
+    .czolo img { flex: 0 0 auto; }
+    .stopka {
+      margin-top: var(--dn-od-12);
+      padding-top: var(--dn-od-4);
+      border-top: 1px solid var(--dn-obrys);
+      color: var(--dn-tekst-3);
+      font-size: var(--dn-fs-sm);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="strona waska">
+  <div class="czolo">
+    <span class="nazwa-produktu">Danaco Lynx</span>
+  </div>
+
+  <div class="karta-tresci">
+    <h3 style="margin-top:0">Czym jest Danaco Lynx</h3>
+    <p>Firmowa przeglądarka Grupy Danaco. Powłoka na silniku Chromium przez Electron,
+      z wbudowanym modułem <strong>Danaco AI</strong> pracującym na czterech kontach
+      subskrypcyjnych jednocześnie, menedżerem haseł na kluczu systemowym,
+      tarczą prywatności i przestrzeniami roboczymi.</p>
+    <p style="margin-bottom:0">Moduł AI łączy się z rdzeniem <code>danaco-lynx-ai</code>
+      na serwerze firmowym przez sieć WireGuard. Treść stron trafia do modelu wyłącznie
+      wtedy, gdy jawnie włączysz kontekst albo użyjesz narzędzia panelu.</p>
+  </div>
+
+  <h2>Wersje składników</h2>
+  <table>
+    <tbody id="wersje"></tbody>
+  </table>
+
+  <h2>Prywatność</h2>
+  <div class="karta-tresci">
+    <p>Historia, zakładki, notatki, hasła i ustawienia są zapisywane wyłącznie na tym
+      komputerze, w katalogu profilu użytkownika. Hasła szyfruje klucz systemowy
+      (DPAPI, Keychain albo Secret Service).</p>
+    <p>Karty prywatne mają osobną sesję trzymaną w pamięci —
+      nie zostawiają wpisu w historii ani ciasteczek po zamknięciu programu.</p>
+    <p style="margin-bottom:0">Co konkretnie leży na dysku, pokazuje
+      <a href="lynx://dane-witryn">spis danych witryn</a>; ile zajmuje każda karta —
+      <a href="lynx://zadania">menedżer zadań</a>; stan czterech kont AI —
+      <a href="lynx://ai">strona kont</a>.</p>
+  </div>
+
+  <div class="stopka">
+    Danaco Core CRS v0.2.0<br>
+    © 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz
+  </div>
+</div>
+
+<script>
+  const ciało = document.getElementById('wersje');
+
+  function wiersz(nazwa, wartosc) {
+    const tr = document.createElement('tr');
+    const th = document.createElement('th');
+    th.textContent = nazwa;
+    const td = document.createElement('td');
+    td.textContent = wartosc;
+    tr.append(th, td);
+    ciało.appendChild(tr);
+  }
+
+  // Wersje czytamy z procesu - strona ich nie powiela, wiec nie rozjada sie
+  // z rzeczywistoscia po podniesieniu Electrona.
+  window.lynxWewnetrzne.systemWersje().then((w) => {
+    ciało.textContent = '';
+    wiersz('Danaco Lynx', w.aplikacja);
+    wiersz('Electron', w.electron);
+    wiersz('Chromium', w.chromium);
+    wiersz('Node', w.node);
+    wiersz('Platforma', w.platforma);
+    wiersz('Rdzeń Danaco AI', w.rdzenAi || '(nie ustawiono)');
+    wiersz('Katalog profilu', w.profil);
+  });
+</script>
+</body>
+</html>

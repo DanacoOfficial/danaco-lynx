@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - strona ostrzezenia o bledzie certyfikatu (lynx://ostrzezenie-cert)
+     Parametry w query: host, url, blad, wystawca, podmiot.
+     Przycisk wyjatku korzysta z window.lynxWewnetrzne (preload-karta.js). -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Ostrzezenie o certyfikacie - Danaco Lynx</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      background: #10141f;
+      color: #e8ebf2;
+      font: 15px/1.55 "Segoe UI", "Ubuntu", system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main {
+      max-width: 620px;
+      background: #161d2e;
+      border: 1px solid #2a3654;
+      border-top: 4px solid #d95757;
+      border-radius: 10px;
+      padding: 36px 40px;
+    }
+    h1 { font-size: 22px; color: #d95757; margin-bottom: 12px; }
+    p { color: #9aa5bd; margin-bottom: 10px; }
+    dl {
+      background: #10141f;
+      border: 1px solid #2a3654;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 18px 0;
+      font-size: 13px;
+    }
+    dt { color: #6f7a94; margin-top: 8px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+    dt:first-child { margin-top: 0; }
+    dd { color: #e8ebf2; word-break: break-all; }
+    .przyciski { display: flex; gap: 12px; margin-top: 24px; }
+    button {
+      font: inherit;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid #2a3654;
+    }
+    #wroc { background: #c9a24b; border-color: #c9a24b; color: #14192a; font-weight: 700; }
+    #wyjatek { background: transparent; color: #d95757; border-color: #d95757; }
+    #wyjatek:hover { background: #d9575722; }
+    .drobne { font-size: 12px; color: #6f7a94; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Polaczenie nie jest zaufane</h1>
+    <p>Danaco Lynx zablokowal polaczenie, poniewaz certyfikat TLS serwera
+       <strong id="host">?</strong> nie przeszedl weryfikacji.</p>
+
+    <dl>
+      <dt>Adres</dt><dd id="url">?</dd>
+      <dt>Blad weryfikacji</dt><dd id="blad">?</dd>
+      <dt>Wystawca certyfikatu</dt><dd id="wystawca">?</dd>
+      <dt>Podmiot certyfikatu</dt><dd id="podmiot">?</dd>
+    </dl>
+
+    <div class="przyciski">
+      <button id="wroc">Wroc do bezpiecznej strony</button>
+      <button id="wyjatek">Rozumiem ryzyko - dodaj wyjatek dla tego hosta</button>
+    </div>
+    <p class="drobne">Wyjatek jest zapisywany trwale dla tego komputera
+       (profil uzytkownika) i dotyczy wylacznie hosta wskazanego powyzej.</p>
+  </main>
+
+  <script>
+    // Wypelnienie strony parametrami przekazanymi przez certyfikaty.js.
+    const parametry = new URLSearchParams(location.search);
+    const pola = ['host', 'url', 'blad', 'wystawca', 'podmiot'];
+    for (const pole of pola) {
+      document.getElementById(pole).textContent = parametry.get(pole) || 'nieznane';
+    }
+
+    document.getElementById('wroc').addEventListener('click', () => {
+      if (history.length > 1) history.back();
+      else location.href = 'lynx://start';
+    });
+
+    document.getElementById('wyjatek').addEventListener('click', async () => {
+      const host = parametry.get('host');
+      const docelowy = parametry.get('url');
+      if (window.lynxWewnetrzne && host) {
+        await window.lynxWewnetrzne.dodajWyjatekCert(host, docelowy);
+      }
+    });
+  </script>
+</body>
+</html>

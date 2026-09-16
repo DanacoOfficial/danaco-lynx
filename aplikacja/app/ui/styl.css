@@ -1,0 +1,405 @@
+/* ============================================================================
+   Danaco Lynx - motyw powloki UI
+   Stylistyka: ciemna, profesjonalna; akcent granatowo-zloty Danaco.
+   ============================================================================ */
+
+:root {
+  /* Paleta Danaco - warstwa zgodnosci: zmienne powloki wskazuja na tokeny
+     systemu projektowego (--dn-*, plik tokens.css, motyw ciemny przez
+     data-theme="dark" na <html> w index.html). Wartosci zapasowe =
+     dotychczasowa paleta powloki (gdyby tokens.css nie zostal wczytany). */
+  --tlo: var(--dn-tlo, #10141f);                   /* glowne tlo (granat prawie czarny) */
+  --powierzchnia: var(--dn-powierzchnia, #161d2e); /* paski i panele */
+  --powierzchnia-2: var(--dn-granat-600, #1c2740); /* elementy uniesione, karta aktywna */
+  --obrys: var(--dn-obrys, #2a3654);               /* linie podzialu */
+  --granat: var(--dn-granat-500, #24335c);         /* akcent granatowy */
+  --zloto: var(--dn-akcent, #c9a24b);              /* akcent zloty Danaco */
+  --zloto-jasne: var(--dn-zloto-300, #e6c67a);
+  --tekst: var(--dn-tekst, #e8ebf2);
+  --tekst-wtorny: var(--dn-tekst-2, #9aa5bd);
+  --ok: var(--dn-sukces-fg, #4caf7d);
+  --ostrzezenie: var(--dn-ostrz-fg, #e0a63c);
+  --blad: var(--dn-blad-fg, #d95757);
+
+  --wysokosc-paska: 120px; /* kart(40) + adres(48) + zakladki(32); JS obniza do 88 gdy pasek zakladek wylaczony */
+  --szerokosc-panelu: 380px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: var(--tlo);
+  color: var(--tekst);
+  font: 13px/1.45 "Segoe UI", "Ubuntu", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--tekst-wtorny);
+  cursor: pointer;
+  font: inherit;
+}
+button:hover:not(:disabled) { background: var(--powierzchnia-2); color: var(--tekst); }
+button:disabled { opacity: 0.35; cursor: default; }
+
+/* ======================= PASEK GORNY ======================= */
+#pasek-gorny {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--wysokosc-paska);
+  background: var(--powierzchnia);
+  border-bottom: 1px solid var(--obrys);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+}
+
+/* --- Wiersz kart --- */
+#wiersz-kart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 40px;
+  padding: 6px 8px 0;
+}
+#lista-kart { display: flex; gap: 2px; overflow: hidden; flex: 0 1 auto; }
+
+.karta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  min-width: 110px;
+  height: 34px;
+  padding: 0 8px 0 12px;
+  border-radius: 8px 8px 0 0;
+  background: var(--tlo);
+  color: var(--tekst-wtorny);
+  border: 1px solid var(--obrys);
+  border-bottom: none;
+  cursor: pointer;
+  user-select: none;
+}
+.karta.aktywna {
+  background: var(--powierzchnia-2);
+  color: var(--tekst);
+  border-top: 2px solid var(--zloto); /* zloty akcent aktywnej karty */
+}
+.karta .tytul {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.karta .zamknij {
+  width: 18px; height: 18px;
+  line-height: 16px;
+  border-radius: 50%;
+  font-size: 11px;
+  flex: none;
+}
+.karta .wskaznik-ladowania { color: var(--zloto); flex: none; }
+
+#przycisk-nowa-karta {
+  width: 30px; height: 30px;
+  margin-bottom: 2px;
+  font-size: 17px;
+  flex: none;
+}
+
+/* --- Wiersz adresu --- */
+#wiersz-adresu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 48px;
+  padding: 0 10px;
+}
+#wiersz-adresu > button { width: 32px; height: 32px; font-size: 15px; flex: none; }
+
+#przycisk-eadmin {
+  width: auto !important;
+  padding: 0 14px;
+  font-weight: 600;
+  color: var(--zloto);
+  border: 1px solid var(--granat);
+}
+#przycisk-eadmin:hover { border-color: var(--zloto); }
+
+#omnibox {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  background: var(--tlo);
+  border: 1px solid var(--obrys);
+  border-radius: 17px;
+}
+#omnibox:focus-within { border-color: var(--zloto); }
+
+#pole-adresu {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--tekst);
+  font: inherit;
+}
+
+/* Gwiazdka zakladki w omniboksie */
+#przycisk-gwiazdka {
+  width: 24px; height: 24px;
+  flex: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--tekst-wtorny);
+  border-radius: 50%;
+}
+#przycisk-gwiazdka.aktywna { color: var(--zloto); }
+#przycisk-gwiazdka:hover { color: var(--zloto-jasne); }
+
+#przycisk-menu { width: 32px; height: 32px; font-size: 16px; flex: none; }
+
+/* --- Pasek zakladek --- */
+#wiersz-zakladek {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px;
+  border-top: 1px solid var(--obrys);
+  overflow: hidden;
+}
+.zakladka-pasek {
+  max-width: 200px;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--tekst-wtorny);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+.zakladka-pasek:hover { background: var(--powierzchnia-2); color: var(--tekst); border-color: var(--obrys); }
+.zakladki-pusto { color: var(--tekst-wtorny); font-size: 12px; font-style: italic; }
+
+/* --- Menu podreczne --- */
+#menu-podreczne {
+  position: fixed;
+  top: 84px;
+  right: 96px;
+  z-index: 20;
+  min-width: 220px;
+  background: var(--powierzchnia-2);
+  border: 1px solid var(--obrys);
+  border-radius: 8px;
+  padding: 6px;
+  box-shadow: 0 8px 24px #0008;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#menu-podreczne.ukryty { display: none; }
+#menu-podreczne button {
+  text-align: left;
+  padding: 8px 12px;
+  color: var(--tekst);
+  border-radius: 6px;
+}
+#menu-podreczne button:hover { background: var(--granat); }
+#menu-podreczne hr { border: none; border-top: 1px solid var(--obrys); margin: 4px 2px; }
+
+/* Wskaznik klodki (stan certyfikatu / schematu) */
+#klodka { width: 14px; height: 14px; flex: none; border-radius: 3px; }
+.klodka-bezpieczna    { background: var(--ok); clip-path: polygon(20% 45%, 80% 45%, 80% 100%, 20% 100%, 20% 45%, 35% 45%, 35% 25%, 65% 25%, 65% 45%); }
+.klodka-niebezpieczna { background: var(--blad); clip-path: polygon(45% 0, 55% 0, 55% 65%, 45% 65%, 45% 0, 45% 80%, 55% 80%, 55% 95%, 45% 95%); }
+.klodka-ostrzezenie   { background: var(--ostrzezenie); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.klodka-lokalna       { background: var(--zloto); clip-path: circle(40%); }
+.klodka-nieznana      { background: var(--tekst-wtorny); clip-path: circle(30%); }
+
+/* ======================= PANEL E-ADMINISTRATORA ======================= */
+#panel-eadmin {
+  position: fixed;
+  top: var(--wysokosc-paska);
+  right: 0;
+  bottom: 0;
+  width: var(--szerokosc-panelu);
+  background: var(--powierzchnia);
+  border-left: 1px solid var(--obrys);
+  display: flex;
+  flex-direction: column;
+  z-index: 9;
+}
+#panel-eadmin.ukryty { display: none; }
+
+#eadmin-naglowek {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 2px solid var(--zloto);
+  background: linear-gradient(180deg, var(--granat), var(--powierzchnia));
+}
+#eadmin-naglowek h2 { font-size: 15px; letter-spacing: 0.4px; }
+#eadmin-zamknij { width: 28px; height: 28px; }
+
+#eadmin-stan { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+.stan-online     { color: var(--ok); }
+.stan-offline    { color: var(--blad); }
+.stan-laczenie   { color: var(--ostrzezenie); }
+.stan-rozlaczony { color: var(--tekst-wtorny); }
+
+/* --- Pasek biegu (trwajacy bieg + Stop) --- */
+#eadmin-bieg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--powierzchnia-2);
+  border-bottom: 1px solid var(--obrys);
+  font-size: 12px;
+  color: var(--tekst-wtorny);
+}
+#eadmin-bieg.ukryty { display: none; }
+#eadmin-bieg #eadmin-bieg-opis { flex: 1; }
+.bieg-wskaznik {
+  width: 10px; height: 10px; flex: none; border-radius: 50%;
+  background: var(--zloto);
+  animation: pulsuj 1s ease-in-out infinite;
+}
+#eadmin-stop {
+  padding: 3px 12px;
+  border: 1px solid var(--blad);
+  color: var(--blad);
+  font-weight: 600;
+}
+#eadmin-stop:hover { background: var(--blad) !important; color: #fff; }
+@keyframes pulsuj { 0%,100% { opacity: 1; } 50% { opacity: 0.25; } }
+
+#eadmin-historia {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wiadomosc {
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.wiadomosc.od-uzytkownika {
+  align-self: flex-end;
+  background: var(--granat);
+  border: 1px solid var(--obrys);
+}
+.wiadomosc.od-hub,
+.wiadomosc.od-rdzenia {
+  align-self: flex-start;
+  background: var(--powierzchnia-2);
+  border-left: 3px solid var(--zloto);
+}
+.wiadomosc.systemowa {
+  align-self: center;
+  color: var(--tekst-wtorny);
+  font-size: 11px;
+  font-style: italic;
+  background: none;
+}
+.wiadomosc.blad {
+  align-self: flex-start;
+  background: #2a1720;
+  border-left: 3px solid var(--blad);
+  color: var(--tekst);
+}
+.wiadomosc .tresc { display: block; white-space: pre-wrap; word-break: break-word; }
+.wiadomosc .czas { display: block; font-size: 10px; color: var(--tekst-wtorny); margin-top: 4px; }
+.wiadomosc.w-kolejce { opacity: 0.55; }
+
+#eadmin-kompozytor {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--obrys);
+}
+#eadmin-mikrofon {
+  width: 38px; height: 38px; flex: none;
+  font-size: 17px;
+  border: 1px solid var(--obrys);
+  border-radius: 8px;
+}
+#eadmin-mikrofon:hover { border-color: var(--zloto); color: var(--zloto); }
+#eadmin-mikrofon.aktywny {
+  border-color: var(--blad);
+  color: var(--blad);
+  animation: pulsuj 1s ease-in-out infinite;
+}
+#eadmin-nasluch {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px 8px;
+  font-size: 11px;
+  color: var(--ostrzezenie);
+}
+#eadmin-nasluch.ukryty { display: none; }
+.nasluch-kropka {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: var(--blad);
+  animation: pulsuj 0.9s ease-in-out infinite;
+}
+#eadmin-pole {
+  flex: 1;
+  resize: none;
+  background: var(--tlo);
+  border: 1px solid var(--obrys);
+  border-radius: 8px;
+  color: var(--tekst);
+  padding: 8px 10px;
+  font: inherit;
+  outline: none;
+}
+#eadmin-pole:focus { border-color: var(--zloto); }
+#eadmin-wyslij {
+  padding: 0 16px;
+  background: var(--zloto);
+  color: #14192a;
+  font-weight: 700;
+  border-radius: 8px;
+}
+#eadmin-wyslij:hover { background: var(--zloto-jasne) !important; color: #14192a; }
+
+#eadmin-ustawienia {
+  border-top: 1px solid var(--obrys);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--tekst-wtorny);
+}
+#eadmin-ustawienia summary { cursor: pointer; }
+#eadmin-ustawienia label { display: block; margin: 8px 0 2px; }
+#eadmin-ustawienia input {
+  width: 100%;
+  background: var(--tlo);
+  border: 1px solid var(--obrys);
+  border-radius: 6px;
+  color: var(--tekst);
+  padding: 5px 8px;
+  font: inherit;
+}
+#ust-zapisz {
+  margin-top: 8px;
+  padding: 5px 14px;
+  border: 1px solid var(--granat);
+  color: var(--zloto);
+}

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - tarcza prywatnosci (lynx://tarcza) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Tarcza prywatności</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .liczby { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--dn-od-4); margin-bottom: var(--dn-od-6); }
+    .kafel { background: var(--dn-powierzchnia); border: 1px solid var(--dn-obrys); border-radius: var(--dn-r-lg); padding: var(--dn-od-5); }
+    .kafel .wartosc { font-size: var(--dn-fs-3xl); font-weight: var(--dn-fw-bold); color: var(--dn-akcent-txt); line-height: 1; }
+    .kafel .etykieta { display: block; margin-top: var(--dn-od-2); color: var(--dn-tekst-2); font-size: var(--dn-fs-sm); }
+    .dodaj { display: flex; gap: var(--dn-od-2); align-items: flex-end; }
+    .dodaj label.pole { flex: 1 1 auto; margin-bottom: 0; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Tarcza prywatności</h1>
+      <p class="podtytul">Blokowanie żądań do znanych domen śledzących i reklamowych.
+        Dopasowanie po nazwie domeny — bez pobierania zewnętrznych list filtrów.</p>
+    </div>
+  </div>
+
+  <div class="liczby">
+    <div class="kafel"><span class="wartosc" id="l-domen">—</span><span class="etykieta">domen na liście</span></div>
+    <div class="kafel"><span class="wartosc" id="l-zablokowane">—</span><span class="etykieta">zablokowanych na tej witrynie</span></div>
+    <div class="kafel"><span class="wartosc" id="l-wyjatki">—</span><span class="etykieta">witryn z wyłączoną tarczą</span></div>
+  </div>
+
+  <div class="karta-tresci">
+    <label class="przelacznik">
+      <input type="checkbox" id="globalna">
+      <span>Tarcza włączona globalnie</span>
+    </label>
+    <p class="drobne" style="margin:0">
+      Żądanie pierwszej strony nigdy nie jest blokowane — inaczej wpisanie adresu
+      z listy uniemożliwiłoby wejście na nią wprost.
+    </p>
+  </div>
+
+  <h2>Własne domeny</h2>
+  <div class="karta-tresci">
+    <div class="dodaj">
+      <label class="pole">
+        <span>Domena do zablokowania <span class="wskazowka">(dopasowanie obejmuje poddomeny)</span></span>
+        <input id="domena" type="text" placeholder="np. przyklad-sledzacy.pl">
+      </label>
+      <button id="dodaj" class="glowny">Dodaj</button>
+    </div>
+    <ul class="lista" id="lista-wlasnych" style="margin-top: var(--dn-od-4)"></ul>
+  </div>
+
+  <h2>Witryny z wyłączoną tarczą</h2>
+  <ul class="lista" id="lista-wyjatkow"></ul>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  function pustaPozycja(tekst) {
+    const li = document.createElement('li');
+    li.className = 'drobne';
+    li.textContent = tekst;
+    return li;
+  }
+
+  async function wczytaj() {
+    const stan = await most.tarczaStan();
+    const podsumowanie = await most.tarczaPodsumowanie();
+
+    el('l-domen').textContent = String(stan.liczbaDomen);
+    el('l-zablokowane').textContent = String(podsumowanie.razem);
+    el('l-wyjatki').textContent = String(stan.witrynyWylaczone.length);
+    el('globalna').checked = stan.wlaczona;
+
+    const wlasne = el('lista-wlasnych');
+    wlasne.textContent = '';
+    if (!stan.domenyWlasne.length) {
+      wlasne.appendChild(pustaPozycja('Brak własnych domen — działa sama lista wbudowana.'));
+    }
+    for (const d of stan.domenyWlasne) {
+      const li = document.createElement('li');
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      tresc.textContent = d;
+      li.appendChild(tresc);
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => { await most.tarczaUsunDomene(d); wczytaj(); });
+      li.appendChild(usun);
+      wlasne.appendChild(li);
+    }
+
+    const wyjatki = el('lista-wyjatkow');
+    wyjatki.textContent = '';
+    if (!stan.witrynyWylaczone.length) {
+      wyjatki.appendChild(pustaPozycja('Tarcza działa na wszystkich witrynach.'));
+    }
+    for (const h of stan.witrynyWylaczone) {
+      const li = document.createElement('li');
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      tresc.textContent = h;
+      li.appendChild(tresc);
+      wyjatki.appendChild(li);
+    }
+  }
+
+  el('globalna').addEventListener('change', async () => {
+    await most.tarczaPrzelaczGlobalnie();
+    wczytaj();
+  });
+  el('dodaj').addEventListener('click', async () => {
+    const d = el('domena').value.trim();
+    if (!d) return;
+    const ok = await most.tarczaDodajDomene(d);
+    if (ok) el('domena').value = '';
+    wczytaj();
+  });
+  el('domena').addEventListener('keydown', (zd) => {
+    if (zd.key === 'Enter') el('dodaj').click();
+  });
+
+  wczytaj();
+</script>
+</body>
+</html>

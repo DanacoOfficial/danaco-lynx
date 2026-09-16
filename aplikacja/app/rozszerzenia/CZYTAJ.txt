@@ -1,0 +1,27 @@
+Katalog rozszerzen Danaco Lynx (WBUDOWANE / firmowe)
+====================================================
+
+Kazde ROZPAKOWANE rozszerzenie Chrome umiesc w osobnym podkatalogu, np.:
+
+  rozszerzenia/
+    ublock-origin-lite/
+      manifest.json
+      ...
+
+Rozszerzenia z TEGO katalogu sa "wbudowane" (firmowe): ladowane automatycznie
+przy starcie. Mozna je wylaczyc w menedzerze, ale nie usunac z dysku.
+
+Rozszerzenia dogrywane przez uzytkownika ("Zaladuj rozpakowane" na stronie
+lynx://rozszerzenia) sa kopiowane do profilu: userData/rozszerzenia/<nazwa>/ i
+tam zyja niezaleznie od tego katalogu.
+
+Menedzer: otworz  lynx://rozszerzenia  (menu → Rozszerzenia). Pozwala:
+  - wlaczac/wylaczac (stan trwaly w userData/rozszerzenia.json),
+  - usuwac (wtyczki uzytkownika kasuja pliki; wbudowane tylko trwale wylacza),
+  - "Zaladuj rozpakowane" (wybor katalogu przez dialog systemowy),
+  - podejrzec uprawnienia (permissions / host_permissions).
+
+Brak Chrome Web Store - plik .crx nalezy rozpakowac recznie (to archiwum ZIP
+z naglowkiem; zmien rozszerzenie na .zip i rozpakuj). Manifest V3 jest wspierany
+czesciowo (ograniczenia API chrome.* w Electronie - szczegoly w
+dokumentacja/ARCHITEKTURA.md).

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - zrzuty ekranu i wydruki PDF (lynx://zrzuty) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Zrzuty</title>
+  <link rel="stylesheet" href="/wspolny.css">
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Zrzuty i wydruki</h1>
+      <p class="podtytul">Pliki zapisane z przeglądarki. Leżą w katalogu profilu, w podkatalogu <code>zrzuty</code>.</p>
+    </div>
+    <div class="naglowek-akcje">
+      <span class="drobne">Nowy zrzut: <kbd>Ctrl+Shift+S</kbd> · wydruk do PDF: <kbd>Ctrl+P</kbd></span>
+    </div>
+  </div>
+
+  <ul class="lista" id="lista"></ul>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  async function wczytaj() {
+    const pozycje = await most.zrzutyLista();
+    const lista = el('lista');
+    lista.textContent = '';
+    if (!pozycje.length) {
+      const li = document.createElement('li');
+      li.className = 'drobne';
+      li.textContent = 'Brak zapisanych plików.';
+      lista.appendChild(li);
+      return;
+    }
+    for (const z of pozycje) {
+      const li = document.createElement('li');
+
+      const odznaka = document.createElement('span');
+      odznaka.className = 'odznaka ' + (z.rodzaj === 'pdf' ? 'ostrzezenie' : 'info');
+      odznaka.textContent = z.rodzaj.toUpperCase();
+      li.appendChild(odznaka);
+
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      const tytul = document.createElement('span');
+      tytul.className = 'tytul';
+      tytul.textContent = z.tytul || z.nazwa;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = new Date(z.utworzony).toLocaleString('pl-PL') + ' · ' + z.url;
+      tresc.append(tytul, meta);
+      li.appendChild(tresc);
+
+      const akcje = document.createElement('div');
+      akcje.className = 'akcje';
+      const folder = document.createElement('button');
+      folder.textContent = 'Pokaż w folderze';
+      folder.addEventListener('click', () => most.zrzutyOtworzFolder(z.id));
+      const zrodlo = document.createElement('button');
+      zrodlo.textContent = 'Otwórz stronę';
+      zrodlo.addEventListener('click', () => most.nawiguj(z.url));
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => {
+        await most.zrzutyUsun(z.id);
+        wczytaj();
+      });
+      akcje.append(zrodlo, folder, usun);
+      li.appendChild(akcje);
+      lista.appendChild(li);
+    }
+  }
+
+  wczytaj();
+</script>
+</body>
+</html>

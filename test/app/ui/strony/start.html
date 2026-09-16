@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - strona startowa / nowej karty (lynx://start)
+     Znak marki, wyszukiwarka, zegar, kafle zakladek, najczesciej odwiedzanych
+     i listy do przeczytania. Dane przez window.lynxWewnetrzne. -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Start</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    body {
+      background:
+        radial-gradient(ellipse at 50% -10%, var(--dn-powierzchnia) 0%, var(--dn-tlo) 62%);
+      min-height: 100vh;
+    }
+    #zegar { position: fixed; top: var(--dn-od-5); right: var(--dn-od-6); text-align: right; }
+    #zegar .godzina {
+      font-size: var(--dn-fs-2xl);
+      font-weight: var(--dn-fw-normal);
+      letter-spacing: 2px;
+    }
+    #zegar .data { font-size: var(--dn-fs-sm); color: var(--dn-tekst-3); }
+
+    main { max-width: 900px; margin: 0 auto; padding: 12vh var(--dn-od-6) var(--dn-od-12); }
+    .czolo { text-align: center; margin-bottom: var(--dn-od-8); }
+
+    form { display: flex; gap: var(--dn-od-2); max-width: 620px; margin: 0 auto; }
+    #pole-szukaj { height: 48px; border-radius: var(--dn-r-pill); padding: 0 var(--dn-od-5); font-size: var(--dn-fs-md); }
+    form button { height: 48px; padding: 0 var(--dn-od-6); border-radius: var(--dn-r-pill); }
+
+    .szybkie { display: flex; justify-content: center; gap: var(--dn-od-2); margin-top: var(--dn-od-4); flex-wrap: wrap; }
+    .szybkie button { border-radius: var(--dn-r-pill); font-size: var(--dn-fs-sm); padding: var(--dn-od-1) var(--dn-od-4); }
+
+    section { margin-top: var(--dn-od-10); }
+    section h2 {
+      margin: 0 0 var(--dn-od-3);
+      font-size: var(--dn-fs-xs);
+      text-transform: uppercase;
+      letter-spacing: var(--dn-ls-caps);
+      color: var(--dn-tekst-3);
+      font-weight: var(--dn-fw-semibold);
+    }
+    .kafle { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--dn-od-3); }
+    .kafel {
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: var(--dn-od-3) var(--dn-od-4);
+      background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys);
+      border-radius: var(--dn-r-md);
+      transition: border-color var(--dn-czas-2) var(--dn-ease), transform var(--dn-czas-2) var(--dn-ease);
+    }
+    .kafel:hover { border-color: var(--dn-akcent-obrys); transform: translateY(-1px); }
+    .kafel .nazwa {
+      display: block;
+      font-weight: var(--dn-fw-medium);
+      color: var(--dn-tekst);
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .kafel .adres {
+      display: block;
+      margin-top: 2px;
+      font-size: var(--dn-fs-xs);
+      color: var(--dn-tekst-3);
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div id="zegar">
+    <div class="godzina" id="godzina">--:--</div>
+    <div class="data" id="data"></div>
+  </div>
+
+  <main>
+    <div class="czolo">
+      <span class="nazwa-produktu">Danaco Lynx</span>
+    </div>
+
+    <form id="formularz">
+      <input id="pole-szukaj" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Wyszukaj lub wpisz adres" aria-label="Wyszukiwarka">
+      <button type="submit" class="glowny">Szukaj</button>
+    </form>
+
+    <div class="szybkie">
+      <button data-cel="lynx://notatki">Notatnik</button>
+      <button data-cel="lynx://przestrzenie">Przestrzenie</button>
+      <button data-cel="lynx://historia">Historia</button>
+      <button data-cel="lynx://zakladki">Zakładki</button>
+      <button data-cel="lynx://tarcza">Tarcza</button>
+      <button data-cel="lynx://dane-witryn">Dane witryn</button>
+      <button data-cel="lynx://zadania">Zadania</button>
+      <button data-cel="lynx://ai">Konta AI</button>
+      <button data-cel="lynx://skroty">Skróty</button>
+    </div>
+
+    <section id="sekcja-zakladki">
+      <h2>Zakładki</h2>
+      <div class="kafle" id="kafle-zakladki"></div>
+    </section>
+
+    <section id="sekcja-czesto">
+      <h2>Najczęściej odwiedzane</h2>
+      <div class="kafle" id="kafle-czesto"></div>
+    </section>
+
+    <section id="sekcja-czytanie" class="ukryty">
+      <h2>Do przeczytania</h2>
+      <div class="kafle" id="kafle-czytanie"></div>
+    </section>
+  </main>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  // --- Zegar ---
+  function zegar() {
+    const teraz = new Date();
+    el('godzina').textContent = teraz.toLocaleTimeString('pl-PL',
+      { hour: '2-digit', minute: '2-digit' });
+    // Tylko dzien tygodnia z wielkiej litery: po polsku miesiac zostaje maly.
+    const data = teraz.toLocaleDateString('pl-PL',
+      { weekday: 'long', day: 'numeric', month: 'long' });
+    el('data').textContent = data.charAt(0).toUpperCase() + data.slice(1);
+  }
+  zegar();
+  setInterval(zegar, 20000);
+
+  // --- Wyszukiwanie ---
+  el('formularz').addEventListener('submit', (zd) => {
+    zd.preventDefault();
+    const tekst = el('pole-szukaj').value.trim();
+    if (tekst) most.nawiguj(tekst);
+  });
+  el('pole-szukaj').focus();
+
+  for (const przycisk of document.querySelectorAll('.szybkie button')) {
+    przycisk.addEventListener('click', () => most.nawiguj(przycisk.dataset.cel));
+  }
+
+  // --- Kafle ---
+  function kafel(nazwa, adres) {
+    const przycisk = document.createElement('button');
+    przycisk.className = 'kafel';
+    przycisk.title = adres;
+    const n = document.createElement('span');
+    n.className = 'nazwa';
+    n.textContent = nazwa || adres;
+    const a = document.createElement('span');
+    a.className = 'adres';
+    try { a.textContent = new URL(adres).hostname; } catch { a.textContent = adres; }
+    przycisk.append(n, a);
+    przycisk.addEventListener('click', () => most.nawiguj(adres));
+    return przycisk;
+  }
+
+  function wypelnij(idSekcji, idKafli, pozycje) {
+    const pojemnik = el(idKafli);
+    pojemnik.textContent = '';
+    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return; }
+    el(idSekcji).classList.remove('ukryty');
+    for (const p of pozycje) pojemnik.appendChild(kafel(p.nazwa, p.adres));
+  }
+
+  most.zakladkiLista().then((lista) => {
+    wypelnij('sekcja-zakladki', 'kafle-zakladki',
+      lista.slice(0, 12).map((z) => ({ nazwa: z.tytul || z.url, adres: z.url })));
+  });
+
+  most.historiaLista({ limit: 500 }).then((wpisy) => {
+    // Czestosc liczona z historii: ile razy pojawil sie dany adres.
+    const licznik = new Map();
+    for (const w of wpisy) {
+      if (!/^https?:/i.test(w.url)) continue;
+      const wpis = licznik.get(w.url) || { ile: 0, tytul: '' };
+      wpis.ile += 1;
+      // Historia jest odwrocona (najnowsze pierwsze), wiec pierwszy napotkany
+      // tytul jest najswiezszy - i tylko on nas interesuje.
+      if (!wpis.tytul && w.tytul) wpis.tytul = w.tytul;
+      licznik.set(w.url, wpis);
+    }
+    const najczestsze = [...licznik.entries()]
+      .sort((a, b) => b[1].ile - a[1].ile)
+      .slice(0, 12)
+      .map(([adres, w]) => ({ nazwa: w.tytul || adres, adres }));
+    wypelnij('sekcja-czesto', 'kafle-czesto', najczestsze);
+  });
+
+  most.czytanieLista().then((pozycje) => {
+    wypelnij('sekcja-czytanie', 'kafle-czytanie',
+      pozycje.filter((p) => !p.przeczytana).slice(0, 8)
+        .map((p) => ({ nazwa: p.tytul, adres: p.url })));
+  });
+</script>
+</body>
+</html>

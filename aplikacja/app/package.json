@@ -1,0 +1,78 @@
+{
+  "name": "danaco-lynx",
+  "productName": "Danaco Lynx",
+  "version": "0.1.0",
+  "description": "Danaco Lynx - firmowa przegladarka internetowa na silniku Chromium (Electron) z panelem E-Administratora.",
+  "main": "main.js",
+  "author": "Danaco Group <support@danaco-core.pl>",
+  "homepage": "https://danaco-core.pl",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --linux AppImage --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "pl.danaco.lynx",
+    "productName": "Danaco Lynx",
+    "electronVersion": "37.10.3",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!tls/**",
+      "!rozszerzenia/**",
+      "!test/**",
+      "!build/**",
+      "!dist/**",
+      "!**/*.bak*",
+      "!**/*.log"
+    ],
+    "extraResources": [
+      {
+        "from": "tls",
+        "to": "tls"
+      },
+      {
+        "from": "rozszerzenia",
+        "to": "rozszerzenia",
+        "filter": [
+          "**/*",
+          "!**/*.bak*",
+          "!**/*.log"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Network",
+      "icon": "build/icon.png",
+      "synopsis": "Firmowa przegladarka Danaco Lynx",
+      "maintainer": "Danaco Group <support@danaco-core.pl>"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "${productName}-${version}-win-x64-setup.${ext}"
+    }
+  },
+  "dependencies": {
+    "electron-chrome-extensions": "^4.9.0",
+    "ws": "^8.21.1"
+  }
+}

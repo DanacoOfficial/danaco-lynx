@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Danaco Lynx - dane witryn (lynx://dane-witryn) -->
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Danaco Lynx — Dane witryn</title>
+  <link rel="stylesheet" href="/wspolny.css">
+  <style>
+    .szukajka { display: flex; gap: 8px; margin: 12px 0; }
+    .szukajka input { flex: 1; }
+    .liczba { color: var(--dn-tekst-3); font-variant-numeric: tabular-nums; }
+    .znacznik { color: var(--dn-tekst-3); font-size: 12px; }
+  </style>
+</head>
+<body>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Dane witryn</h1>
+      <p class="podtytul">Kto trzyma ciasteczka i magazyny lokalne na tym komputerze.
+        Usunięcie wpisu wylogowuje z danej witryny i cofa jej zgody.</p>
+    </div>
+    <button id="wyczysc-wszystko" class="niebezpieczny">Usuń dane wszystkich witryn</button>
+  </div>
+
+  <div class="szukajka">
+    <input id="filtr" type="search" placeholder="Filtruj po domenie" autocomplete="off">
+    <span id="podsumowanie" class="liczba"></span>
+  </div>
+
+  <table id="tabela">
+    <thead>
+      <tr><th>Witryna</th><th>Ciasteczka</th><th>Zgody</th><th>Najdłużej do</th><th></th></tr>
+    </thead>
+    <tbody id="ciało"></tbody>
+  </table>
+  <p id="pusto" class="pusto ukryty">Żadna witryna nie zapisała jeszcze danych.</p>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+  let wszystkie = [];
+
+  function data(sekundy) {
+    if (!sekundy) return '—';
+    return new Date(sekundy * 1000).toLocaleDateString('pl-PL');
+  }
+
+  function pasuje(poz, fraza) {
+    return !fraza || poz.domena.includes(fraza);
+  }
+
+  function rysuj() {
+    const fraza = el('filtr').value.trim().toLowerCase();
+    const pozycje = wszystkie.filter((p) => pasuje(p, fraza));
+    const ciało = el('ciało');
+    ciało.textContent = '';
+    el('pusto').classList.toggle('ukryty', pozycje.length > 0);
+    el('tabela').classList.toggle('ukryty', pozycje.length === 0);
+    const suma = pozycje.reduce((s, p) => s + p.ciasteczka, 0);
+    el('podsumowanie').textContent = pozycje.length + ' witryn, ' + suma + ' ciasteczek';
+
+    for (const p of pozycje) {
+      const tr = document.createElement('tr');
+
+      const tdDomena = document.createElement('td');
+      tdDomena.textContent = p.domena;
+      if (p.bezpieczne) {
+        const zn = document.createElement('span');
+        zn.className = 'znacznik';
+        zn.textContent = ' (HTTPS)';
+        tdDomena.appendChild(zn);
+      }
+      tr.appendChild(tdDomena);
+
+      const tdCiastka = document.createElement('td');
+      tdCiastka.className = 'liczba';
+      // Sesyjne znikają przy zamknięciu programu, trwałe zostają na dysku.
+      tdCiastka.textContent = p.ciasteczka + (p.trwale ? ' (trwałych: ' + p.trwale + ')' : '');
+      tr.appendChild(tdCiastka);
+
+      const tdZgody = document.createElement('td');
+      tdZgody.className = 'liczba';
+      tdZgody.textContent = p.uprawnienia || '—';
+      tr.appendChild(tdZgody);
+
+      const tdWygasa = document.createElement('td');
+      tdWygasa.textContent = data(p.wygasa);
+      tr.appendChild(tdWygasa);
+
+      const tdAkcje = document.createElement('td');
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń dane';
+      usun.addEventListener('click', async () => {
+        usun.disabled = true;
+        await most.daneWitrynWyczysc(p.domena);
+        wczytaj();
+      });
+      tdAkcje.appendChild(usun);
+      tr.appendChild(tdAkcje);
+
+      ciało.appendChild(tr);
+    }
+  }
+
+  async function wczytaj() {
+    wszystkie = await most.daneWitrynSpis();
+    rysuj();
+  }
+
+  el('filtr').addEventListener('input', rysuj);
+  el('wyczysc-wszystko').addEventListener('click', async () => {
+    await most.wyczyscWszystko();
+    wczytaj();
+  });
+
+  wczytaj();
+</script>
+</body>
+</html>

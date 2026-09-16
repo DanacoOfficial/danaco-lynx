@@ -1,0 +1,36 @@
+[Unit]
+Description=Danaco Lynx AI - rdzen czterech torow kont dla przegladarki Danaco Lynx
+Documentation=file:/srv/danaco/danaco-lynx/ai/CZYTAJ.md
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/srv/danaco/danaco-lynx/ai
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 /srv/danaco/danaco-lynx/ai/serwer.py \
+    --port 8791 \
+    --host 127.0.0.1 \
+    --host 10.66.0.1 \
+    --silnik claude \
+    --katalog /srv/danaco/danaco-lynx/ai/praca
+Restart=on-failure
+RestartSec=5
+
+# Usluga trzyma cztery dlugozyjace procesy `claude`; zamkniecie musi dac im
+# czas na domkniecie biezacych biegow.
+KillMode=mixed
+TimeoutStopSec=30
+
+# Ograniczenia srodowiska. Katalogi profili kont MUSZA byc zapisywalne - Claude
+# Code odswieza w nich poswiadczenia i stan sesji; przy dostepie tylko do odczytu
+# tory przestaja sie uwierzytelniac. PrivateTmp jest wylaczone, bo `claude`
+# uzywa /tmp na gniazda robocze wspoldzielone z narzedziami.
+NoNewPrivileges=true
+ProtectSystem=full
+ReadWritePaths=/srv/danaco/danaco-lynx/ai /srv/danaco/danaco-hub/aplikacja/.claude-eadmin /srv/danaco/danaco-hub/aplikacja/.claude-eadmin-group /srv/danaco/danaco-hub/aplikacja/.claude-eadmin-dnacompl /home/ubuntu/.claude
+
+[Install]
+WantedBy=multi-user.target
