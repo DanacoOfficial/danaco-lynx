@@ -43,6 +43,10 @@ class MenedzerKart {
     this.aktywnaId = null;
     /** Druga karta widoku dzielonego (null = widok pojedynczy). */
     this.podzialId = null;
+    /** Widok gospodarza DevTools (null = narzedzia zamkniete). */
+    this.widokNarzedzi = null;
+    this.trybNarzedzi = 'prawo';
+    this.kartaNarzedzi = null;
     /** Uklad podzialu: 'pion' (obok siebie) albo 'poziom' (jeden nad drugim). */
     this.podzialUklad = 'pion';
     /** Udzial pierwszego widoku w podziale (0.2-0.8). */
@@ -67,27 +71,46 @@ class MenedzerKart {
     const druga = this.podzialId != null ? this.karty.get(this.podzialId) : null;
     if (!aktywna) return;
 
+    // Panel narzedzi zabiera polowe obszaru (prawa albo dolna); reszta zostaje
+    // dla karty i ewentualnego podzialu.
+    let obszar = this.obszar;
+    if (this.widokNarzedzi) {
+      if (this.trybNarzedzi === 'dol') {
+        const wysokosc = Math.floor(this.obszar.height / 2);
+        obszar = { ...this.obszar, height: this.obszar.height - wysokosc };
+        this.widokNarzedzi.setBounds({
+          ...this.obszar, y: this.obszar.y + obszar.height, height: wysokosc,
+        });
+      } else {
+        const szerokosc = Math.floor(this.obszar.width / 2);
+        obszar = { ...this.obszar, width: this.obszar.width - szerokosc };
+        this.widokNarzedzi.setBounds({
+          ...this.obszar, x: this.obszar.x + obszar.width, width: szerokosc,
+        });
+      }
+    }
+
     if (!druga) {
-      aktywna.widok.setBounds(this.obszar);
+      aktywna.widok.setBounds(obszar);
       return;
     }
     const udzial = Math.min(0.8, Math.max(0.2, Number(this.podzialProporcja) || 0.5));
     if (this.podzialUklad === 'poziom') {
-      const gora = Math.floor(this.obszar.height * udzial);
-      aktywna.widok.setBounds({ ...this.obszar, height: gora });
+      const gora = Math.floor(obszar.height * udzial);
+      aktywna.widok.setBounds({ ...obszar, height: gora });
       druga.widok.setBounds({
-        ...this.obszar,
-        y: this.obszar.y + gora,
-        height: this.obszar.height - gora,
+        ...obszar,
+        y: obszar.y + gora,
+        height: obszar.height - gora,
       });
       return;
     }
-    const lewa = Math.floor(this.obszar.width * udzial);
-    aktywna.widok.setBounds({ ...this.obszar, width: lewa });
+    const lewa = Math.floor(obszar.width * udzial);
+    aktywna.widok.setBounds({ ...obszar, width: lewa });
     druga.widok.setBounds({
-      ...this.obszar,
-      x: this.obszar.x + lewa,
-      width: this.obszar.width - lewa,
+      ...obszar,
+      x: obszar.x + lewa,
+      width: obszar.width - lewa,
     });
   }
 
@@ -431,18 +454,56 @@ class MenedzerKart {
    * Zwraca stan po przelaczeniu.
    */
   przelaczNarzedzia(tryb) {
-    const wc = this.aktywnaTresc();
-    if (!wc) return false;
-    if (wc.isDevToolsOpened()) { wc.closeDevTools(); return false; }
-    const tryby = { prawo: 'right', dol: 'bottom', okno: 'detach', lewo: 'left' };
-    wc.openDevTools({ mode: tryby[String(tryb || 'prawo')] || 'right' });
+    const karta = this._aktywna();
+    if (!karta || karta.widok.webContents.isDestroyed()) return false;
+    const wc = karta.widok.webContents;
+
+    if (this.widokNarzedzi) {
+      this._zamknijNarzedzia();
+      return false;
+    }
+
+    // BaseWindow + WebContentsView: dokowane tryby openDevTools bywaja
+    // ignorowane (sprawdzone - isDevToolsOpened zostawalo false). Pewna droga
+    // jest wlasny widok gospodarza: setDevToolsWebContents + tryb 'detach',
+    // a rozmieszczeniem zajmuje sie menedzer kart razem z kartami.
+    const gospodarz = new WebContentsView();
+    this.widokNarzedzi = gospodarz;
+    this.trybNarzedzi = String(tryb || 'prawo');
+    this.kartaNarzedzi = karta.id;
+    this.okno.contentView.addChildView(gospodarz);
+    wc.setDevToolsWebContents(gospodarz.webContents);
+    wc.openDevTools({ mode: 'detach' });
+    gospodarz.webContents.once('destroyed', () => {
+      if (this.widokNarzedzi === gospodarz) this.widokNarzedzi = null;
+    });
+    wc.once('devtools-closed', () => {
+      if (this.widokNarzedzi === gospodarz) this._zamknijNarzedzia();
+    });
+    this._rozmiescWidoki();
     return true;
+  }
+
+  /** Zamyka panel narzedzi i sprzata jego widok. */
+  _zamknijNarzedzia() {
+    const gospodarz = this.widokNarzedzi;
+    this.widokNarzedzi = null;
+    const karta = this.karty.get(this.kartaNarzedzi);
+    this.kartaNarzedzi = null;
+    if (karta && !karta.widok.webContents.isDestroyed()
+        && karta.widok.webContents.isDevToolsOpened()) {
+      karta.widok.webContents.closeDevTools();
+    }
+    if (gospodarz) {
+      this.okno.contentView.removeChildView(gospodarz);
+      if (!gospodarz.webContents.isDestroyed()) gospodarz.webContents.close();
+    }
+    this._rozmiescWidoki();
   }
 
   /** Czy DevTools aktywnej karty sa otwarte (stan przycisku w powloce). */
   czyNarzedzia() {
-    const wc = this.aktywnaTresc();
-    return Boolean(wc && wc.isDevToolsOpened());
+    return Boolean(this.widokNarzedzi);
   }
 
   /** Otwiera DevTools na elemencie pod kursorem (menu kontekstowe strony). */

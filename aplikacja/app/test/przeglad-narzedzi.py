@@ -118,10 +118,15 @@ def main():
     ocen(ui, "window.lynx.przelaczPanel(false)")
     ocen(ui, "window.lynx.konsola.wyczysc()")
 
-    zablokowane = ocen(ui, "window.lynx.nawiguj('lynx://skroty')"
-                           ".then(() => new Promise(r => setTimeout(r, 2000)))"
-                           ".then(() => window.lynx.konsola.wykonaj('2+2'))"
-                           ".then(w => JSON.stringify(w))")
+    # Karta musi zdazyc wejsc na strone wewnetrzna - na obciazonej instancji
+    # nawigacja trwa dluzej niz dwie sekundy.
+    ocen(ui, "window.lynx.nawiguj('lynx://skroty')")
+    for _ in range(10):
+        time.sleep(0.5)
+        if 'lynx://skroty' in str(ocen(ui, "window.lynx.podzialStan()"
+                                           ".then(() => document.getElementById('pole-adresu').value)")):
+            break
+    zablokowane = ocen(ui, "window.lynx.konsola.wykonaj('2+2').then(w => JSON.stringify(w))")
     sprawdz('wiersz polecen zablokowany na stronach lynx://',
             '"ok":false' in str(zablokowane), zablokowane)
 
@@ -177,7 +182,12 @@ def main():
         time.sleep(0.8)
     sprawdz('DevTools otwieraja sie', ocen(ui, "window.lynx.narzedzia.przelacz('prawo')") is True)
     # Otwarcie DevTools jest asynchroniczne - stan ustala sie po chwili.
-    time.sleep(1.2)
+    # Na obciazonej instancji (kilkanascie kart) potrafi to potrwac sekunde
+    # dluzej, stad odpytywanie zamiast jednego uspienia.
+    for _ in range(10):
+        time.sleep(0.5)
+        if ocen(ui, "window.lynx.narzedzia.stan()") is True:
+            break
     sprawdz('stan DevTools zglaszany', ocen(ui, "window.lynx.narzedzia.stan()") is True)
     sprawdz('DevTools zamykaja sie', ocen(ui, "window.lynx.narzedzia.przelacz('prawo')") is False)
 
@@ -250,9 +260,10 @@ def main():
         sprawdz('folder pojawia sie w spisie folderow',
                 'Proba folderu' in str(ocen(strona, "window.lynxWewnetrzne.zakladkiFoldery()"
                                                     ".then(f => JSON.stringify(f))")))
+        folderow = ocen(ui, "(async () => { await new Promise(r => setTimeout(r, 800));"
+                            " return document.querySelectorAll('.folder-pasek').length })()")
         sprawdz('pasek zakladek pokazuje folder jako jeden przycisk',
-                ocen(ui, "(async () => { await new Promise(r => setTimeout(r, 800));"
-                         " return document.querySelectorAll('.folder-pasek').length })()") >= 1)
+                isinstance(folderow, int) and folderow >= 1, folderow)
         sprawdz('adres zakladki da sie poprawic',
                 ocen(strona, "window.lynxWewnetrzne.zakladkiZmien(%d,{url:'lynx://informacje'})"
                              ".then(x => x)" % idz) is True)

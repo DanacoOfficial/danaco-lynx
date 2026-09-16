@@ -269,8 +269,12 @@ bieżącego adresu oraz klucze `localStorage` i `sessionStorage` (wartości
 skracane do 300 znaków, żeby przez IPC nie szedł cały stan aplikacji webowej)
 i pozwala usunąć pojedynczy wpis.
 
-Pełne DevTools Chromium otwiera `F12` albo `Ctrl+Shift+I` (tryb dokowany
-z prawej), a menu podręczne strony ma „Zbadaj element" i „Pokaż źródło strony".
+Pełne DevTools Chromium otwiera `F12` albo `Ctrl+Shift+I`, a menu podręczne
+strony ma „Zbadaj element" i „Pokaż źródło strony". **Dokowanie idzie przez
+własny widok gospodarza**: `setDevToolsWebContents` plus tryb `detach`, bo przy
+`BaseWindow` + `WebContentsView` wbudowane tryby dokowane bywają ignorowane
+(`isDevToolsOpened()` zostawało `false`). Menedżer kart rozmieszcza panel
+narzędzi razem z kartami — prawa albo dolna połowa obszaru treści.
 
 ### Konta użytkownika
 
