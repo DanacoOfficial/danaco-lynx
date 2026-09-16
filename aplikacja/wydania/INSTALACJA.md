@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916h.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916i.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916h.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916h.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916i.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916i.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916i.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916i.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916i.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916h.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916i.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).

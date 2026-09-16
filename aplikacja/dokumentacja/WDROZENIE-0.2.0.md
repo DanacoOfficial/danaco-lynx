@@ -82,13 +82,17 @@ po `ws://` na łączu WireGuard nie wymagają żadnego działania.
 ### 2.3. Pakiety na stronę pobrań
 
 **Pakiety są już zbudowane i sprawdzone** — leżą w `/srv/danaco/danaco-lynx/aplikacja/wydania`
-razem z `SHA256SUMS-20260904k.txt`:
+razem z `SHA256SUMS-20260916i.txt` i są opublikowane na `hub.danaco-core.pl/wydania/`:
 
 | Plik | Rozmiar |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260904k.AppImage` | 116 MB |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260904k.exe` | 92 MB |
-| `danaco-lynx_0.2.0_amd64_20260904k.deb` | 91 MB |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916i.AppImage` | 114 MB |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916i.exe` | 93 MB |
+| `danaco-lynx_0.2.0_amd64_20260916i.deb` | 89 MB |
+
+Wydanie `20260916i` stoi na Electronie 41.10.7 (Chrome/146.0.7680.216) i niesie
+poprawkę skrótu powiększenia na `Ctrl+=`. Poprzednie `20260916h` zostało usunięte
+z obu miejsc, żeby nie krążyły dwa pakiety tej samej wersji.
 
 AppImage uruchomiono kontrolnie pod Xvfb: powłoka wstaje, panel łączy się
 z rdzeniem AI (`online`, cztery tory), strona `lynx://pobierania` się otwiera. Na serwerze AppImage
