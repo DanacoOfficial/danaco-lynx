@@ -1,282 +1,502 @@
+---
+name: danaco-lynx-architektura
+description: >-
+  Architektura przeglądarki Danaco Lynx po przebudowie 0.2.0: powłoka Electron,
+  moduł Danaco AI na czterech kontach subskrypcyjnych, rdzeń przeglądarki,
+  prywatność, warstwa wizualna i decyzje techniczne.
+product: Danaco Core CRS
+version: v0.2.0
+date: 04.09.2026
+mark: Danaco Core CRS
+---
+
 # Danaco Lynx — architektura
 
 Firmowa przeglądarka Grupy Danaco: powłoka na silniku Chromium poprzez
-**Electron 37.x** (najnowsza stabilna linia 3x w chwili budowy: 37.10.3).
+**Electron 37.x**, z wbudowanym **modułem Danaco AI** pracującym na czterech
+kontach subskrypcyjnych jednocześnie.
 
-## Diagram modułów
+## Spis treści
+
+1. [Diagram modułów](#1-diagram-modułów)
+2. [Moduł Danaco AI](#2-moduł-danaco-ai)
+3. [Rdzeń przeglądarki](#3-rdzeń-przeglądarki)
+4. [Prywatność i bezpieczeństwo](#4-prywatność-i-bezpieczeństwo)
+5. [Warstwa wizualna](#5-warstwa-wizualna)
+6. [Strony wewnętrzne](#6-strony-wewnętrzne)
+7. [Struktura katalogów](#7-struktura-katalogów)
+8. [Testy](#8-testy)
+9. [Pułapki potwierdzone w praktyce](#9-pułapki-potwierdzone-w-praktyce)
+10. [Co świadomie zostało poza zakresem](#10-co-świadomie-zostało-poza-zakresem)
+
+---
+
+## 1. Diagram modułów
 
 ```
-┌────────────────────────────── PROCES GŁÓWNY (Node) ──────────────────────────────┐
-│                                                                                  │
-│  main.js ─ cykl życia, BaseWindow, układ widoków, menu (Ctrl+E/T/W/R/H/J/D), IPC │
-│    ├── karty.js        menedżer kart: 1 karta = 1 WebContentsView                │
-│    ├── protokol.js     schemat lynx:// (biała lista stron wewnętrznych)          │
-│    ├── certyfikaty.js  'certificate-error' → blokada + wyjątki per host          │
-│    ├── rozszerzenia.js menedżer wtyczek Chrome MV3 (load/enable/remove, stan)    │
-│    ├── hasla.js        menedżer haseł: safeStorage (klucz systemowy), CRUD, gen. │
-│    ├── ustawienia.js   magazyn JSON w userData (Hub, wyszukiwarka, motyw...)     │
-│    ├── historia.js     zapis odwiedzin (userData/historia.json)                  │
-│    ├── zakladki.js     zakładki (userData/zakladki.json)                         │
-│    └── pobierania.js   przechwytywanie 'will-download' + postęp/pauza/anuluj     │
-│                                                                                  │
-│  preload.js        most contextBridge dla powłoki UI (window.lynx)               │
-│  preload-karta.js  most lynx:// (window.lynxWewnetrzne) + agent haseł na WWW     │
-└──────────────────────────────────────┬───────────────────────────────────────────┘
-                                       │ IPC (invoke / send)
-┌──────────────────────────────────────┴───────────────────────────────────────────┐
-│                              RENDERERY (Chromium)                                │
-│                                                                                  │
-│  Widok powłoki UI (ui/index.html) — pokrywa całe okno                            │
-│    ├── ui/interfejs.js        pasek kart, omnibox, kłódka, panel E-Admin         │
-│    ├── ui/styl.css            ciemny motyw, akcent granatowo-złoty Danaco        │
-│    └── ui/eadmin/lacznik.js   łącznik HTTP z Danaco Hub (transport+kolejka)      │
-│                                                                                  │
-│  Widoki kart (WebContentsView, po jednym na kartę) — leżą NAD widokiem UI,       │
-│  wycięte tak, by pasek (88 px u góry) i panel E-Admin (380 px z prawej,          │
-│  gdy otwarty) pozostały widoczne                                                 │
-│                                                                                  │
-│  Strony wewnętrzne (ui/strony/, biała lista w protokol.js):                      │
-│    lynx://start  lynx://historia  lynx://zakladki  lynx://pobierania             │
-│    lynx://certyfikaty  lynx://ustawienia  lynx://ostrzezenie-cert                │
-│    lynx://rozszerzenia (menedżer wtyczek)  lynx://hasla (menedżer haseł)         │
-└──────────────────────────────────────────────────────────────────────────────────┘
-                                       │ HTTPS (fetch)
-                          Danaco Hub (https://hub.danaco-core.pl)
+┌──────────────────────────── PROCES GŁÓWNY (Node) ─────────────────────────────┐
+│  main.js — cykl życia, BaseWindow, układ widoków, 5 menu, ~40 skrótów, IPC    │
+│    ├── karty.js        1 karta = 1 WebContentsView; przypinanie, wyciszanie,  │
+│    │                   usypianie, grupy, powiększenie, podział, kosz, sesja   │
+│    ├── protokol.js     schemat lynx:// — 20 stron + wspólny arkusz stylu    │
+│    ├── certyfikaty.js  'certificate-error' → blokada + wyjątki per host        │
+│    ├── blokada.js      tarcza prywatności — filtr żądań do domen śledzących    │
+│    ├── uprawnienia.js  kamera/mikrofon/położenie — domyślnie ODMOWA           │
+│    ├── rozszerzenia.js menedżer wtyczek Chrome MV3                            │
+│    ├── hasla.js        menedżer haseł na kluczu systemowym (safeStorage)      │
+│    ├── historia.js  zakladki.js  pobierania.js      rdzeń przeglądania        │
+│    ├── zakladki-pliki.js  wymiana zakładek z Chrome/Firefox/Edge (Netscape)   │
+│    ├── dane-witryn.js  zadania.js  spis danych witryn i menedżer zadań        │
+│    ├── grupy.js  przestrzenie.js  notatki.js  zrzuty.js    narzędzia pracy    │
+│    ├── czytnik.js      wyciąg treści artykułu (zasila czytnik i moduł AI)     │
+│    ├── magazyn.js      wspólny magazyn JSON: zapis atomowy, prawa 0600        │
+│    ├── ustawienia.js   magazyn ustawień z kontrolą typu i zbioru wartości     │
+│    └── ai-rdzen.js     klient WS rdzenia Danaco AI — CZTERY TORY KONT         │
+│                                                                               │
+│  preload.js        most contextBridge dla powłoki UI (window.lynx)            │
+│  preload-karta.js  most lynx:// (window.lynxWewnetrzne) + agent haseł na WWW  │
+└───────────────────────────────────┬───────────────────────────────────────────┘
+                                    │ IPC (invoke / send)
+┌───────────────────────────────────┴───────────────────────────────────────────┐
+│                            RENDERERY (Chromium)                               │
+│  Widok powłoki UI (ui/index.html) — pokrywa całe okno                         │
+│    ├── ui/interfejs.js             pasek kart, omnibox, warstwy, znajdź       │
+│    ├── ui/moduly/panel-ai.js       cztery tory, 6 narzędzi kontekstu strony   │
+│    ├── ui/moduly/paleta.js         paleta poleceń (Ctrl+K)                    │
+│    ├── ui/moduly/tekst-odpowiedzi.js  formatowanie odpowiedzi (bez innerHTML) │
+│    ├── ui/moduly/powiadomienia.js  komunikaty powłoki                         │
+│    ├── ui/tokens.css               tokeny marki --dn-* (jasny i ciemny)       │
+│    └── ui/styl.css                 powłoka — WYŁĄCZNIE na tokenach            │
+│                                                                               │
+│  Widoki kart (WebContentsView, po jednym na kartę) — nad widokiem UI,         │
+│  wycięte tak, by pasek (84/116 px, w gęstości zwartej 70/96) i panel AI       │
+│  (400 px) pozostały widoczne                                                  │
+└───────────────────────────────────┬───────────────────────────────────────────┘
+                                    │ WebSocket (proces główny)
+                    danaco-lynx-ai  ws://10.66.0.1:8791  (WireGuard)
+                    4 × sesja Claude Code CLI, po jednej na konto
 ```
 
-## Kluczowe decyzje
+## 2. Moduł Danaco AI
+
+### Cztery tory kont
+
+Panel boczny pokazuje **cztery zakładki kont**. Każdy tor ma po stronie serwera
+własną, długożyjącą sesję Claude Code CLI z własnym `CLAUDE_CONFIG_DIR`, więc:
+
+- cztery biegi mogą iść **jednocześnie** (zmierzone: 2,8 s zamiast ~8 s szeregowo),
+- tory **nie dzielą** pamięci rozmowy — każdy prowadzi własny wątek,
+- wyczerpanie limitu jednego konta **nie zatrzymuje** pozostałych.
+
+Panel odbiera strumienie **wszystkich** torów, także tych niewidocznych —
+przełączenie zakładki pokazuje bieg, który szedł w tle. Kropka przy nazwie toru
+sygnalizuje stan: zielona (gotowy), bursztynowa pulsująca (pracuje), czerwona
+(niezalogowane albo wyczerpany limit).
+
+Rdzeń, protokół i konfiguracja: `/opt/danaco/lynx-ai/CZYTAJ.md`.
+
+### Dlaczego osobny rdzeń, a nie `danaco-eadmin-core`
+
+`danaco-eadmin-core` (port 8790) trzyma **jedną wspólną** sesję e-Administratora
+dla Lynxa, Danaco Mail i aplikacji mobilnej — model M1 „jeden e-Administrator
+wszędzie". To jest jego zadanie i tak zostaje. Moduł AI przeglądarki potrzebuje
+**wielu kont naraz**, stąd `danaco-lynx-ai` na porcie 8791.
+
+Protokoły są zgodne w warstwie ramek biegu. Wskazanie adresu `ws://10.66.0.1:8790`
+w ustawieniach łączy przeglądarkę ze starym rdzeniem — pole `tor` jest tam
+ignorowane i wszystko trafia do wspólnej sesji. Dotychczasowy klient
+`eadmin-rdzen.js` zostaje w drzewie jako implementacja odniesienia tej ścieżki;
+`main.js` używa `ai-rdzen.js`.
+
+### Narzędzia kontekstu strony
+
+Sześć przycisków nad wątkiem: **Streszcz**, **Wyjaśnij** (zaznaczenie),
+**Tłumacz**, **Tabela**, **Ryzyka**, **Pytanie**. Każdy pobiera treść przez
+`czytnik.js`, dokleja gotowe polecenie i wysyła do wybranego toru.
+
+**Treść strony trafia do modelu wyłącznie na jawne polecenie** — użycie narzędzia
+albo włączenie przycisku kontekstu przy polu polecenia. Domyślnie nie jest
+dołączana; ustawienie `aiKontekstDomyslnie` to zmienia.
+
+Do modelu idzie **wyciąg czytnika**, nie surowy HTML: bez nawigacji, reklam
+i skryptów. Mniej tokenów i lepsza odpowiedź.
+
+### Rola modelu
+
+`konfiguracja/system-lynx.md` po stronie rdzenia nadaje modelowi rolę asystenta
+przeglądarki: odpowiada zwięźle, po polsku, nie sięga po narzędzia systemowe przy
+pytaniach o treść strony, nie zmyśla terminów, kwot i sygnatur, nie wydaje opinii
+prawnych. **Bez tego pliku model zachowuje się jak agent kodu** — sprawdzone:
+na pytanie o produkt uruchamiał `Bash` i przeszukiwał katalog roboczy.
+
+### Odpowiedzi w panelu
+
+`ui/moduly/tekst-odpowiedzi.js` zamienia lekki markdown modelu na drzewo węzłów:
+nagłówki, listy, wyróżnienia, kod w linii i bloki kodu. Buduje **wyłącznie**
+przez `createElement`/`textContent` — nigdzie nie ma `innerHTML`, więc treść
+odpowiedzi nigdy nie staje się znacznikami.
+
+## 3. Rdzeń przeglądarki
 
 ### Karty przez WebContentsView (nie `<webview>`)
-Tag `<webview>` jest oficjalnie odradzany przez zespół Electrona (niestabilne
-API, gorsza wydajność i izolacja). Każda karta to osobny `WebContentsView`
-dodawany do `BaseWindow.contentView`; menedżer (`karty.js`) steruje widocznością
-(`setVisible`) i geometrią (`setBounds`). Powłoka UI to również
-`WebContentsView` pokrywający całe okno — widok aktywnej karty leży nad nią
-w obszarze treści, dzięki czemu pasek i panel nie wymagają osobnych okien.
+
+Tag `<webview>` jest odradzany przez zespół Electrona. Każda karta to osobny
+`WebContentsView`; menedżer (`karty.js`) steruje widocznością i geometrią.
+
+Możliwości karty: **przypinanie** (przypięta jest chroniona przed zamknięciem
+i nie jest usypiana), **wyciszanie** ze wskaźnikiem dźwięku, **usypianie**
+kart bezczynnych dłużej niż 30 minut (zwalnia pamięć renderera, zapamiętując
+adres powrotu), **grupy** z barwami z palety marki, **powiększenie** w 15 krokach, pamiętane per witryna,
+**widok dzielony** (dwie karty obok siebie), **kosz** 25 ostatnio zamkniętych
+(Ctrl+Shift+T), **przeciąganie** w pasku, **duplikowanie**, zamykanie pozostałych
+i zamykanie na prawo.
+
+### Menu podręczne strony
+
+`menu-strony.js` buduje menu z tego, w co Operator kliknął. Odsyłacz: otwarcie
+w nowej karcie, w karcie prywatnej, skopiowanie adresu, otwarcie w domyślnej
+przeglądarce. Obraz: otwarcie, skopiowanie adresu, zapis. Pole edycyjne:
+komplet operacji schowka. Zawsze: nawigacja, odświeżenie, skopiowanie adresu
+strony i zbadanie elementu.
+
+Przy **zaznaczonym tekście** dochodzą pozycje Danaco: wyszukanie frazy w wybranej
+wyszukiwarce, **wyszukanie w Danaco LEX**, **wyjaśnienie w panelu Danaco AI**
+(panel otwiera się sam, fragment idzie jako gotowe polecenie) oraz **zapis jako
+notatka** z adresem źródła i etykietą „wycinek".
 
 ### Omnibox
-Interpretacja tekstu w `karty.js:_zinterpretuj()`:
-`lynx://` (tylko biała lista) → strona wewnętrzna; `http(s)://` → URL wprost;
-tekst wyglądający jak domena → `https://` + tekst; pozostałe → wyszukiwarka
-(konfigurowalna, domyślnie DuckDuckGo). Schematy `file:`, `data:`,
-`javascript:` są odrzucane.
 
-### Wskaźnik kłódki
-Stan wyprowadzany z API Electrona: zdarzenia nawigacji `webContents`
-(`did-navigate`) + globalne zdarzenie `app.on('certificate-error')`.
-Stany: `bezpieczna` (https, certyfikat prawidłowy), `ostrzezenie` (https
-z ręcznym wyjątkiem certyfikatu), `niebezpieczna` (http), `lokalna` (lynx://).
-Uwaga: to szkielet — docelowo warto dołożyć analizę mixed content
-(`did-frame-navigate` + `securityState` z debuggera CDP).
+`karty.js:_zinterpretuj()`: `lynx://` (tylko biała lista) → strona wewnętrzna;
+`http(s)://` → URL wprost; tekst wyglądający jak domena → `https://` + tekst;
+pozostałe → wyszukiwarka (6 do wyboru, w tym Danaco LEX). Schematy `file:`,
+`data:`, `javascript:` są odrzucane.
 
-### Panel E-Administratora
-Panel jest częścią widoku powłoki UI (prawa strona, 380 px, Ctrl+E poprzez
-akcelerator menu aplikacji — działa niezależnie od tego, który widok ma fokus).
-Przełączenie panelu zwęża obszar widoków kart (main.js:`rozmiesc()`).
+**Skróty wyszukiwarek** (`ustawienia.js:rozpoznajSkrot`): pierwsze słowo frazy
+może wskazać wyszukiwarkę z pominięciem domyślnej — `lex`, `g`, `dd`, `b`,
+`br`, `sp`. „lex podatek VAT" idzie prosto do Danaco LEX.
 
-`ui/eadmin/lacznik.js` — warstwa łączności z Danaco Hub:
-* transport: `fetch` z limitem czasu 6 s (`AbortController`),
-* kontrakt: `GET {hubUrl}{hubEndpointStatus}` (sonda dostępności co 15 s),
-  `POST {hubUrl}{hubEndpointCzat}` z ciałem `{autor, tresc, czas}`;
-  odpowiedź może zawierać `{odpowiedz: "..."}` wyświetlaną w czacie,
-* kolejka FIFO: wiadomości wysłane w stanie `offline` czekają i są ponawiane
-  po odzyskaniu łączności (z zachowaniem kolejności),
-* stany: `laczenie` / `online` / `offline`, sygnalizowane w nagłówku panelu
-  i komunikatami systemowymi w historii czatu.
+**Podpowiedzi** przy pisaniu pochodzą z czterech źródeł: strony wewnętrzne,
+zakładki, historia i sama wyszukiwarka; trafienie skrótu ląduje na pierwszym
+miejscu, podpisane nazwą wyszukiwarki. Sterowanie strzałkami i Enterem.
 
-Adres Hub i endpoint są konfigurowalne w panelu (sekcja „Ustawienia połączenia")
-i utrwalane w `userData/ustawienia.json`. Domyślnie
-`https://hub.danaco-core.pl` + `/api/e-admin/czat`.
-Kontrakt HTTP wymaga potwierdzenia z zespołem Danaco Hub (obecnie serwer
-nie istnieje — panel poprawnie raportuje stan „offline" i kolejkuje).
+### Przestrzenie robocze i sesja
 
-### Rozszerzenia Chrome (`rozszerzenia.js` + `lynx://rozszerzenia`)
-Pełny menedżer wtyczek Manifest V3. **Tor podstawowy to natywny
-`session.extensions.loadExtension()`** (Electron ≥ 35; ze zgodnością wsteczną
-`session.loadExtension`) — bezlicencyjny i wystarczający dla service workerów,
-content scripts, `chrome.storage`, `declarativeNetRequest`.
+`przestrzenie.js` zapisuje nazwany zestaw kart (sprawa, klient, projekt) i
+odtwarza go jednym kliknięciem — bez zamykania tego, co już otwarte. Osobno
+zapisywana jest sesja ostatniego zamknięcia; przy starcie karty wracają
+(ustawienie `przywracajSesje`). Karty prywatne nie są zapisywane.
 
-**Decyzja licencyjna `electron-chrome-extensions`:** pakiet (v4.9.0) od v4 wymaga
-klucza licencyjnego dla użytku komercyjnego. Próbujemy go uruchomić opcjonalnie
-(klucz z `process.env.LYNX_ECE_LICENSE`), ale bez ważnej licencji konstruktor
-rzuca wyjątkiem — łapiemy go i **pozostajemy przy torze natywnym** (stan warstwy
-widoczny w nagłówku strony menedżera). Dopóki umowa licencyjna nie zostanie
-zawarta, świadomie działamy na natywnym `session.extensions`.
+Sesja poprzedniego uruchomienia idzie na bok przy starcie
+(`odlozPoprzedniaSesje`), więc polecenie **Przywróć poprzednią sesję** (menu
+Narzędzia i paleta) otwiera to, co było otwarte ostatnim razem, a nie kopię
+tego, co widać teraz.
 
-**Źródła i trwałość:**
-* wtyczki **wbudowane (firmowe)** — podkatalogi `app/rozszerzenia/<nazwa>/`
-  (ładowane przy starcie; można je wyłączyć, ale nie usunąć z dysku);
-* wtyczki **użytkownika** — dogrywane przyciskiem „Załaduj rozpakowane" (dialog
-  wyboru katalogu, **wymaga GUI**); katalog jest **kopiowany** do profilu
-  `userData/rozszerzenia/<slug>/`, więc żyje niezależnie od lokalizacji źródłowej;
-* **stan włączenia** utrwalany w `userData/rozszerzenia.json` (przetrwuje
-  restart — potwierdzone testem `test/rozszerzenia.test.js`).
+Sesja zapisuje się **nie tylko przy zamykaniu okna**, ale i w tle co 30 sekund,
+gdy zestaw kart się zmienił (`zapiszSesjeJesliSieZmienila` w `main.js`). Bez
+tego awaria albo zabicie procesu zabierały wszystkie otwarte karty — zdarzenie
+`close` wtedy nie przychodzi. Sprawdzone twardym zabiciem procesu: trzy karty
+wróciły po ponownym starcie.
 
-**Menedżer `lynx://rozszerzenia`** (dane przez `window.lynxWewnetrzne`):
-lista zainstalowanych, przełącznik włącz/wyłącz (ładuje/odładowuje z sesji na
-żywo, bez restartu), usuń, „Załaduj rozpakowane", rozwijane szczegóły uprawnień
-(`permissions` + `host_permissions` + `optional_permissions`), odznaki MV2/MV3
-i „firmowe", sygnalizacja błędów ładowania.
+### Przeniesienie pracy na inny komputer
 
-**Ograniczenia MV3 i brak Chrome Web Store:**
-* brak Chrome Web Store — instalacja wyłącznie przez rozpakowanie: plik `.crx`
-  to ZIP z dodatkowym nagłówkiem; wystarczy zmienić rozszerzenie na `.zip`
-  i rozpakować (lub `unzip nazwa.crx`), a katalog wskazać w menedżerze;
-* Manifest V3: wspierany częściowo — działają service workery, content scripts,
-  `chrome.storage`, `declarativeNetRequest` (od Electrona 37 w dużej mierze);
-  NIE są zaimplementowane m.in. `chrome.identity`, `chrome.gcm`, sync,
-  enterprise policies; MV2 jest ładowany, ale bez gwarancji pełnej zgodności;
-* nowo dograne/usunięte wtyczki działają od razu (load/unload w bieżącej sesji);
-  pełne przeładowanie service workera wtyczki bywa pewniejsze po restarcie.
+`dane.js` zapisuje do jednego pliku JSON zakładki, notatki, listę do przeczytania,
+przestrzenie robocze, grupy kart i ustawienia wyglądu. **Plik nie zawiera haseł**
+(szyfruje je klucz systemowy konkretnej stacji) **ani tokenów dostępu** — lista
+przenoszonych ustawień jest jawną białą listą w module, a test pilnuje, żeby
+w pliku nie było `aiToken`, `rdzenToken` ani hasła.
 
-### Menedżer haseł (`hasla.js` + `lynx://hasla`)
-Bezpieczne przechowywanie danych logowania z integracją z formularzami WWW.
+Import **dokłada** dane do bieżących i niczego nie kasuje: zakładki i pozycje
+listy do przeczytania są odsiewane po adresie, notatki, przestrzenie i grupy
+dopisywane jako nowe wpisy. Plik obcego produktu albo z nowszego wydania jest
+odrzucany. Obsługa w `lynx://ustawienia`, sekcja „Dane przeglądania".
 
-**Bezpieczeństwo przechowywania:**
-* każde hasło jest szyfrowane Electronowym **`safeStorage.encryptString()`**
-  (klucz systemowy: **DPAPI** na Windows, **Keychain** na macOS,
-  **Secret Service/libsecret** lub **KWallet** na Linux) i zapisywane jako base64
-  zaszyfrowanego bufora w `userData/hasla.json` (plik z uprawnieniami `0600`);
-* **nigdy nie zapisujemy plaintextu**: jeśli `isEncryptionAvailable()===false`,
-  moduł **odmawia zapisu** (zwraca błąd); odszyfrowanie następuje wyłącznie na
-  żądanie (podgląd w menedżerze lub autouzupełnienie);
-* login trzymany jest czytelnie (to nie sekret) — na potrzeby listy i podpowiedzi;
-* backend **`basic_text`** (Linux bez keyringa) to jedynie **obfuskacja, nie
-  pełne szyfrowanie** — menedżer wyświetla wtedy wyraźne ostrzeżenie
-  (`getSelectedStorageBackend()`), tak samo jak przy całkowitym braku szyfrowania.
+### Notatnik, lista do przeczytania, zrzuty
 
-**Funkcje** (`lynx://hasla`, dane przez `window.lynxWewnetrzne`): zapisz/aktualizuj
-(deduplikacja po domenie+loginie), lista, podgląd/edycja, usuń, **generator silnych
-haseł** (CSPRNG `crypto.randomInt`, gwarancja po ≥1 znaku z każdej wybranej klasy,
-tasowanie Fisher-Yates, konfigurowalna długość i klasy znaków), wskaźnik siły.
+`notatki.js` — notatki z etykietami i adresem źródła; tryb czytnika zapisuje
+artykuł jednym przyciskiem. Lista do przeczytania z oznaczaniem.
+`zrzuty.js` — **zrzut całej strony**, nie tylko widocznego obszaru: `capturePage`
+łapie wyłącznie to, co widać w oknie, więc sięgamy po protokół debugowania
+Chromium i `Page.captureScreenshot` z `captureBeyondViewport` (zmierzone:
+1425 × 8820 px przy oknie treści ~1600 × 760 px). Gdy debugger jest zajęty —
+na przykład przez otwarte narzędzia deweloperskie — zapisujemy widoczny obszar
+i odnotowujemy to w dzienniku. Wydruk do PDF przez `printToPDF`; pliki
+w `userData/zrzuty`, wpisy w menedżerze `lynx://zrzuty`.
 
-**Integracja z formularzami logowania (agent w `preload-karta.js`):**
-* agent działa **wyłącznie w izolowanym świecie preloadu** na stronach http/https
-  i **nie eksponuje żadnego API do świata strony** (brak `contextBridge` w tej
-  gałęzi) — skrypty strony nie widzą `ipcRenderer` ani metod agenta;
-* **domena jest zawsze wyprowadzana z rzeczywistego URL ramki**
-  (`event.sender.getURL()` w procesie głównym), nie z danych przekazanych przez
-  stronę — ochrona przed podszywaniem/phishingiem;
-* autouzupełnienie i propozycja zapisu wymagają **świadomej akcji użytkownika**
-  (baner „wypełnić?"/„zapisać?" wstrzykiwany do DOM strony);
-* **ostrzeżenie o innej domenie**: przy niezgodności domeny zapisanego wpisu
-  z bieżącym adresem agent nie wypełnia automatycznie i pokazuje ostrzeżenie;
-  autouzupełnianie działa tylko dla **dokładnie tej samej domeny** (po normalizacji).
+**Drukowanie** (`Ctrl+P`) idzie na drukarkę systemową przez `webContents.print()`
+— okno wyboru drukarki pokazuje Chromium. Zapis do PDF ma osobne polecenie
+(`Ctrl+Alt+P`); wcześniej `Ctrl+P` po cichu zapisywał plik, co odbiegało od tego,
+czego użytkownik oczekuje po tym skrócie w przeglądarce. Anulowanie okna nie
+jest błędem i nie generuje powiadomienia.
 
-Testy logiki bez GUI: `test/hasla.test.js` (szyfrowanie↔odszyfrowanie, brak
-plaintextu w pliku, CRUD, dopasowanie domen, generator, odmowa zapisu bez
-szyfrowania) oraz `test/rozszerzenia.test.js` (skanowanie, trwałość stanu,
-kopiowanie „załaduj rozpakowane", usuwanie). Atrapy `electron` przez
-`require.cache`. **End-to-end autouzupełnianie/zapis na realnych stronach WWW
-oraz dialog „załaduj rozpakowane" wymagają stacji z GUI.**
+### Tryb czytnika
 
-### Certyfikaty (`certyfikaty.js`)
-* Każdy `certificate-error` jest domyślnie **blokowany** (`callback(false)`),
-  a karta jest przenoszona na stronę `lynx://ostrzezenie-cert` z opisem błędu,
-  wystawcą i podmiotem certyfikatu.
-* Użytkownik może świadomie dodać wyjątek **per host** (przycisk na stronie
-  ostrzeżenia → IPC `cert:dodaj-wyjatek` przez `preload-karta.js`, dostępny
-  wyłącznie dla stron lynx://). Wyjątki są utrwalane w
-  `userData/wyjatki-certyfikatow.json` i skutkują kłódką w stanie `ostrzezenie`.
+`czytnik.js` wykonuje w kontekście strony skrypt wybierający najgęstszy tekstowo
+kontener (`article` > `main` > najlepszy `div` wg liczby akapitów), usuwa
+nawigację, skrypty i stopki, i zwraca bloki z zachowanymi nagłówkami. **Bez
+biblioteki i bez połączenia z siecią.** Ten sam wyciąg zasila narzędzia panelu AI.
 
-**Import własnych CA (np. wewnętrzne CA Danaco):** Electron/Chromium korzysta
-z systemowego magazynu zaufania:
-* **Windows:** zaimportować certyfikat CA do magazynu „Zaufane główne urzędy
-  certyfikacji" (`certlm.msc` dla komputera lub `certmgr.msc` dla użytkownika,
-  albo GPO w domenie) — Lynx zaufa mu automatycznie;
-* **Linux:** skopiować CA w PEM do `/usr/local/share/ca-certificates/*.crt`
-  i wykonać `sudo update-ca-certificates`; Chromium czyta też bazę NSS
-  użytkownika: `certutil -d sql:$HOME/.pki/nssdb -A -t "C,," -n "Danaco CA"
-  -i danaco-ca.pem` (pakiet `libnss3-tools`) — wariant bez uprawnień roota.
+## 4. Prywatność i bezpieczeństwo
 
-### Rdzeń przeglądarki: historia, zakładki, pobierania, strony wewnętrzne
-Wszystkie dane rdzenia trzymamy w prostych plikach JSON w `userData` — świadomie
-bez SQLite, aby uniknąć natywnych zależności (kompilacja per platforma); wolumen
-danych firmowej przeglądarki jest umiarkowany, a pliki są przenośne i łatwe do
-audytu.
+### Podstawy
 
-* **`historia.js`** (`userData/historia.json`) — zapisuje odwiedziny stron
-  http(s) (adresy `lynx://` i puste są pomijane). Kolejne wejście na ten sam,
-  ostatnio odwiedzony URL tylko odświeża znacznik czasu/tytuł (deduplikacja);
-  górny limit 5000 wpisów (najstarsze odcinane). Zapis rejestrowany jest w
-  `karty.js` na zdarzeniach `did-navigate` / `page-title-updated` i można go
-  wyłączyć ustawieniem `historiaWlaczona` (prywatność). Strona `lynx://historia`
-  daje wyszukiwanie, grupowanie po dniach, usuwanie pojedynczych wpisów i
-  czyszczenie całości. Skrót **Ctrl+H**.
+`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` we
+**wszystkich** widokach. Strony z internetu nie dostają żadnego API —
+`preload-karta.js` eksponuje most tylko gdy `location.protocol === 'lynx:'`.
+`setWindowOpenHandler` globalnie kieruje `window.open` do nowej karty i nigdy
+nie otwiera nowego okna.
 
-* **`zakladki.js`** (`userData/zakladki.json`) — dodawanie/usuwanie/przełączanie
-  (bez duplikatów URL). Gwiazdka w pasku adresu i skrót **Ctrl+D** przełączają
-  zakładkę dla aktywnej karty (`main.js:przelaczZakladkeAktywnej`), stan gwiazdki
-  jest częścią komunikatu `ui:karty`. Pasek zakładek w powłoce UI oraz strona
-  `lynx://zakladki` (menedżer) odświeżają się na żywo przez rozgłaszany kanał
-  `zakladki:zmiana`. Widoczność paska steruje ustawienie `paskaZakladek`
-  (wpływa na wysokość paska górnego — patrz `main.js:wysokoscPaska`).
+### Tarcza prywatności (`blokada.js`)
 
-* **`pobierania.js`** (`userData/pobierania.json`) — podpina się do
-  `session.defaultSession` na zdarzeniu `will-download`, śledzi każdy
-  `DownloadItem` (postęp, pauza/wznów/anuluj) i utrwala pozycje zakończone.
-  Trwające pobrania żyją tylko w bieżącej sesji (obiekt `DownloadItem` nie jest
-  serializowalny). „Pokaż w folderze" korzysta z `shell.showItemInFolder`.
-  Strona `lynx://pobierania` odświeża się na żywo (kanał `pobierania:zmiana`
-  rozgłaszany do wszystkich renderujących).
+Filtr `session.webRequest.onBeforeRequest` odcina żądania do znanych domen
+śledzących i reklamowych (dopasowanie po sufiksie domeny, lista wbudowana +
+własne wpisy Operatora). **Żądanie pierwszej strony nigdy nie jest blokowane** —
+inaczej wpisanie adresu z listy uniemożliwiłoby wejście na nią wprost i nie
+dałoby się tego cofnąć. Licznik per witryna zasila odznakę na pasku i stronę
+`lynx://tarcza`. Tarczę można wyłączyć na pojedynczej witrynie.
 
-* **Strony wewnętrzne** korzystają z rozszerzonego mostu `preload-karta.js`
-  (`window.lynxWewnetrzne`), dostępnego WYŁĄCZNIE dla `location.protocol==='lynx:'`.
-  Most udostępnia wąskie, jawne API (nawigacja, historia, zakładki, pobierania,
-  certyfikaty, ustawienia) — strony z internetu nie dostają go w ogóle.
-  `lynx://start` ma logo Danaco, pole wyszukiwania, zegar oraz kafle zakładek i
-  najczęściej odwiedzanych (częstość liczona z historii). `lynx://certyfikaty`
-  to menedżer wyjatków TLS (podgląd + usuwanie, `cert:usun-wyjatek`).
-  `lynx://ustawienia` to UI modułu `ustawienia.js` (wyszukiwarka, adresy Danaco
-  Hub, motyw, prywatność); po zapisie `main.js` przelicza układ i rozgłasza
-  `ui:ustawienia-zmiana` (aktualizacja paska zakładek/motywu bez restartu).
+Świadome ograniczenie: to blokada po nazwie domeny, nie pełny silnik reguł
+EasyList. Odcina najczęstsze moduły śledzące i nie wymaga pobierania ani
+utrzymywania zewnętrznych list.
 
-### Bezpieczeństwo
-* `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`
-  we **wszystkich** widokach (powłoka UI i karty); Node dostępny wyłącznie
-  w preloadach, które eksponują wąskie API przez `contextBridge`;
-* strony z internetu nie dostają żadnego API — `preload-karta.js` eksponuje
-  most tylko gdy `location.protocol === 'lynx:'`;
-* sanityzacja `lynx://`: biała lista stron w `protokol.js` (brak dostępu do
-  dowolnych ścieżek), biała lista w omniboksie, sztywna CSP dla stron
-  wewnętrznych i dla powłoki UI;
-* `setWindowOpenHandler` globalnie: `window.open` → nowa karta (tylko
-  http/https), nigdy nowe okno;
-* wyjątki certyfikatów: host walidowany wyrażeniem `^[a-z0-9.-]+$`.
+### Uprawnienia stron (`uprawnienia.js`)
 
-## Struktura katalogów
+Kamera, mikrofon, położenie, powiadomienia, schowek, pełny ekran, udostępnianie
+ekranu. **Zasada domyślna to odmowa.** Zgoda zapada per pochodzenie, w
+powiadomieniu powłoki, i jest utrwalana. Menedżer `lynx://uprawnienia` pozwala
+zmienić albo cofnąć każdą decyzję; wyczyszczenie danych witryny zdejmuje jej zgody.
+
+### Karty prywatne
+
+Osobna sesja `lynx-prywatna` trzymana w pamięci: własne ciasteczka, brak wpisu
+w historii, brak zapisu w przestrzeniach roboczych. Karta oznaczona przerywanym
+paskiem u góry.
+
+### Menedżer haseł
+
+Przechowywanie bez zmian względem 0.1.0: `safeStorage` (DPAPI / Keychain /
+Secret Service), **odmowa zapisu bez szyfrowania** (nigdy plaintext), domena
+wyprowadzana z **rzeczywistego URL ramki** w procesie głównym, autouzupełnianie
+wyłącznie dla dokładnie tej samej domeny.
+
+**Zmiana 0.2.0 — gdzie pada pytanie o zapis.** Do 0.1.0 propozycję zapisu
+pokazywał baner wstrzykiwany w stronę; ginął razem z nawigacją po zalogowaniu,
+więc na praktycznie każdym formularzu był nie do kliknięcia. Teraz strona po
+wysłaniu formularza **odkłada** dane logowania w procesie głównym (jedno miejsce,
+termin 3 minut, jednorazowe), a pytanie pokazuje **powłoka** — ona nawigację
+przeżywa. Bez zgody nic nie jest zapisywane, a po decyzji odłożony wpis przepada.
+
+### Certyfikaty
+
+Każdy `certificate-error` jest domyślnie blokowany, karta trafia na
+`lynx://ostrzezenie-cert`. Wyjątek per host dodaje się świadomie; host jest
+walidowany wyrażeniem `^[a-z0-9.-]+$`.
+
+## 5. Warstwa wizualna
+
+### Jeden język wizualny
+
+Powłoka i **wszystkie 20 stron wewnętrznych** korzystają z tokenów `--dn-*`
+(`ui/tokens.css`). Poza tym plikiem **nie ma w interfejsie
+ani jednego literału barwy** — 118 literałów ze starszych stron zostało
+zamienionych na tokeny. Dzięki temu motyw jasny i ciemny działają wszędzie.
+
+Strony wewnętrzne dociągają wspólny arkusz `ui/strony/wspolny.css` przez
+biały wykaz zasobów w `protokol.js` (`/wspolny.css`, `/tokens.css`) — nie
+powielają stylów.
+
+### Motyw
+
+Ustawienie `motyw`: ciemny, jasny albo zgodny z systemem. Powłoka ustawia
+`data-theme` na dokumencie, a proces główny `nativeTheme.themeSource`, dzięki
+czemu strony wewnętrzne (reagujące na `prefers-color-scheme`) idą w parze
+z powłoką.
+
+### Warstwy nakładania
+
+Jedna drabina w `styl.css`: panel AI 60, warstwy podręczne 70, paleta poleceń 80,
+powiadomienia 90. Bez tego panel czatu potrafi przykryć powiadomienie.
+
+## 6. Strony wewnętrzne
+
+Biała lista w `protokol.js`; strony z internetu nie mają do nich dostępu.
+CSP: `default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzących**.
+
+| Adres | Zawartość |
+|---|---|
+| `lynx://start` | nazwa produktu, wyszukiwarka, zegar, kafle zakładek, najczęstszych i listy do przeczytania |
+| `lynx://czytnik` | tryb czytnika: skalowanie tekstu, zapis do notatek i listy |
+| `lynx://notatki` | notatnik z etykietami + lista do przeczytania |
+| `lynx://przestrzenie` | przestrzenie robocze |
+| `lynx://zrzuty` | zrzuty ekranu i wydruki PDF |
+| `lynx://tarcza` | tarcza prywatności: liczby, własne domeny, wyjątki |
+| `lynx://uprawnienia` | decyzje uprawnień per witryna |
+| `lynx://dane-witryn` | spis witryn trzymających ciasteczka i magazyny, usuwanie per witryna |
+| `lynx://zadania` | menedżer zadań: pamięć i procesor każdej karty i procesu pomocniczego |
+| `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
+| `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge |
+| `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery |
+| `lynx://ustawienia` | ustawienia w sześciu sekcjach ze spisem bocznym |
+| `lynx://skroty` | pełen wykaz skrótów klawiszowych |
+| `lynx://informacje` | o programie, wersje, prywatność |
+| `lynx://ostrzezenie-cert` | ostrzeżenie certyfikatu |
+
+## 7. Struktura katalogów
 
 ```
 /opt/danaco/lynx/
-├── app/                      kod aplikacji (pakiet npm danaco-lynx)
-│   ├── package.json          skrypty: start, pack (AppImage + NSIS)
-│   ├── main.js               proces główny
-│   ├── karty.js  protokol.js  certyfikaty.js  rozszerzenia.js  ustawienia.js
-│   ├── historia.js  zakladki.js  pobierania.js   rdzeń przeglądarki (JSON)
+├── app/
+│   ├── main.js  karty.js  protokol.js  certyfikaty.js  rozszerzenia.js
+│   ├── hasla.js  historia.js  zakladki.js  pobierania.js  ustawienia.js
+│   ├── magazyn.js  grupy.js  przestrzenie.js  notatki.js  zrzuty.js
+│   ├── blokada.js  uprawnienia.js  czytnik.js  dane-witryn.js  zadania.js
+│   ├── zakladki-pliki.js  favikony.js  dane.js  menu-strony.js  dziennik.js
+│   ├── ai-rdzen.js            klient rdzenia Danaco AI (cztery tory)
+│   ├── eadmin-rdzen.js        klient danaco-eadmin-core (ścieżka odniesienia)
 │   ├── preload.js  preload-karta.js
-│   ├── ui/                   powłoka: index.html, styl.css, interfejs.js
-│   │   ├── eadmin/lacznik.js łącznik Danaco Hub
-│   │   └── strony/           start, historia, zakladki, pobierania,
-│   │                         certyfikaty, ustawienia, ostrzezenie-cert (lynx://)
-│   └── rozszerzenia/         rozpakowane rozszerzenia Chrome (CZYTAJ.txt)
-├── dokumentacja/             ten katalog
-└── _backups/                 kopie oraz wyjście electron-buildera (dist/)
+│   ├── ui/
+│   │   ├── index.html  interfejs.js  styl.css  tokens.css
+│   │   ├── moduly/     panel-ai.js  paleta.js  tekst-odpowiedzi.js
+│   │   │               powiadomienia.js
+│   │   └── strony/     20 stron lynx:// + wspolny.css
+│   ├── test/           rdzen.test.js  hasla.test.js  rozszerzenia.test.js
+│   │                   pobierania.test.js  zakladki-pliki.test.js
+│   ├── tls/            materiał mTLS (extraResources)
+│   └── rozszerzenia/   wtyczki firmowe (extraResources)
+├── dokumentacja/
+└── wydania/
+
+/opt/danaco/lynx-ai/          rdzeń modułu AI (osobna usługa, patrz CZYTAJ.md)
 ```
 
-## Zrealizowany rdzeń (Operator: „najpierw rdzeń")
-* historia przeglądania (`historia.js`, `lynx://historia`, Ctrl+H),
-* zakładki: gwiazdka + Ctrl+D, pasek zakładek, menedżer (`lynx://zakladki`),
-* menedżer pobierań (`pobierania.js`, `lynx://pobierania`, will-download),
-* dopracowana strona startowa `lynx://start` (logo, wyszukiwarka, zegar, kafle),
-* menedżer wyjątków certyfikatów (`lynx://certyfikaty`),
-* ustawienia (`lynx://ustawienia`): wyszukiwarka, Danaco Hub, motyw, prywatność.
+## 8. Testy
 
-## Co dalej (świadomie poza rdzeniem)
-* prawdziwa detekcja mixed content i szczegóły certyfikatu po kliknięciu kłódki,
-* trwała historia czatu E-Administratora (obecnie tylko w pamięci sesji),
-* uwierzytelnianie do Danaco Hub (token/mTLS) po ustaleniu kontraktu,
-* UI listy zainstalowanych rozszerzeń Chrome,
-* wznawianie przerwanych pobrań po restarcie (obecnie oznaczane jako błąd),
-* motyw jasny (obecnie tylko ciemny; klucz `motyw` już istnieje),
-* klucz licencyjny `electron-chrome-extensions` lub decyzja o pozostaniu przy
-  natywnym `session.extensions`.
+| Plik | Zakres | Wymaga |
+|---|---|---|
+| `app/test/rdzen.test.js` | 41 sprawdzeń: magazyn, ustawienia, grupy, przestrzenie, notatki, tarcza (atrapa sesji), uprawnienia (atrapa handlerów), kolejka klienta AI | sam Node |
+| `app/test/hasla.test.js` | 7 sprawdzeń: szyfrowanie, CRUD, generator, dopasowanie domen, odmowa zapisu bez szyfrowania | atrapa Electrona |
+| `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
+| `app/test/pobierania.test.js` | 7 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu | atrapy `DownloadItem` i sesji |
+| `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
+| `lynx-ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
+| `app/test/przeglad-powloki.py` | 49 sprawdzeń w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
+| `app/test/przeglad-stron.py` | 20 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
+| `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
+| `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 20 stron `lynx://` | jw. |
+| `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
+
+`npm test` uruchamia trzy pierwsze.
+
+**Dyscyplina kodu.** Całe drzewo `app/` i `rdzen-ai/` przechodzi walidator
+projektu (`style_guard.py`) **czysto: zero blokujących, zero ostrzeżeń**.
+
+Po drodze wyszły dwa fałszywe trafienia warte zapamiętania. Walidator szuka
+początku komentarza blokowego bez rozróżniania literałów, więc ciąg ukośnika
+i gwiazdki wewnątrz napisu (ścieżka `app/rozszerzenia`, wzorzec hosta w teście
+rozszerzeń) otwierał mu „komentarz" ciągnący się do końca pliku — stąd
+doniesienia o komentarzach na 1350 i 3348 znaków oraz o 76-procentowym udziale
+komentarzy. Rozwiązane po naszej stronie: takie wzorce składamy z części albo
+zapisujemy bez gwiazdki. Walidatora nie zmienialiśmy.
+
+Komunikaty procesu głównego idą przez `app/dziennik.js` — jeden format, poziom
+sterowany zmienną `LYNX_POZIOM_DZIENNIKA` (`cisza`, `blad`, `ostrzezenie`,
+`informacja`; domyślnie `ostrzezenie`). W kodzie produkcyjnym nie ma `console.*`
+ani piktogramów: znaki formantów niesie arkusz stylu, a stan — klasa elementu.
+
+**Pomiary z 04.09.2026** (danaco-system, Xvfb). Konsola powłoki po serii działań
+oraz konsola każdej z 20 stron wewnętrznych: **zero błędów i ostrzeżeń**.
+Pamięć: start 7 procesów i 808 MB, po otwarciu 12 kart 19 procesów i 2066 MB,
+po ich zamknięciu 6 procesów i 719 MB — zasoby wracają poniżej stanu
+wyjściowego, karty niczego nie zostawiają. Rząd wielkości ~100 MB na kartę to
+koszt osobnego renderera Chromium; po to jest usypianie kart bezczynnych.
+
+Weryfikacja z pełnego łańcucha (04.09.2026, Xvfb + CDP): start bez błędów,
+połączenie z rdzeniem, cztery tory w panelu, odpowiedź modelu w 4,2 s,
+streszczenie prawdziwej strony w 10,1 s.
+
+## 9. Pułapki potwierdzone w praktyce
+
+Rzeczy, które wyglądały na działające, a nie działały. Każda kosztowała osobną
+diagnozę — zapisane, żeby nie kosztowały drugi raz.
+
+**Znajdowanie na stronie i `findNext: false`.** Pierwsze szukanie frazy musi iść
+**bez** pola `findNext`; dopiero przejścia między trafieniami z `findNext: true`.
+Przy jawnym `findNext: false` Chromium dosyła dla tego samego żądania drugą ramkę
+`found-in-page` z zerem trafień — licznik gasł natychmiast po znalezieniu i pasek
+zawsze pokazywał `0/0`. Ramkę wygaszającą odróżnia się po `requestId`: prawdziwe
+„brak trafień" przychodzi jako pierwsza ramka żądania.
+
+**Pobieranie bez `setSavePath`.** Bez jawnej ścieżki Electron otwiera systemowe
+okno zapisu, a pozycja wisi w stanie „w toku" i plik nigdy nie trafia na dysk.
+Zapisujemy do katalogu pobrań bez pytania, z rozwiązywaniem kolizji nazw.
+Na stacjach bez skonfigurowanych katalogów użytkownika `app.getPath('downloads')`
+zwraca sam katalog domowy — stąd zabezpieczenie w `pobierania.js`.
+
+**Nasłuch `did-finish-load` na powłoce nie może być jednorazowy.** Przy `once`
+przeładowanie powłoki (ręczne albo po awarii renderera) zostawiało pusty pasek
+kart, bo stan jest wysyłany tylko przy zmianie.
+
+**Podnoszenie widoku przez ponowne `addChildView`.** Kolejność dzieci ustala się
+przy tworzeniu karty (powłoka pierwsza, karty po niej), więc podnoszenie jest
+zbędne; ponowne dodawanie już dołączonego widoku odtwarza jego kontener po
+stronie Chromium.
+
+**Automatyczne podnoszenie `ws://` do `wss://`.** Klient rdzenia AI robił to na
+podstawie samej obecności materiału mTLS. Usługa `danaco-lynx-ai` nasłuchuje po
+`ws://` na łączu WireGuard, więc połączenie w ogóle nie wstawało, a panel nie
+miał skąd wziąć przełącznika kont. Kanał `wss://` włącza wyłącznie jawny adres.
+
+**Model bez roli zachowuje się jak agent kodu.** Bez `system-lynx.md` na pytanie
+o produkt uruchamiał `Bash` i przeszukiwał katalog roboczy zamiast odpowiedzieć.
+
+**Wyczerpany limit konta to zwykła treść odpowiedzi**, nie błąd procesu —
+bez rozpoznania komunikat rozliczeniowy trafiał w miejsce wyniku analizy.
+
+**Favikony a polityka powłoki.** Powłoka ma `img-src 'self' data:` i zero
+połączeń wychodzących, więc adres ikony podany przez stronę był przez Chromium
+odrzucany: **żadna karta nie pokazywała favikony**, a konsola zbierała po
+kilkadziesiąt błędów CSP na sesję. Ikonę pobiera teraz proces główny
+(`favikony.js`, `net.fetch`, limit 200 kB i 5 s, pamięć na 300 hostów) i podaje
+powłoce jako `data:` URI — polityka zostaje nietknięta.
+
+**Chromium kasuje plik częściowy przerwanego pobrania.** Przy zerwaniu połączenia
+i przy zamknięciu programu `getReceivedBytes()` wraca do zera, a plik z dysku
+znika — mimo że serwer podaje `ETag` i `Accept-Ranges`, `getETag()` i
+`getLastModifiedTime()` są puste, więc Chromium uznaje przerwanie za
+niewznawialne. Stąd trzy decyzje w `pobierania.js`: dane do wznowienia zapisujemy
+przy pierwszym `updated` z powodem `interrupted` (zdarzenie `done` bywa, że nie
+przychodzi wcale), zapisu z zerowym przesunięciem nie nadpisujemy sensownym
+poprzednim, a `wznow()` po restarcie sięga po `createInterruptedDownload` tylko
+gdy plik częściowy naprawdę leży na dysku — inaczej pobiera od nowa pod tę samą
+ścieżkę. Zamknięcie programu w trakcie pobierania Chromium zgłasza jako
+`cancelled`; „anulowane" to wyłącznie to, co anulował użytkownik.
+
+**Alt+strzałki to skrót przeglądarki, nie strony.** Electron nie zna ich sam
+z siebie, a `Menu` z akceleratorem `Alt+Left` przechwyciłby też strzałkę wewnątrz
+pola tekstowego. Strona `lynx://skroty` obiecywała Alt+←, Alt+→ i Alt+Home,
+a nie działał żaden z nich. Obsługa siedzi w `before-input-event` każdej karty,
+przed przekazaniem klawisza do dokumentu.
+
+**Baner wstrzykiwany w stronę nie przeżywa nawigacji.** Propozycja zapisu hasła
+padała po wysłaniu formularza, czyli tuż przed przeładowaniem — użytkownik nie
+miał kiedy jej kliknąć. Pytania, które dotyczą czynności kończącej się nawigacją,
+muszą padać w powłoce.
+
+**Prywatność karty rozstrzyga karta, która nawigowała**, nie karta aktywna.
+Karta w tle potrafi nawigować sama (przekierowanie, odświeżenie).
+
+**Dopasowanie tekstu musi znosić brak polskich znaków.** Operator pisze „skroty",
+a wpis nazywa się „Skróty klawiszowe"; bez normalizacji wyszukiwarki nie
+znajdowały niczego z diakrytyką.
+
+## 10. Co świadomie zostało poza zakresem
+
+- **Synchronizacja między urządzeniami.** Dane zostają na komputerze.
+- **Pełny silnik reguł filtrów** (EasyList) — patrz uzasadnienie w § 4.
+- **`chrome.identity`, `chrome.gcm`, sync i polityki korporacyjne** w MV3 —
+  Electron ich nie implementuje.
+- **Klucz licencyjny `electron-chrome-extensions`** — decyzja niezmieniona,
+  działamy na natywnym `session.extensions`.
+
+*Danaco Core CRS v0.2.0*
+*© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

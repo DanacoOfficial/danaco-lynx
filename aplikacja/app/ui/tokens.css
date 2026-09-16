@@ -6,7 +6,8 @@
    Struktura:
      1. Tokeny PRYMITYWNE (:root)  — surowa paleta, skale, wartości bazowe.
      2. Tokeny SEMANTYCZNE (:root = motyw JASNY, [data-theme="dark"] = CIEMNY).
-   Wszystkie pary tekst/tło spełniają WCAG 2.1 AA (wyliczenia w PRZEWODNIK-MARKI.md).
+   Wszystkie pary tekst/tło spełniają WCAG 2.1 AA — sprawdzone wyliczeniem 04.09.2026
+   dla KAŻDEGO tła, na którym token jest używany (patrz komentarz przy --dn-tekst-3).
    Nie edytuj wartości prymitywnych bez ponownej walidacji kontrastu.
    ============================================================================ */
 
@@ -144,7 +145,11 @@
   /* Tekst */
   --dn-tekst:    var(--dn-szary-900);
   --dn-tekst-2:  var(--dn-szary-600);
-  --dn-tekst-3:  var(--dn-szary-500);   /* muted — tekst duży / drugorzędny */
+  /* Poprawka 04.09.2026: szary-500 (#6E7A93) dawal 4,31:1 na bieli i 4,03:1 na
+     powierzchni-2 — ponizej AA dla tekstu zwyklego, a token nosi tekst 12 px
+     (metryki list, podpowiedzi). Nowa wartosc przechodzi na wszystkich trzech
+     tlach jasnych: 5,27 / 4,96 / 4,66. */
+  --dn-tekst-3:  #606C85;   /* tekst drugorzedny, AA na kazdym tle jasnym */
   --dn-tekst-inv:#FFFFFF;
 
   /* Marka / akcenty */
@@ -190,7 +195,7 @@
 
   --dn-tekst:    #E8EDF7;
   --dn-tekst-2:  var(--dn-szary-400);
-  --dn-tekst-3:  #6B7E9C;
+  --dn-tekst-3:  #798CAA;   /* AA na powierzchni, tle i powierzchni-2: 4,63 / 5,51 / 5,12 */
   --dn-tekst-inv:#0B1120;
 
   --dn-marka:        var(--dn-granat-500);   /* na ciemnym granat jaśnieje */
@@ -230,7 +235,7 @@
     --dn-obrys-mocny: var(--dn-granat-400);
     --dn-tekst: #E8EDF7;
     --dn-tekst-2: var(--dn-szary-400);
-    --dn-tekst-3: #6B7E9C;
+    --dn-tekst-3: #798CAA;
     --dn-tekst-inv: #0B1120;
     --dn-marka: var(--dn-granat-500);
     --dn-marka-hover: var(--dn-granat-400);

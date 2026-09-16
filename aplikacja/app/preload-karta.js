@@ -1,10 +1,7 @@
-// =============================================================================
 // Danaco Lynx - preload widokow kart (tresc stron WWW)
-//
 // BEZPIECZENSTWO: strony z internetu NIE dostaja zadnego API.
 // Minimalny most jest udostepniany WYLACZNIE stronom wewnetrznym lynx://
 // (potrzebny stronie ostrzezenia certyfikatu do dodania wyjatku).
-// =============================================================================
 'use strict';
 
 const { contextBridge, ipcRenderer } = require('electron');
@@ -19,21 +16,24 @@ if (window.location.protocol === 'lynx:') {
      */
     dodajWyjatekCert: (host, url) => ipcRenderer.invoke('cert:dodaj-wyjatek', host, url),
 
-    // --- Nawigacja (strona startowa, kafle, klikniecia w liscie) ---------------
+    // Nawigacja (strona startowa, kafle, klikniecia w liscie)
     nawiguj: (tekst) => ipcRenderer.invoke('karta:nawiguj', tekst),
     nowaKarta: (url) => ipcRenderer.invoke('karta:nowa', url),
 
-    // --- Historia ---------------------------------------------------------------
+    // Historia
     historiaLista: (opcje) => ipcRenderer.invoke('historia:lista', opcje),
     historiaUsun: (id) => ipcRenderer.invoke('historia:usun', id),
-    historiaWyczysc: () => ipcRenderer.invoke('historia:wyczysc'),
+    historiaWyczysc: (odKiedy) => ipcRenderer.invoke('historia:wyczysc', odKiedy),
 
-    // --- Zakladki ----------------------------------------------------------------
+    // Zakladki
     zakladkiLista: () => ipcRenderer.invoke('zakladki:lista'),
     zakladkiDodaj: (url, tytul) => ipcRenderer.invoke('zakladki:dodaj', url, tytul),
     zakladkiUsun: (id) => ipcRenderer.invoke('zakladki:usun', id),
+    zakladkiZmienTytul: (id, tytul) => ipcRenderer.invoke('zakladki:zmien-tytul', id, tytul),
+    zakladkiImportujPlik: () => ipcRenderer.invoke('zakladki:importuj-plik'),
+    zakladkiEksportujPlik: () => ipcRenderer.invoke('zakladki:eksportuj-plik'),
 
-    // --- Pobierania --------------------------------------------------------------
+    // Pobierania
     pobieraniaLista: () => ipcRenderer.invoke('pobierania:lista'),
     pobieraniaPauza: (id) => ipcRenderer.invoke('pobierania:pauza', id),
     pobieraniaWznow: (id) => ipcRenderer.invoke('pobierania:wznow', id),
@@ -42,15 +42,29 @@ if (window.location.protocol === 'lynx:') {
     pobieraniaUsun: (id) => ipcRenderer.invoke('pobierania:usun', id),
     pobieraniaWyczysc: () => ipcRenderer.invoke('pobierania:wyczysc'),
 
-    // --- Certyfikaty (menedzer wyjatkow) -----------------------------------------
+    // Rdzen Danaco AI - podglad stanu czterech torow (bez wysylania polecen)
+    aiStanPolaczenia: () => ipcRenderer.invoke('ai:stan-polaczenia'),
+    aiKonta: () => ipcRenderer.invoke('ai:konta'),
+    aiPolacz: () => ipcRenderer.invoke('ai:polacz'),
+    aiOdswiezStan: (tor) => ipcRenderer.invoke('ai:stan', tor),
+
+    // Menedzer zadan
+    zadaniaSpis: () => ipcRenderer.invoke('zadania:spis'),
+    zadaniaUspijKarte: (id) => ipcRenderer.invoke('karta:uspij', id),
+
+    // Dane witryn
+    daneWitrynSpis: () => ipcRenderer.invoke('dane-witryn:spis'),
+    daneWitrynWyczysc: (domena) => ipcRenderer.invoke('dane-witryn:wyczysc', domena),
+
+    // Certyfikaty (menedzer wyjatkow)
     certLista: () => ipcRenderer.invoke('cert:lista-wyjatkow'),
     certUsun: (host) => ipcRenderer.invoke('cert:usun-wyjatek', host),
 
-    // --- Ustawienia --------------------------------------------------------------
+    // Ustawienia
     ustawieniaPobierz: () => ipcRenderer.invoke('ustawienia:pobierz'),
     ustawieniaZapisz: (czesc) => ipcRenderer.invoke('ustawienia:zapisz', czesc),
 
-    // --- Rozszerzenia Chrome (menedzer lynx://rozszerzenia) ----------------------
+    // Rozszerzenia Chrome (menedzer lynx://rozszerzenia)
     rozszLista: () => ipcRenderer.invoke('rozsz:lista'),
     rozszStanWarstwy: () => ipcRenderer.invoke('rozsz:stan-warstwy'),
     rozszWlacz: (sciezka) => ipcRenderer.invoke('rozsz:wlacz', sciezka),
@@ -58,7 +72,7 @@ if (window.location.protocol === 'lynx:') {
     rozszUsun: (sciezka) => ipcRenderer.invoke('rozsz:usun', sciezka),
     rozszZaladujRozpakowane: () => ipcRenderer.invoke('rozsz:zaladuj-rozpakowane'),
 
-    // --- Menedzer hasel (lynx://hasla) -------------------------------------------
+    // Menedzer hasel (lynx://hasla)
     haslaStan: () => ipcRenderer.invoke('hasla:stan'),
     haslaLista: () => ipcRenderer.invoke('hasla:lista'),
     haslaPobierz: (id) => ipcRenderer.invoke('hasla:pobierz', id),
@@ -66,7 +80,63 @@ if (window.location.protocol === 'lynx:') {
     haslaZapisz: (wpis) => ipcRenderer.invoke('hasla:zapisz', wpis),
     haslaUsun: (id) => ipcRenderer.invoke('hasla:usun', id),
 
-    // --- Subskrypcje zdarzen (na zywo) -------------------------------------------
+    // Grupy kart i przestrzenie robocze
+    grupyLista: () => ipcRenderer.invoke('grupy:lista'),
+    grupyDodaj: (nazwa, barwa) => ipcRenderer.invoke('grupy:dodaj', nazwa, barwa),
+    grupyZmien: (id, czesc) => ipcRenderer.invoke('grupy:zmien', id, czesc),
+    grupyUsun: (id) => ipcRenderer.invoke('grupy:usun', id),
+    przestrzenieLista: () => ipcRenderer.invoke('przestrzenie:lista'),
+    przestrzeniePoprzedniaSesja: () => ipcRenderer.invoke('przestrzenie:poprzednia-sesja'),
+    przestrzeniePrzywrocPoprzednia: () => ipcRenderer.invoke('przestrzenie:przywroc-poprzednia'),
+    przestrzenieZapisz: (nazwa, opcje) => ipcRenderer.invoke('przestrzenie:zapisz', nazwa, opcje),
+    przestrzenieOtworz: (id) => ipcRenderer.invoke('przestrzenie:otworz', id),
+    przestrzenieUsun: (id) => ipcRenderer.invoke('przestrzenie:usun', id),
+
+    // Notatnik i lista do przeczytania
+    notatkiLista: (fraza) => ipcRenderer.invoke('notatki:lista', fraza),
+    notatkiDodaj: (wpis) => ipcRenderer.invoke('notatki:dodaj', wpis),
+    notatkiZmien: (id, czesc) => ipcRenderer.invoke('notatki:zmien', id, czesc),
+    notatkiUsun: (id) => ipcRenderer.invoke('notatki:usun', id),
+    czytanieLista: () => ipcRenderer.invoke('czytanie:lista'),
+    czytanieDodaj: (url, tytul) => ipcRenderer.invoke('czytanie:dodaj', url, tytul),
+    czytanieOznacz: (id) => ipcRenderer.invoke('czytanie:oznacz', id),
+    czytanieUsun: (id) => ipcRenderer.invoke('czytanie:usun', id),
+
+    // Zrzuty ekranu i wydruk do PDF
+    zrzutyLista: () => ipcRenderer.invoke('zrzuty:lista'),
+    zrzutyWykonaj: (opcje) => ipcRenderer.invoke('zrzuty:wykonaj', opcje),
+    zrzutyPdf: () => ipcRenderer.invoke('zrzuty:pdf'),
+    zrzutyOtworzFolder: (id) => ipcRenderer.invoke('zrzuty:otworz-folder', id),
+    zrzutyUsun: (id) => ipcRenderer.invoke('zrzuty:usun', id),
+
+    // Tarcza prywatnosci
+    tarczaStan: () => ipcRenderer.invoke('tarcza:stan'),
+    tarczaPodsumowanie: () => ipcRenderer.invoke('tarcza:podsumowanie'),
+    tarczaPrzelaczGlobalnie: () => ipcRenderer.invoke('tarcza:przelacz-globalnie'),
+    tarczaDodajDomene: (domena) => ipcRenderer.invoke('tarcza:dodaj-domene', domena),
+    tarczaUsunDomene: (domena) => ipcRenderer.invoke('tarcza:usun-domene', domena),
+
+    // Uprawnienia stron
+    uprawnieniaLista: () => ipcRenderer.invoke('uprawnienia:lista'),
+    uprawnieniaUstaw: (origin, upr, decyzja) =>
+      ipcRenderer.invoke('uprawnienia:ustaw', origin, upr, decyzja),
+    uprawnieniaUsun: (klucz) => ipcRenderer.invoke('uprawnienia:usun', klucz),
+
+    // Tryb czytnika
+    czytnikOstatni: () => ipcRenderer.invoke('czytnik:ostatni'),
+
+    // Dane przegladania
+    wyczyscDaneWitryny: (url) => ipcRenderer.invoke('witryna:wyczysc-dane', url),
+    wyczyscWszystko: () => ipcRenderer.invoke('witryna:wyczysc-wszystko'),
+
+    // Przeniesienie pracy na inny komputer (bez hasel i tokenow).
+    daneEksportuj: () => ipcRenderer.invoke('dane:eksportuj'),
+    daneImportuj: () => ipcRenderer.invoke('dane:importuj'),
+
+    // Wersje skladnikow dla strony lynx://informacje.
+    systemWersje: () => ipcRenderer.invoke('system:wersje'),
+
+    // Subskrypcje zdarzen (na zywo)
     naPobierania: (funkcja) => {
       ipcRenderer.on('pobierania:zmiana', (_zd, lista) => funkcja(lista));
     },
@@ -75,22 +145,16 @@ if (window.location.protocol === 'lynx:') {
     },
   });
 } else if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-  // ===========================================================================
-  // AGENT HASEL dla stron WWW.
-  //
-  // BEZPIECZENSTWO: agent zyje w IZOLOWANYM swiecie preloadu. NIE eksponuje
-  // zadnego API do glownego swiata strony (brak contextBridge tutaj) - skrypty
-  // strony nie widza ipcRenderer ani metod agenta. Agent czyta wartosci pol
-  // formularza (te i tak sa w DOM), a decyzje o zapisie/uzupelnieniu podejmuje
-  // proces glowny na podstawie RZECZYWISTEGO adresu ramki (nie danych strony).
-  // Autouzupelnienie i propozycja zapisu wymagaja swiadomej akcji uzytkownika.
-  // ===========================================================================
+  // Agent hasel dla stron WWW. Zyje w izolowanym swiecie preloadu i nie
+  // eksponuje zadnego API do swiata strony - skrypty strony go nie widza.
+  // Decyzje o zapisie i uzupelnieniu podejmuje proces glowny na podstawie
+  // rzeczywistego adresu ramki, nie danych podanych przez strone.
   const PREFIKS = 'danaco-lynx-hasla';
 
-  function znajdzPolaLogowania(korzen = document) {
-    const hasloEl = korzen.querySelector('input[type="password"]');
+  function znajdzPolaLogowania(obszar = document) {
+    const hasloEl = obszar.querySelector('input[type="password"]');
     if (!hasloEl) return null;
-    const form = hasloEl.form || korzen;
+    const form = hasloEl.form || obszar;
     // Najblizsze pole tekstowe/email/tel przed haslem to zwykle login.
     let loginEl = null;
     const kandydaci = (form.querySelectorAll
@@ -162,7 +226,7 @@ if (window.location.protocol === 'lynx:') {
     (document.body || document.documentElement).appendChild(box);
   }
 
-  // --- Autouzupelnienie (na swiadomy wybor uzytkownika) ----------------------
+  // Autouzupelnienie (na swiadomy wybor uzytkownika)
   async function zaproponujAutouzupelnienie() {
     const pola = znajdzPolaLogowania();
     if (!pola) return;
@@ -192,7 +256,7 @@ if (window.location.protocol === 'lynx:') {
     ]);
   }
 
-  // --- Propozycja zapisu po wyslaniu formularza ------------------------------
+  // Propozycja zapisu po wyslaniu formularza
   function podepnijZapis() {
     document.addEventListener('submit', (zd) => {
       try {
@@ -203,14 +267,10 @@ if (window.location.protocol === 'lynx:') {
         const pola = znajdzPolaLogowania(form);
         const login = pola && pola.loginEl ? pola.loginEl.value : '';
         const haslo = hasloEl.value;
-        // Pokaz propozycje PO nawigacji nie zawsze zdazy - dlatego od razu.
-        setTimeout(() => pokazBanner('Danaco Lynx: zapisac dane logowania dla ' +
-          window.location.hostname + '?', [
-          { tekst: 'Nie zapisuj' },
-          { tekst: 'Zapisz', glowny: true, akcja: () => {
-            ipcRenderer.invoke('hasla:zaproponuj-zapis', { login, haslo }).catch(() => {});
-          } },
-        ]), 0);
+        // Baner w stronie ginal razem z nawigacja po zalogowaniu, wiec pytanie
+        // przejmuje powloka. Tutaj tylko odkladamy dane do decyzji - nic nie
+        // zostaje zapisane, dopoki uzytkownik nie potwierdzi w powloce.
+        ipcRenderer.invoke('hasla:zaproponuj-zapis', { login, haslo }).catch(() => {});
       } catch { /* ignoruj bledy agenta - nie przeszkadzaj stronie */ }
     }, true);
   }

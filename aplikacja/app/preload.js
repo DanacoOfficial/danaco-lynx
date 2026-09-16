@@ -1,65 +1,162 @@
-// =============================================================================
-// Danaco Lynx - preload powloki UI (pasek kart / omnibox / panel E-Administratora)
-// Jedyny most miedzy rendererem UI a procesem glownym (contextBridge).
+// Danaco Lynx - preload powloki UI (pasek kart, omnibox, narzedzia, panel AI)
+// Jedyny most miedzy rendererem powloki a procesem glownym (contextBridge).
 // BEZPIECZENSTWO: contextIsolation=true, nodeIntegration=false; udostepniamy
 // wylacznie waska, jawnie zdefiniowana powierzchnie API.
-// =============================================================================
 'use strict';
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+/** Rejestruje nasluch kanalu i zwraca funkcje odpinajaca. */
+function nasluch(kanal, funkcja) {
+  const opakowanie = (_zd, dane) => funkcja(dane);
+  ipcRenderer.on(kanal, opakowanie);
+  return () => ipcRenderer.removeListener(kanal, opakowanie);
+}
+
 contextBridge.exposeInMainWorld('lynx', {
-  // --- Karty -----------------------------------------------------------------
-  nowaKarta: (url) => ipcRenderer.invoke('karta:nowa', url),
+  // Karty
+  nowaKarta: (url, opcje) => ipcRenderer.invoke('karta:nowa', url, opcje),
   zamknijKarte: (id) => ipcRenderer.invoke('karta:zamknij', id),
+  zamknijPozostale: (id) => ipcRenderer.invoke('karta:zamknij-pozostale', id),
+  zamknijNaPrawo: (id) => ipcRenderer.invoke('karta:zamknij-na-prawo', id),
+  przywrocKarte: () => ipcRenderer.invoke('karta:przywroc'),
+  duplikujKarte: (id) => ipcRenderer.invoke('karta:duplikuj', id),
   przelaczKarte: (id) => ipcRenderer.invoke('karta:przelacz', id),
+  przeniesKarte: (id, indeks) => ipcRenderer.invoke('karta:przenies', id, indeks),
+  przypnijKarte: (id) => ipcRenderer.invoke('karta:przypnij', id),
+  wyciszKarte: (id) => ipcRenderer.invoke('karta:wycisz', id),
+  uspijKarte: (id) => ipcRenderer.invoke('karta:uspij', id),
+  grupaKarty: (id, grupa) => ipcRenderer.invoke('karta:grupa', id, grupa),
   nawiguj: (tekst) => ipcRenderer.invoke('karta:nawiguj', tekst),
   wstecz: () => ipcRenderer.invoke('karta:wstecz'),
   dalej: () => ipcRenderer.invoke('karta:dalej'),
   odswiez: () => ipcRenderer.invoke('karta:odswiez'),
+  zatrzymaj: () => ipcRenderer.invoke('karta:zatrzymaj'),
+  powiekszenie: (kierunek) => ipcRenderer.invoke('karta:powiekszenie', kierunek),
+  podzial: (id) => ipcRenderer.invoke('karta:podzial', id),
+  znajdz: (fraza, opcje) => ipcRenderer.invoke('karta:znajdz', fraza, opcje),
+  znajdzKoniec: () => ipcRenderer.invoke('karta:znajdz-koniec'),
+  kopiujAdres: () => ipcRenderer.invoke('karta:kopiuj-adres'),
 
-  // --- Panel E-Administratora ---------------------------------------------------
-  przelaczPanel: () => ipcRenderer.invoke('panel:przelacz'),
+  // Panel Danaco AI
+  przelaczPanel: (wymus) => ipcRenderer.invoke('panel:przelacz', wymus),
   stanPanelu: () => ipcRenderer.invoke('panel:stan'),
 
-  // --- Rdzen e-Administratora (danaco-eadmin-core, WebSocket przez main) ----------
-  // Socket zyje w procesie glownym; renderer steruje przez IPC i sluchazdarzen.
-  eadmin: {
-    polecenie: (tekst, katalog) => ipcRenderer.invoke('eadmin:polecenie', tekst, katalog),
-    stop: () => ipcRenderer.invoke('eadmin:stop'),
-    stan: () => ipcRenderer.invoke('eadmin:stan'),
-    historia: () => ipcRenderer.invoke('eadmin:historia'),
-    pamiec: (akcja, nazwa) => ipcRenderer.invoke('eadmin:pamiec', akcja, nazwa),
-    polacz: () => ipcRenderer.invoke('eadmin:polacz'),
-    stanPolaczenia: () => ipcRenderer.invoke('eadmin:stan-polaczenia'),
-    naZdarzenie: (funkcja) => {
-      ipcRenderer.on('eadmin:zdarzenie', (_zd, zdarzenie) => funkcja(zdarzenie));
-    },
+  // Rdzen Danaco AI (cztery tory kont)
+  // Gniazdo WS zyje w procesie glownym; renderer steruje przez IPC.
+  ai: {
+    polecenie: (tekst, opcje) => ipcRenderer.invoke('ai:polecenie', tekst, opcje),
+    stop: (tor) => ipcRenderer.invoke('ai:stop', tor),
+    stan: (tor) => ipcRenderer.invoke('ai:stan', tor),
+    historia: (tor) => ipcRenderer.invoke('ai:historia', tor),
+    nowaRozmowa: (tor) => ipcRenderer.invoke('ai:nowa-rozmowa', tor),
+    konta: () => ipcRenderer.invoke('ai:konta'),
+    polacz: () => ipcRenderer.invoke('ai:polacz'),
+    stanPolaczenia: () => ipcRenderer.invoke('ai:stan-polaczenia'),
+    kontekstStrony: (rodzaj) => ipcRenderer.invoke('ai:kontekst-strony', rodzaj),
+    naZdarzenie: (funkcja) => nasluch('ai:zdarzenie', funkcja),
   },
 
-  // --- Ustawienia ----------------------------------------------------------------
+  // Ustawienia
   pobierzUstawienia: () => ipcRenderer.invoke('ustawienia:pobierz'),
   zapiszUstawienia: (czesc) => ipcRenderer.invoke('ustawienia:zapisz', czesc),
 
-  // --- Certyfikaty -----------------------------------------------------------------
-  listaWyjatkowCert: () => ipcRenderer.invoke('cert:lista-wyjatkow'),
-
-  // --- Zakladki (pasek zakladek + gwiazdka w pasku adresu) --------------------------
+  // Zakladki (pasek + gwiazdka)
   listaZakladek: () => ipcRenderer.invoke('zakladki:lista'),
   przelaczZakladke: () => ipcRenderer.invoke('zakladki:przelacz-aktywna'),
   usunZakladke: (id) => ipcRenderer.invoke('zakladki:usun', id),
 
-  // --- Subskrypcje zdarzen z procesu glownego --------------------------------------
-  naKarty: (funkcja) => {
-    ipcRenderer.on('ui:karty', (_zd, lista) => funkcja(lista));
+  // Certyfikaty
+  listaWyjatkowCert: () => ipcRenderer.invoke('cert:lista-wyjatkow'),
+
+  // Pobierania (odznaka i lista podreczna)
+  listaPobieran: () => ipcRenderer.invoke('pobierania:lista'),
+
+  // Grupy kart
+  grupy: {
+    lista: () => ipcRenderer.invoke('grupy:lista'),
+    dodaj: (nazwa, barwa) => ipcRenderer.invoke('grupy:dodaj', nazwa, barwa),
+    zmien: (id, czesc) => ipcRenderer.invoke('grupy:zmien', id, czesc),
+    usun: (id) => ipcRenderer.invoke('grupy:usun', id),
   },
-  naPanel: (funkcja) => {
-    ipcRenderer.on('ui:panel', (_zd, stan) => funkcja(stan));
+
+  // Przestrzenie robocze
+  przestrzenie: {
+    lista: () => ipcRenderer.invoke('przestrzenie:lista'),
+    poprzedniaSesja: () => ipcRenderer.invoke('przestrzenie:poprzednia-sesja'),
+    przywrocPoprzednia: () => ipcRenderer.invoke('przestrzenie:przywroc-poprzednia'),
+    zapisz: (nazwa, opcje) => ipcRenderer.invoke('przestrzenie:zapisz', nazwa, opcje),
+    otworz: (id) => ipcRenderer.invoke('przestrzenie:otworz', id),
+    usun: (id) => ipcRenderer.invoke('przestrzenie:usun', id),
   },
-  naZakladki: (funkcja) => {
-    ipcRenderer.on('zakladki:zmiana', (_zd, lista) => funkcja(lista));
+
+  // Notatki i lista do przeczytania
+  notatki: {
+    lista: (fraza) => ipcRenderer.invoke('notatki:lista', fraza),
+    dodaj: (wpis) => ipcRenderer.invoke('notatki:dodaj', wpis),
+    zmien: (id, czesc) => ipcRenderer.invoke('notatki:zmien', id, czesc),
+    usun: (id) => ipcRenderer.invoke('notatki:usun', id),
   },
-  naUstawienia: (funkcja) => {
-    ipcRenderer.on('ui:ustawienia-zmiana', (_zd, ust) => funkcja(ust));
+
+  // Zrzuty i wydruk
+  zrzuty: {
+    wykonaj: (opcje) => ipcRenderer.invoke('zrzuty:wykonaj', opcje),
+    pdf: () => ipcRenderer.invoke('zrzuty:pdf'),
+    lista: () => ipcRenderer.invoke('zrzuty:lista'),
   },
+
+  // Tarcza prywatnosci
+  tarcza: {
+    podsumowanie: () => ipcRenderer.invoke('tarcza:podsumowanie'),
+    przelaczWitryne: () => ipcRenderer.invoke('tarcza:przelacz-witryne'),
+    przelaczGlobalnie: () => ipcRenderer.invoke('tarcza:przelacz-globalnie'),
+    stan: () => ipcRenderer.invoke('tarcza:stan'),
+  },
+
+  // Menedzer zadan (procesy, pamiec, procesor)
+  zadania: { spis: () => ipcRenderer.invoke('zadania:spis') },
+
+  // Spis danych witryn (ciasteczka, magazyny)
+  daneWitryn: {
+    spis: () => ipcRenderer.invoke('dane-witryn:spis'),
+    wyczysc: (domena) => ipcRenderer.invoke('dane-witryn:wyczysc', domena),
+  },
+
+  // Uprawnienia stron
+  uprawnienia: {
+    lista: () => ipcRenderer.invoke('uprawnienia:lista'),
+    rozstrzygnij: (klucz, zgoda, zapamietaj) =>
+      ipcRenderer.invoke('uprawnienia:rozstrzygnij', klucz, zgoda, zapamietaj),
+  },
+
+  // Propozycja zapisu hasla (pytanie pokazuje powloka)
+  hasla: {
+    zapiszPropozycje: () => ipcRenderer.invoke('hasla:propozycja-zapisz'),
+    odrzucPropozycje: () => ipcRenderer.invoke('hasla:propozycja-odrzuc'),
+  },
+
+  // Dane witryny
+  wyczyscDaneWitryny: (url) => ipcRenderer.invoke('witryna:wyczysc-dane', url),
+
+  // Omnibox
+  podpowiedzi: (fraza) => ipcRenderer.invoke('omnibox:podpowiedzi', fraza),
+
+  // Subskrypcje zdarzen z procesu glownego
+  naKarty: (funkcja) => nasluch('ui:karty', funkcja),
+  naPanel: (funkcja) => nasluch('ui:panel', funkcja),
+  naPelnyEkran: (funkcja) => nasluch('ui:pelny-ekran', funkcja),
+  naZakladki: (funkcja) => nasluch('zakladki:zmiana', funkcja),
+  naUstawienia: (funkcja) => nasluch('ui:ustawienia-zmiana', funkcja),
+  naPobierania: (funkcja) => nasluch('pobierania:zmiana', funkcja),
+  naZnaleziono: (funkcja) => nasluch('ui:znaleziono', funkcja),
+  naPowiadomienie: (funkcja) => nasluch('ui:powiadomienie', funkcja),
+  naUprawnienie: (funkcja) => nasluch('ui:uprawnienie', funkcja),
+  naPropozycjeHasla: (funkcja) => nasluch('ui:propozycja-hasla', funkcja),
+  naZlecenieAI: (funkcja) => nasluch('ui:zlecenie-ai', funkcja),
+
+  // Polecenia z menu aplikacji kierowane do powloki.
+  naOtworzZnajdz: (funkcja) => nasluch('ui:otworz-znajdz', funkcja),
+  naOtworzPalete: (funkcja) => nasluch('ui:otworz-palete', funkcja),
+  naOtworzKarty: (funkcja) => nasluch('ui:otworz-karty', funkcja),
+  naFokusAdres: (funkcja) => nasluch('ui:fokus-adres', funkcja),
 });

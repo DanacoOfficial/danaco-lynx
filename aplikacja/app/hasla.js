@@ -1,29 +1,15 @@
-// =============================================================================
-// Danaco Lynx - menedzer hasel (proces glowny)
-//
-// BEZPIECZENSTWO PRZECHOWYWANIA:
-//  - Hasla NIGDY nie sa zapisywane jawnym tekstem. Kazde haslo szyfrujemy
-//    Electronowym safeStorage.encryptString() (klucz systemowy: DPAPI na Windows,
-//    Keychain na macOS, Secret Service/libsecret lub kwallet na Linux) i trzymamy
-//    jako base64 zaszyfrowanego bufora w userData/hasla.json.
-//  - Odszyfrowanie (safeStorage.decryptString) nastepuje tylko na zadanie:
-//    przy autouzupelnieniu lub podgladzie w menedzerze.
-//  - Jesli szyfrowanie jest niedostepne (isEncryptionAvailable()===false),
-//    ODMAWIAMY zapisu (zwracamy blad) - nie ma zapisu w plaintext.
-//  - Backend 'basic_text' (Linux bez keyringa) daje jedynie obfuskacje, nie
-//    prawdziwe szyfrowanie - sygnalizujemy to jako ostrzezenie do UI.
-//
-// Login moze byc jawny (to nie sekret) - trzymamy go czytelnie dla listy.
-// =============================================================================
+// Danaco Lynx - menedzer hasel na kluczu systemowym. Bez safeStorage modul
+// ODMAWIA zapisu; login zostaje czytelny, bo nie jest sekretem.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { safeStorage } = require('electron');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('hasla');
 
 let sciezkaPliku = null;
-/** @type {Array<{id:string, domena:string, login:string, hasloEnc:string, url:string, utworzono:number, zmodyfikowano:number}>} */
 let dane = [];
 
 function inicjuj(katalogUserData) {
@@ -34,7 +20,7 @@ function inicjuj(katalogUserData) {
       dane = Array.isArray(wczytane) ? wczytane : [];
     }
   } catch (blad) {
-    console.warn('[hasla] Nie udalo sie wczytac magazynu:', blad.message);
+    dz.ostrzezenie('Nie udalo sie wczytac magazynu:', blad.message);
     dane = [];
   }
 }
@@ -47,14 +33,12 @@ function _utrwal() {
     fs.writeFileSync(sciezkaPliku, JSON.stringify(dane, null, 2), { encoding: 'utf8', mode: 0o600 });
     try { fs.chmodSync(sciezkaPliku, 0o600); } catch { /* np. Windows */ }
   } catch (blad) {
-    console.warn('[hasla] Blad zapisu:', blad.message);
+    dz.ostrzezenie('Blad zapisu:', blad.message);
   }
 }
 
-// -----------------------------------------------------------------------------
 // Normalizacja domeny (logika czysta - testowalna bez GUI).
-// -----------------------------------------------------------------------------
-/** Sprowadza URL/host do golej nazwy hosta (bez schematu, portu, sciezki, www.). */
+/** URL lub host do golej nazwy hosta (bez schematu, portu, sciezki, www.). */
 function normalizujDomene(wejscie) {
   let s = String(wejscie || '').trim().toLowerCase();
   if (!s) return '';
@@ -75,9 +59,7 @@ function tozsameDomeny(a, b) {
   return na !== '' && na === nb;
 }
 
-// -----------------------------------------------------------------------------
 // Stan szyfrowania.
-// -----------------------------------------------------------------------------
 function stanSzyfrowania() {
   let dostepne = false;
   let backend = 'unknown';
@@ -102,9 +84,7 @@ function _odszyfruj(base64) {
   return safeStorage.decryptString(buf);
 }
 
-// -----------------------------------------------------------------------------
 // CRUD.
-// -----------------------------------------------------------------------------
 /** Lista wpisow BEZ hasel (do menedzera i podpowiedzi). */
 function lista() {
   return dane.map((w) => ({
@@ -117,7 +97,7 @@ function lista() {
   })).sort((a, b) => a.domena.localeCompare(b.domena, 'pl') || a.login.localeCompare(b.login, 'pl'));
 }
 
-/** Wpisy pasujace do podanej domeny/URL (do autouzupelniania). Bez hasel. */
+/** Wpisy pasujace do domeny lub URL, bez hasel. */
 function dlaDomeny(urlLubHost) {
   const d = normalizujDomene(urlLubHost);
   if (!d) return [];
@@ -126,14 +106,11 @@ function dlaDomeny(urlLubHost) {
     .map((w) => ({ id: w.id, domena: w.domena, login: w.login }));
 }
 
-/**
- * Zapisuje (lub aktualizuje) wpis. Zwraca {ok, blad?, id?}.
- * Aktualizacja gdy istnieje wpis o tej samej domenie i loginie.
- */
+/** Zapisuje wpis; aktualizuje przy tej samej domenie i loginie. */
 function zapisz({ domena, login, haslo, url }) {
   const st = stanSzyfrowania();
   if (!st.dostepne) {
-    return { ok: false, blad: 'Szyfrowanie systemowe niedostepne - zapis hasla wstrzymany (brak plaintext).' };
+    return { ok: false, blad: 'Szyfrowanie systemowe niedostępne — zapis hasła wstrzymany, nie przechowujemy go jawnym tekstem.' };
   }
   const d = normalizujDomene(domena || url);
   const l = String(login || '').trim();
@@ -169,7 +146,7 @@ function pobierzHaslo(id) {
   const w = dane.find((x) => x.id === id);
   if (!w) return { ok: false, blad: 'Nie znaleziono wpisu.' };
   const st = stanSzyfrowania();
-  if (!st.dostepne) return { ok: false, blad: 'Szyfrowanie niedostepne - nie mozna odczytac.' };
+  if (!st.dostepne) return { ok: false, blad: 'Szyfrowanie niedostępne — nie można odczytać hasła.' };
   try {
     return { ok: true, login: w.login, haslo: _odszyfruj(w.hasloEnc), domena: w.domena };
   } catch (blad) {
@@ -194,11 +171,7 @@ function usun(id) {
   return false;
 }
 
-// -----------------------------------------------------------------------------
-// Generator silnych hasel (logika czysta - testowalna bez GUI).
-// Uzywa crypto.randomInt (CSPRNG). Gwarantuje po min. 1 znaku z kazdej
-// wybranej klasy, resztę losuje z pelnej puli, na koniec tasuje (Fisher-Yates).
-// -----------------------------------------------------------------------------
+// Generator hasel na crypto.randomInt, z tasowaniem Fishera-Yatesa.
 const ZBIORY = {
   male: 'abcdefghijkmnpqrstuvwxyz',          // bez l, o (czytelnosc)
   duze: 'ABCDEFGHJKLMNPQRSTUVWXYZ',          // bez I, O
@@ -247,8 +220,44 @@ function ocenaSily(haslo) {
   return Math.min(4, pkt);
 }
 
+// Propozycja zapisu czeka tutaj, a pytanie pokazuje powloka - baner w stronie
+// ginal razem z nawigacja po zalogowaniu. Zapis wylacznie po zgodzie.
+/** Jedno oczekujace zgloszenie: {domena, url, login, haslo, czas}. */
+let oczekujace = null;
+/** Po tym czasie propozycja przepada, nawet jesli nikt jej nie zamknal. */
+const TERMIN_PROPOZYCJI_MS = 3 * 60 * 1000;
+
+/** Odklada dane logowania do decyzji. Zwraca opis BEZ hasla. */
+function odlozPropozycje({ url, login, haslo }) {
+  const domena = normalizujDomene(url);
+  const h = String(haslo == null ? '' : haslo);
+  if (!domena || !h) return null;
+  oczekujace = { domena, url: String(url || ''), login: String(login || '').trim(),
+    haslo: h, czas: Date.now() };
+  return { domena, login: oczekujace.login };
+}
+
+/** Czy propozycja jest wciaz wazna. */
+function _swieza() {
+  return Boolean(oczekujace) && (Date.now() - oczekujace.czas) < TERMIN_PROPOZYCJI_MS;
+}
+
+/** Zapisuje odlozona propozycje po zgodzie uzytkownika. */
+function zapiszPropozycje() {
+  if (!_swieza()) { oczekujace = null; return { ok: false, blad: 'Propozycja wygasla.' }; }
+  const dane = oczekujace;
+  oczekujace = null;
+  return zapisz({ domena: dane.domena, url: dane.url, login: dane.login, haslo: dane.haslo });
+}
+
+/** Odrzuca odlozona propozycje. */
+function odrzucPropozycje() { oczekujace = null; return true; }
+
 module.exports = {
   inicjuj,
+  odlozPropozycje,
+  zapiszPropozycje,
+  odrzucPropozycje,
   stanSzyfrowania,
   lista,
   dlaDomeny,

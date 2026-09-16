@@ -1,3 +1,14 @@
+---
+name: danaco-lynx-uruchomienie
+description: >-
+  Budowanie, uruchamianie i kontrola przeglądarki Danaco Lynx 0.2.0 wraz z rdzeniem
+  modułu AI danaco-lynx-ai. Wymagania, skróty klawiszowe, testy, pakiety.
+product: Danaco Core CRS
+version: v0.2.0
+date: 04.09.2026
+mark: Danaco Core CRS
+---
+
 # Danaco Lynx — budowanie i uruchamianie
 
 ## Wymagania
@@ -30,17 +41,64 @@ uruchom przez `npm start -- --no-sandbox` **tylko** na maszynach testowych,
 docelowo zainstaluj aplikację z pakietu (AppImage konfiguruje sandbox sam).
 
 ## Skróty klawiszowe
+
+Pełen wykaz jest w samej przeglądarce: **`lynx://skroty`**. Najczęstsze:
+
 | Skrót | Działanie |
 |---|---|
-| Ctrl+T | nowa karta |
-| Ctrl+W | zamknij kartę |
-| Ctrl+R | odśwież stronę |
-| **Ctrl+E** | panel E-Administratora |
-| Ctrl+D | dodaj/usuń zakładkę bieżącej strony |
-| Ctrl+H | historia przeglądania (lynx://historia) |
-| Ctrl+J | pobierania (lynx://pobierania) |
-| Ctrl+Shift+O | zakładki (lynx://zakladki) |
-| Ctrl+, | ustawienia (lynx://ustawienia) |
+| **Ctrl+E** | panel Danaco AI |
+| **Ctrl+K** | paleta poleceń |
+| Ctrl+T / Ctrl+W | nowa karta / zamknij kartę |
+| Ctrl+Shift+P | nowa karta prywatna |
+| Ctrl+Shift+T | przywróć zamkniętą kartę |
+| Ctrl+Shift+A | wyszukiwarka otwartych kart |
+| Ctrl+F | znajdź na stronie |
+| Ctrl+Alt+R | tryb czytnika |
+| Ctrl+Alt+S | widok dzielony |
+| Ctrl+Shift+S / Ctrl+P | zrzut strony / zapis do PDF |
+| Ctrl+Shift+N | notatnik |
+| Ctrl+H / Ctrl+J / Ctrl+Shift+O | historia / pobierania / zakładki |
+| Ctrl+, | ustawienia |
+
+## Moduł AI — rdzeń po stronie serwera
+
+Panel Danaco AI nie działa bez usługi **`danaco-lynx-ai`** na danaco-system
+(port 8791, sieć WireGuard). Opis usługi, protokołu i konfiguracji:
+`/opt/danaco/lynx-ai/CZYTAJ.md`.
+
+```bash
+# stan usługi
+ss -ltn | grep 8791
+
+# kontrola protokołu bez zużycia subskrypcji
+cd /opt/danaco/lynx-ai && ./smoke_test.py
+
+# wykaz kont widzianych przez rdzeń
+python3 klient_test.py --port 8791 --token "$(cat konfiguracja/token)" --konta
+```
+
+Adres i token rdzenia AI ustawia się w przeglądarce w sekcji **Połączenie i konta**
+na dole panelu albo w `lynx://ustawienia` → Danaco AI. Wydanie wewnętrzne ma
+token wbudowany (instalacja bezobsługowa) — pole zostaje puste tylko wtedy, gdy
+Operator sam je wyczyści.
+
+Gdy panel pokazuje **offline**: usługa nie działa albo adres wskazuje `wss://`,
+a rdzeń nasłuchuje po `ws://`. Kanał `wss://` z mTLS jest obsługiwany, ale
+włącza go wyłącznie jawny wpis adresu — samo posiadanie materiału go nie włącza.
+
+## Testy
+
+```bash
+cd app
+npm test                 # rdzeń, hasła, rozszerzenia, pobierania, zakładki
+npm run test:rdzen       # 41 sprawdzeń bez Electrona i bez GUI
+
+# w działającej przeglądarce (--remote-debugging-port=9222):
+python3 test/przeglad-powloki.py       # 48 sprawdzeń funkcji
+python3 test/przeglad-stron.py         # 20 stron lynx://
+python3 test/audyt-konsoli-stron.py    # konsola każdej strony
+python3 test/audyt-pamieci.py          # procesy i RSS
+```
 
 ## Budowanie pakietów instalacyjnych
 
@@ -81,17 +139,38 @@ Uwagi:
 * Linux: `~/.config/danaco-lynx/`
 * Windows: `%APPDATA%\danaco-lynx\`
 
-Pliki: `ustawienia.json` (Hub, wyszukiwarka, motyw, prywatność),
+Pliki: `ustawienia.json` (rdzeń AI, wyszukiwarka, motyw, prywatność, karty),
 `wyjatki-certyfikatow.json` (świadome wyjątki TLS per host),
-`historia.json` (historia przeglądania), `zakladki.json` (zakładki),
-`pobierania.json` (zakończone pobrania).
+`historia.json`, `zakladki.json`, `pobierania.json`, `grupy.json`,
+`przestrzenie.json` (przestrzenie robocze i sesja ostatniego zamknięcia),
+`notatki.json` (notatki i lista do przeczytania), `zrzuty.json`,
+`tarcza.json` (tarcza prywatności), `uprawnienia.json` (zgody per witryna),
+`hasla.json` (szyfrowane kluczem systemowym) oraz katalog `zrzuty/`.
 
-## Znane ograniczenia środowiska budowania (danaco-system)
-* `xvfb-run electron .` nie działa: brak `libgtk-3.so.0` (i zapewne dalszych
-  bibliotek GUI); bez sudo nie można ich doinstalować — test uruchomieniowy
-  wykonuj na stacji roboczej;
-* wykonano: `node --check` wszystkich plików JS (OK) oraz testy logiki modułów
-  `ustawienia.js`, `certyfikaty.js`, `historia.js`, `zakladki.js` i
-  `pobierania.js` (z zaślepką `electron`) pod czystym Node;
-* test uruchomieniowy GUI (pasek zakładek, gwiazdka, strony `lynx://*`, realne
-  pobieranie pliku) wymaga stacji roboczej z GUI — patrz uwaga o xvfb powyżej.
+## Uruchomienie bez GUI (serwer danaco-system)
+
+Wbrew wcześniejszemu zapisowi w tym dokumencie **przeglądarka uruchamia się na
+danaco-system pod Xvfb** — biblioteki GUI są tam obecne. Sprawdzone 04.09.2026;
+tą drogą wykonano zrzuty ekranu do weryfikacji wyglądu.
+
+```bash
+# ekran wirtualny
+Xvfb :77 -screen 0 1600x1000x24 &
+
+# uruchomienie (sandbox Chromium wymaga roota, więc na serwerze go wyłączamy)
+cd /opt/danaco/lynx/app
+DISPLAY=:77 ./node_modules/.bin/electron . --no-sandbox --disable-gpu
+
+# zrzut ekranu
+DISPLAY=:77 import -window root /tmp/lynx.png
+```
+
+Do sterowania interfejsem bez klawiatury służy port debugowania Chromium
+(`--remote-debugging-port=9222`) i `Runtime.evaluate` — tak przetestowano panel
+Danaco AI, narzędzia kontekstu strony i motyw jasny.
+
+**Nadal obowiązuje:** `--no-sandbox` wyłącznie na maszynach testowych. U Operatora
+aplikacja instaluje się z pakietu, który konfiguruje sandbox sam.
+
+*Danaco Core CRS v0.2.0*
+*© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

@@ -1,11 +1,10 @@
-// =============================================================================
-// Danaco Lynx - zakladki (proces glowny)
-// Magazyn JSON w userData/zakladki.json (analogicznie do historii i ustawien).
-// =============================================================================
+// Danaco Lynx - zakladki: magazyn JSON w userData/zakladki.json.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('zakladki');
 
 let sciezkaPliku = null;
 /** @type {Array<{id:number, url:string, tytul:string, czas:string}>} */
@@ -14,13 +13,14 @@ let licznikId = 0;
 
 function inicjuj(katalogUserData) {
   sciezkaPliku = path.join(katalogUserData, 'zakladki.json');
+  pozycje = [];
   try {
     if (fs.existsSync(sciezkaPliku)) {
       const dane = JSON.parse(fs.readFileSync(sciezkaPliku, 'utf8'));
       if (Array.isArray(dane)) pozycje = dane;
     }
   } catch (blad) {
-    console.warn('[zakladki] Blad wczytywania:', blad.message);
+    dz.ostrzezenie('Blad wczytywania:', blad.message);
     pozycje = [];
   }
   licznikId = pozycje.reduce((maks, p) => Math.max(maks, Number(p.id) || 0), 0);
@@ -32,7 +32,7 @@ function _utrwal() {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
     fs.writeFileSync(sciezkaPliku, JSON.stringify(pozycje, null, 2), 'utf8');
   } catch (blad) {
-    console.warn('[zakladki] Blad zapisu:', blad.message);
+    dz.ostrzezenie('Blad zapisu:', blad.message);
   }
 }
 
@@ -43,10 +43,7 @@ function czyZakladka(url) {
   return pozycje.some((p) => p.url === url);
 }
 
-/**
- * Dodaje zakladke (tylko http(s) lub lynx://). Ignoruje duplikaty URL.
- * @returns {boolean} czy zakladka zostala dodana
- */
+/** Dodaje zakladke (http(s) albo lynx://); duplikat URL zwraca false. */
 function dodaj(url, tytul) {
   url = _normalizuj(url);
   if (!/^https?:\/\//i.test(url) && !/^lynx:\/\//i.test(url)) return false;
@@ -70,7 +67,7 @@ function usun(id) {
   return false;
 }
 
-/** Usuwa zakladke po adresie URL (uzywane przez gwiazdke w pasku adresu). */
+/** Usuwa zakladke po adresie URL (gwiazdka w pasku). */
 function usunPoUrl(url) {
   url = _normalizuj(url);
   const przed = pozycje.length;
@@ -79,10 +76,7 @@ function usunPoUrl(url) {
   return false;
 }
 
-/**
- * Przelacza stan zakladki dla adresu: dodaje jesli brak, usuwa jesli istnieje.
- * @returns {boolean} czy po operacji URL jest zakladka
- */
+/** Przelacza zakladke dla adresu; zwraca stan po operacji. */
 function przelacz(url, tytul) {
   if (czyZakladka(url)) { usunPoUrl(url); return false; }
   dodaj(url, tytul);
@@ -91,4 +85,15 @@ function przelacz(url, tytul) {
 
 function lista() { return [...pozycje]; }
 
-module.exports = { inicjuj, dodaj, usun, usunPoUrl, przelacz, czyZakladka, lista };
+/** Zmienia tytul zakladki. Adresu nie ruszamy - to tozsamosc wpisu. */
+function zmienTytul(id, tytul) {
+  id = Number(id);
+  const z = pozycje.find((p) => p.id === id);
+  if (!z) return false;
+  z.tytul = String(tytul || '').trim() || z.url;
+  _utrwal();
+  return true;
+}
+
+module.exports = {
+  zmienTytul, inicjuj, dodaj, usun, usunPoUrl, przelacz, czyZakladka, lista };

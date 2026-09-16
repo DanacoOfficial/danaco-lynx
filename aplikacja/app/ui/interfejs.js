@@ -1,45 +1,113 @@
-// =============================================================================
-// Danaco Lynx - logika powloki UI (renderer)
-// Pasek kart, omnibox, przyciski nawigacji, panel E-Administratora.
+// Danaco Lynx - logika powloki UI (renderer).
+// Pasek kart, omnibox z podpowiedziami, pasek zakladek, warstwy podreczne,
+// pasek znajdowania, paleta polecen i panel Danaco AI.
 // Komunikacja z procesem glownym wylacznie przez window.lynx (preload.js).
-// =============================================================================
-
-import { LacznikRdzen } from './eadmin/lacznik.js';
+import { PanelAI } from './moduly/panel-ai.js';
+import { Paleta } from './moduly/paleta.js';
+import { inicjuj as inicjujPowiadomienia, pokaz as powiadom } from './moduly/powiadomienia.js';
+import { pasuje } from './moduly/dopasowanie.js';
 
 const el = (id) => document.getElementById(id);
 
-// --- Referencje DOM -----------------------------------------------------------
+// Referencje DOM
 const listaKart = el('lista-kart');
 const poleAdresu = el('pole-adresu');
 const klodka = el('klodka');
 const gwiazdka = el('przycisk-gwiazdka');
 const wierszZakladek = el('wiersz-zakladek');
 const menuPodreczne = el('menu-podreczne');
+const podpowiedzi = el('podpowiedzi');
 const przyciskWstecz = el('przycisk-wstecz');
 const przyciskDalej = el('przycisk-dalej');
-const panelEadmin = el('panel-eadmin');
-const historiaEadmin = el('eadmin-historia');
-const poleEadmin = el('eadmin-pole');
-const stanEadmin = el('eadmin-stan');
+const panelAI = el('panel-ai');
+const znacznikPowiekszenia = el('znacznik-powiekszenia');
+const paskiZnajdz = el('pasek-znajdz');
 
 let adresMaFokus = false;
+let karty = [];
+let kartaAktywna = null;
+let wybranaPodpowiedz = -1;
+let podpowiedziPozycje = [];
+/** Grupy kart: id -> {nazwa, barwa}. Odswiezane po kazdej zmianie. */
+let grupy = new Map();
 
-// =============================================================================
-// KARTY I NAWIGACJA
-// =============================================================================
+/** Token barwy grupy - te same nazwy, co w grupy.js po stronie procesu glownego. */
+const BARWY_GRUP = {
+  granat: 'var(--dn-granat-400)',
+  zloto: 'var(--dn-zloto-500)',
+  sukces: 'var(--dn-sukces)',
+  ostrzezenie: 'var(--dn-ostrz)',
+  blad: 'var(--dn-blad)',
+  info: 'var(--dn-info)',
+};
+
+async function odswiezGrupy() {
+  const lista = await window.lynx.grupy.lista();
+  grupy = new Map(lista.map((g) => [g.id, g]));
+  return grupy;
+}
+
+inicjujPowiadomienia(el('powiadomienia'));
+
+// PASEK KART
 function renderujKarty(lista) {
+  karty = lista;
+  kartaAktywna = lista.find((k) => k.aktywna) || null;
+
+  // Karta moze wskazywac grupe zalozona po ostatnim odswiezeniu rejestru
+  // (albo w innym oknie). Doczytujemy rejestr i rysujemy ponownie.
+  if (lista.some((k) => k.grupa && !grupy.has(k.grupa))) {
+    odswiezGrupy().then(() => renderujKarty(lista));
+    return;
+  }
+
   listaKart.textContent = '';
+
   for (const karta of lista) {
     const wezel = document.createElement('div');
-    wezel.className = 'karta' + (karta.aktywna ? ' aktywna' : '');
+    wezel.className = 'karta';
+    wezel.classList.toggle('aktywna', karta.aktywna);
+    wezel.classList.toggle('przypieta', karta.przypieta);
+    wezel.classList.toggle('uspiona', karta.uspiona);
+    wezel.classList.toggle('prywatna', karta.prywatna);
     wezel.setAttribute('role', 'tab');
+    wezel.setAttribute('aria-selected', String(karta.aktywna));
+    wezel.draggable = true;
+    wezel.dataset.id = String(karta.id);
     wezel.title = karta.url || karta.tytul;
+    const grupa = karta.grupa ? grupy.get(karta.grupa) : null;
+    if (grupa) {
+      wezel.dataset.grupa = karta.grupa;
+      wezel.style.setProperty('--barwa-grupy', BARWY_GRUP[grupa.barwa] || BARWY_GRUP.granat);
+      wezel.title = grupa.nazwa + ' — ' + (karta.url || karta.tytul);
+      const kropka = document.createElement('span');
+      kropka.className = 'kropka-grupy';
+      wezel.appendChild(kropka);
+    }
 
     if (karta.laduje) {
       const wskaznik = document.createElement('span');
       wskaznik.className = 'wskaznik-ladowania';
-      wskaznik.textContent = '⟳';
       wezel.appendChild(wskaznik);
+    } else if (karta.favikona) {
+      const ikona = document.createElement('img');
+      ikona.className = 'favikona';
+      ikona.src = karta.favikona;
+      ikona.alt = '';
+      // Favikona z sieci bywa niedostepna - wtedy po prostu znika.
+      ikona.addEventListener('error', () => ikona.remove());
+      wezel.appendChild(ikona);
+    }
+
+    if (karta.gra || karta.wyciszona) {
+      const glosnik = document.createElement('span');
+      glosnik.className = 'glosnik' + (karta.wyciszona ? ' wyciszony' : '');
+      glosnik.title = karta.wyciszona ? 'Karta wyciszona' : 'Karta odtwarza dźwięk';
+      glosnik.addEventListener('click', (zd) => {
+        zd.stopPropagation();
+        window.lynx.wyciszKarte(karta.id);
+      });
+      wezel.appendChild(glosnik);
     }
 
     const tytul = document.createElement('span');
@@ -47,53 +115,198 @@ function renderujKarty(lista) {
     tytul.textContent = karta.tytul;
     wezel.appendChild(tytul);
 
-    const zamknij = document.createElement('button');
-    zamknij.className = 'zamknij';
-    zamknij.textContent = '✕';
-    zamknij.title = 'Zamknij karte';
-    zamknij.addEventListener('click', (zd) => {
-      zd.stopPropagation();
-      window.lynx.zamknijKarte(karta.id);
-    });
-    wezel.appendChild(zamknij);
+    if (!karta.przypieta) {
+      const zamknij = document.createElement('button');
+      zamknij.className = 'zamknij';
+      zamknij.title = 'Zamknij kartę';
+      zamknij.setAttribute('aria-label', 'Zamknij kartę ' + karta.tytul);
+      zamknij.addEventListener('click', (zd) => {
+        zd.stopPropagation();
+        window.lynx.zamknijKarte(karta.id);
+      });
+      wezel.appendChild(zamknij);
+    }
 
     wezel.addEventListener('click', () => window.lynx.przelaczKarte(karta.id));
-    listaKart.appendChild(wezel);
+    // Srodkowy przycisk myszy zamyka karte - zwyczaj przegladarek.
+    wezel.addEventListener('auxclick', (zd) => {
+      if (zd.button === 1 && !karta.przypieta) window.lynx.zamknijKarte(karta.id);
+    });
+    wezel.addEventListener('contextmenu', (zd) => {
+      zd.preventDefault();
+      menuKarty(karta, zd.clientX, zd.clientY);
+    });
+    wezel.addEventListener('dragstart', (zd) => {
+      zd.dataTransfer.setData('text/plain', String(karta.id));
+    });
+    wezel.addEventListener('dragover', (zd) => zd.preventDefault());
+    wezel.addEventListener('drop', (zd) => {
+      zd.preventDefault();
+      const zrodlo = Number(zd.dataTransfer.getData('text/plain'));
+      if (zrodlo) window.lynx.przeniesKarte(zrodlo, lista.indexOf(karta));
+    });
 
-    if (karta.aktywna) aktualizujPasekAdresu(karta);
+    listaKart.appendChild(wezel);
   }
+
+  if (kartaAktywna) aktualizujPasekAdresu(kartaAktywna);
+}
+
+/** Menu podreczne karty (prawy przycisk myszy). */
+function menuKarty(karta, x, y) {
+  const pozycje = [
+    { nazwa: karta.przypieta ? 'Odepnij kartę' : 'Przypnij kartę',
+      akcja: () => window.lynx.przypnijKarte(karta.id) },
+    { nazwa: 'Duplikuj kartę', akcja: () => window.lynx.duplikujKarte(karta.id) },
+    { nazwa: karta.wyciszona ? 'Wyłącz wyciszenie' : 'Wycisz kartę',
+      akcja: () => window.lynx.wyciszKarte(karta.id) },
+    { nazwa: 'Uśpij kartę', akcja: () => window.lynx.uspijKarte(karta.id) },
+    { nazwa: 'Widok dzielony z tą kartą', akcja: () => window.lynx.podzial(karta.id) },
+    { rozdzielnik: true },
+    ...[...grupy.values()].map((g) => ({
+      nazwa: (karta.grupa === g.id ? '\u2713 ' : '') + 'Grupa: ' + g.nazwa,
+      akcja: () => przypiszDoGrupy(karta, g.id),
+    })),
+    { nazwa: 'Nowa grupa z tej karty…', akcja: () => nowaGrupaZKarty(karta) },
+    ...(karta.grupa ? [{ nazwa: 'Usuń z grupy',
+      akcja: () => przypiszDoGrupy(karta, null) }] : []),
+    { rozdzielnik: true },
+    { nazwa: 'Zamknij pozostałe', akcja: () => window.lynx.zamknijPozostale(karta.id) },
+    { nazwa: 'Zamknij karty na prawo', akcja: () => window.lynx.zamknijNaPrawo(karta.id) },
+  ];
+  pokazMenuKontekstowe(pozycje, x, y);
+}
+
+async function przypiszDoGrupy(karta, idGrupy) {
+  await window.lynx.grupaKarty(karta.id, idGrupy);
+  const g = idGrupy ? grupy.get(idGrupy) : null;
+  powiadom(g ? 'Karta w grupie „' + g.nazwa + '".' : 'Karta poza grupami.');
+}
+
+/** Zaklada grupe i od razu wklada do niej wskazana karte. */
+async function nowaGrupaZKarty(karta) {
+  const nazwa = await zapytajOTekst('Nazwa nowej grupy', karta.tytul.slice(0, 40));
+  if (!nazwa) return;
+  // Barwy dobieramy po kolei z palety, zeby kolejne grupy same sie rozroznialy.
+  const klucze = Object.keys(BARWY_GRUP);
+  const barwa = klucze[grupy.size % klucze.length];
+  const grupa = await window.lynx.grupy.dodaj(nazwa, barwa);
+  await odswiezGrupy();
+  await window.lynx.grupaKarty(karta.id, grupa.id);
+  powiadom('Założono grupę „' + grupa.nazwa + '".', 'sukces');
+}
+
+/**
+ * Pytanie o tekst w powloce. Okna `prompt()` sa w Electronie wylaczone,
+ * wiec budujemy wlasna nakladke na tych samych stylach, co paleta polecen.
+ */
+function zapytajOTekst(etykieta, wartoscPoczatkowa) {
+  return new Promise((rozwiaz) => {
+    const nakladka = document.createElement('div');
+    nakladka.className = 'nakladka';
+
+    const okno = document.createElement('div');
+    okno.id = 'paleta';
+    okno.setAttribute('role', 'dialog');
+    okno.setAttribute('aria-label', etykieta);
+
+    const pole = document.createElement('input');
+    pole.id = 'paleta-pole';
+    pole.type = 'text';
+    pole.placeholder = etykieta;
+    pole.value = wartoscPoczatkowa || '';
+
+    const stopka = document.createElement('footer');
+    stopka.className = 'drobne';
+    stopka.textContent = 'Enter — zatwierdź · Esc — anuluj';
+
+    okno.append(pole, stopka);
+    nakladka.appendChild(okno);
+    document.body.appendChild(nakladka);
+    pole.focus();
+    pole.select();
+
+    const zamknij = (wynik) => { nakladka.remove(); rozwiaz(wynik); };
+    pole.addEventListener('keydown', (zd) => {
+      if (zd.key === 'Enter') zamknij(pole.value.trim() || null);
+      if (zd.key === 'Escape') zamknij(null);
+    });
+    nakladka.addEventListener('click', (zd) => { if (zd.target === nakladka) zamknij(null); });
+  });
+}
+
+/** Rysuje jednorazowe menu kontekstowe w podanym punkcie. */
+function pokazMenuKontekstowe(pozycje, x, y) {
+  const stare = document.getElementById('menu-kontekstowe');
+  if (stare) stare.remove();
+
+  const menu = document.createElement('div');
+  menu.id = 'menu-kontekstowe';
+  menu.className = 'popover';
+  menu.style.left = Math.min(x, window.innerWidth - 280) + 'px';
+  menu.style.top = y + 'px';
+  menu.style.padding = 'var(--dn-od-2)';
+  menu.style.minWidth = '240px';
+
+  for (const p of pozycje) {
+    if (p.rozdzielnik) {
+      const hr = document.createElement('hr');
+      hr.style.border = '0';
+      hr.style.borderTop = '1px solid var(--dn-obrys-subtelny)';
+      hr.style.margin = 'var(--dn-od-1) 0';
+      menu.appendChild(hr);
+      continue;
+    }
+    const przycisk = document.createElement('button');
+    przycisk.textContent = p.nazwa;
+    przycisk.style.display = 'block';
+    przycisk.style.width = '100%';
+    przycisk.style.textAlign = 'left';
+    przycisk.style.padding = 'var(--dn-od-2) var(--dn-od-3)';
+    przycisk.style.fontSize = 'var(--dn-fs-sm)';
+    przycisk.addEventListener('click', () => { menu.remove(); p.akcja(); });
+    menu.appendChild(przycisk);
+  }
+  document.body.appendChild(menu);
+  setTimeout(() => {
+    document.addEventListener('click', () => menu.remove(), { once: true });
+  }, 0);
 }
 
 function aktualizujPasekAdresu(karta) {
   if (!adresMaFokus) {
-    // Wewnetrzna strona startowa pokazujemy jako pusty omnibox.
-    poleAdresu.value = karta.url === 'lynx://start/' || karta.url === 'lynx://start' ? '' : karta.url;
+    const start = karta.url === 'lynx://start/' || karta.url === 'lynx://start';
+    poleAdresu.value = start ? '' : karta.url;
   }
   przyciskWstecz.disabled = !karta.mozeWstecz;
   przyciskDalej.disabled = !karta.mozeDalej;
 
   const opisy = {
-    bezpieczna: 'Polaczenie szyfrowane (HTTPS), certyfikat prawidlowy',
-    ostrzezenie: 'HTTPS z recznym wyjatkiem certyfikatu - zachowaj ostroznosc',
-    niebezpieczna: 'Polaczenie nieszyfrowane lub nieznane',
-    lokalna: 'Strona wewnetrzna Danaco Lynx',
-    nieznana: 'Stan polaczenia nieznany',
+    bezpieczna: 'Połączenie szyfrowane (HTTPS), certyfikat prawidłowy',
+    ostrzezenie: 'HTTPS z ręcznym wyjątkiem certyfikatu — zachowaj ostrożność',
+    niebezpieczna: 'Połączenie nieszyfrowane lub nieznane',
+    lokalna: 'Strona wewnętrzna Danaco Lynx',
+    nieznana: 'Stan połączenia nieznany',
   };
   klodka.className = 'klodka-' + (karta.bezpieczenstwo || 'nieznana');
   klodka.title = opisy[karta.bezpieczenstwo] || opisy.nieznana;
 
-  // Gwiazdka zakladki: pelna (zlota) gdy biezacy adres jest w zakladkach.
   const jestZakladka = Boolean(karta.zakladka);
-  gwiazdka.textContent = jestZakladka ? '★' : '☆';
   gwiazdka.classList.toggle('aktywna', jestZakladka);
-  gwiazdka.title = jestZakladka ? 'Usun z zakladek (Ctrl+D)' : 'Dodaj do zakladek (Ctrl+D)';
+  gwiazdka.title = jestZakladka ? 'Usuń z zakładek (Ctrl+D)' : 'Dodaj do zakładek (Ctrl+D)';
+
+  const powiekszenie = Math.round((karta.powiekszenie || 1) * 100);
+  znacznikPowiekszenia.textContent = powiekszenie + '%';
+  znacznikPowiekszenia.classList.toggle('ukryty', powiekszenie === 100);
+
+  // Tryb czytnika ma sens wylacznie na stronach http(s).
+  el('przycisk-czytnik').classList.toggle('ukryty', !/^https?:/i.test(karta.url || ''));
 }
 
 window.lynx.naKarty(renderujKarty);
+odswiezGrupy();
 
-// =============================================================================
-// ZAKLADKI: gwiazdka w pasku adresu + pasek zakladek
-// =============================================================================
+// ZAKLADKI
 gwiazdka.addEventListener('click', () => window.lynx.przelaczZakladke());
 
 function renderujPasekZakladek(lista) {
@@ -101,7 +314,7 @@ function renderujPasekZakladek(lista) {
   if (!lista || lista.length === 0) {
     const pusto = document.createElement('span');
     pusto.className = 'zakladki-pusto';
-    pusto.textContent = 'Brak zakladek — dodaj biezaca strone gwiazdka w pasku adresu.';
+    pusto.textContent = 'Brak zakładek — dodaj bieżącą stronę gwiazdką w pasku adresu.';
     wierszZakladek.appendChild(pusto);
     return;
   }
@@ -111,10 +324,15 @@ function renderujPasekZakladek(lista) {
     przycisk.textContent = skrocTytul(z.tytul || z.url);
     przycisk.title = z.url;
     przycisk.addEventListener('click', () => window.lynx.nawiguj(z.url));
-    // Prawy przycisk myszy usuwa zakladke.
+    przycisk.addEventListener('auxclick', (zd) => {
+      if (zd.button === 1) window.lynx.nowaKarta(z.url);
+    });
     przycisk.addEventListener('contextmenu', (zd) => {
       zd.preventDefault();
-      window.lynx.usunZakladke(z.id);
+      pokazMenuKontekstowe([
+        { nazwa: 'Otwórz w nowej karcie', akcja: () => window.lynx.nowaKarta(z.url) },
+        { nazwa: 'Usuń zakładkę', akcja: () => window.lynx.usunZakladke(z.id) },
+      ], zd.clientX, zd.clientY);
     });
     wierszZakladek.appendChild(przycisk);
   }
@@ -128,184 +346,480 @@ function skrocTytul(tekst) {
 window.lynx.naZakladki(renderujPasekZakladek);
 window.lynx.listaZakladek().then(renderujPasekZakladek);
 
-// =============================================================================
-// MENU PODRECZNE (historia / zakladki / pobierania / ustawienia / certyfikaty)
-// =============================================================================
+// OMNIBOX I PODPOWIEDZI
+poleAdresu.addEventListener('focus', () => { adresMaFokus = true; poleAdresu.select(); });
+poleAdresu.addEventListener('blur', () => {
+  adresMaFokus = false;
+  // Opoznienie pozwala kliknac podpowiedz, zanim lista zniknie.
+  setTimeout(schowajPodpowiedzi, 150);
+});
+
+let timerPodpowiedzi = null;
+poleAdresu.addEventListener('input', () => {
+  clearTimeout(timerPodpowiedzi);
+  timerPodpowiedzi = setTimeout(async () => {
+    const fraza = poleAdresu.value.trim();
+    if (!fraza) { schowajPodpowiedzi(); return; }
+    podpowiedziPozycje = await window.lynx.podpowiedzi(fraza);
+    rysujPodpowiedzi();
+  }, 110);
+});
+
+poleAdresu.addEventListener('keydown', (zd) => {
+  if (zd.key === 'ArrowDown' && podpowiedziPozycje.length) {
+    zd.preventDefault();
+    wybranaPodpowiedz = Math.min(podpowiedziPozycje.length - 1, wybranaPodpowiedz + 1);
+    rysujPodpowiedzi();
+    return;
+  }
+  if (zd.key === 'ArrowUp' && podpowiedziPozycje.length) {
+    zd.preventDefault();
+    wybranaPodpowiedz = Math.max(-1, wybranaPodpowiedz - 1);
+    rysujPodpowiedzi();
+    return;
+  }
+  if (zd.key === 'Escape') { schowajPodpowiedzi(); poleAdresu.blur(); return; }
+  if (zd.key === 'Enter') {
+    const wybor = podpowiedziPozycje[wybranaPodpowiedz];
+    const cel = wybor ? wybor.adres : poleAdresu.value.trim();
+    if (!cel) return;
+    schowajPodpowiedzi();
+    window.lynx.nawiguj(cel);
+    poleAdresu.blur();
+  }
+});
+
+function rysujPodpowiedzi() {
+  podpowiedzi.textContent = '';
+  if (!podpowiedziPozycje.length) { podpowiedzi.classList.add('ukryty'); return; }
+  podpowiedziPozycje.forEach((p, i) => {
+    const wezel = document.createElement('div');
+    wezel.className = 'podpowiedz' + (i === wybranaPodpowiedz ? ' wybrana' : '');
+    wezel.setAttribute('role', 'option');
+
+    const rodzaj = document.createElement('span');
+    rodzaj.className = 'rodzaj';
+    rodzaj.textContent = p.rodzaj;
+    wezel.appendChild(rodzaj);
+
+    const tekst = document.createElement('span');
+    tekst.className = 'tekst';
+    tekst.textContent = p.tekst;
+    wezel.appendChild(tekst);
+
+    const adres = document.createElement('span');
+    adres.className = 'adres';
+    adres.textContent = p.adres;
+    wezel.appendChild(adres);
+
+    wezel.addEventListener('mousedown', (zd) => {
+      zd.preventDefault();
+      schowajPodpowiedzi();
+      window.lynx.nawiguj(p.adres);
+    });
+    podpowiedzi.appendChild(wezel);
+  });
+  podpowiedzi.classList.remove('ukryty');
+}
+
+function schowajPodpowiedzi() {
+  podpowiedzi.classList.add('ukryty');
+  podpowiedziPozycje = [];
+  wybranaPodpowiedz = -1;
+}
+
+// PRZYCISKI PASKA NARZEDZI
+el('przycisk-nowa-karta').addEventListener('click', () => window.lynx.nowaKarta('lynx://start'));
+przyciskWstecz.addEventListener('click', () => window.lynx.wstecz());
+przyciskDalej.addEventListener('click', () => window.lynx.dalej());
+el('przycisk-odswiez').addEventListener('click', () => window.lynx.odswiez());
+el('przycisk-start').addEventListener('click', async () => {
+  const u = await window.lynx.pobierzUstawienia();
+  window.lynx.nawiguj(u.stronaStartowa || 'lynx://start');
+});
+el('przycisk-podzial').addEventListener('click', () => window.lynx.podzial(null));
+el('przycisk-notatki').addEventListener('click', () => window.lynx.nowaKarta('lynx://notatki'));
+
+el('przycisk-czytnik').addEventListener('click', async () => {
+  const wynik = await window.lynx.ai.kontekstStrony('strona');
+  if (wynik.ok) window.lynx.nowaKarta('lynx://czytnik');
+  else powiadom(wynik.blad, 'blad');
+});
+
+el('przycisk-zrzut').addEventListener('click', async () => {
+  const wynik = await window.lynx.zrzuty.wykonaj({ pelna: true });
+  powiadom(wynik.ok ? 'Zapisano zrzut: ' + wynik.wpis.nazwa : wynik.blad,
+    wynik.ok ? 'sukces' : 'blad');
+});
+
+// WARSTWY PODRECZNE (menu, klodka, tarcza, pobierania, karty)
+const warstwy = ['menu-podreczne', 'panel-klodki', 'panel-tarczy', 'panel-pobieran', 'panel-kart'];
+
+function przelaczWarstwe(id, kotwica) {
+  const cel = el(id);
+  const bylUkryty = cel.classList.contains('ukryty');
+  for (const w of warstwy) el(w).classList.add('ukryty');
+  if (!bylUkryty) return false;
+  if (kotwica) {
+    const prostokat = kotwica.getBoundingClientRect();
+    cel.style.top = (prostokat.bottom + 6) + 'px';
+    cel.style.left = Math.max(8, Math.min(prostokat.left - 100,
+      window.innerWidth - 400)) + 'px';
+  }
+  cel.classList.remove('ukryty');
+  return true;
+}
+
+document.addEventListener('click', (zd) => {
+  if (zd.target.closest('.popover') || zd.target.closest('#menu-podreczne')) return;
+  for (const w of warstwy) el(w).classList.add('ukryty');
+});
+
 el('przycisk-menu').addEventListener('click', (zd) => {
   zd.stopPropagation();
-  menuPodreczne.classList.toggle('ukryty');
+  przelaczWarstwe('menu-podreczne');
 });
-document.addEventListener('click', () => menuPodreczne.classList.add('ukryty'));
+
 menuPodreczne.querySelectorAll('button[data-strona]').forEach((b) => {
   b.addEventListener('click', () => {
     menuPodreczne.classList.add('ukryty');
     window.lynx.nowaKarta(b.dataset.strona);
   });
 });
+menuPodreczne.querySelectorAll('button[data-akcja]').forEach((b) => {
+  b.addEventListener('click', async () => {
+    menuPodreczne.classList.add('ukryty');
+    await wykonajAkcje(b.dataset.akcja);
+  });
+});
 
-// =============================================================================
-// USTAWIENIA POWLOKI (wysokosc paska zakladek, motyw) — sterowane z lynx://ustawienia
-// =============================================================================
+async function wykonajAkcje(nazwa) {
+  switch (nazwa) {
+    case 'nowa-karta': window.lynx.nowaKarta('lynx://start'); break;
+    case 'nowa-karta-prywatna': window.lynx.nowaKarta('lynx://start', { prywatna: true }); break;
+    case 'paleta': paleta.otworz(); break;
+    case 'drukuj-pdf': {
+      const wynik = await window.lynx.zrzuty.pdf();
+      powiadom(wynik.ok ? 'Zapisano PDF: ' + wynik.wpis.nazwa : wynik.blad,
+        wynik.ok ? 'sukces' : 'blad');
+      break;
+    }
+    case 'motyw': {
+      const ust = await window.lynx.pobierzUstawienia();
+      const nastepny = ust.motyw === 'ciemny' ? 'jasny'
+        : ust.motyw === 'jasny' ? 'systemowy' : 'ciemny';
+      await window.lynx.zapiszUstawienia({ motyw: nastepny });
+      powiadom('Motyw: ' + nastepny);
+      break;
+    }
+    default: break;
+  }
+}
+
+// Klodka: informacje o stronie
+klodka.addEventListener('click', async (zd) => {
+  zd.stopPropagation();
+  if (!przelaczWarstwe('panel-klodki', klodka) || !kartaAktywna) return;
+  let host = kartaAktywna.url;
+  try { host = new URL(kartaAktywna.url).host || kartaAktywna.url; } catch { /* adres wewnetrzny */ }
+  el('klodka-host').textContent = host;
+  el('klodka-opis').textContent = klodka.title;
+
+  const szczegoly = el('klodka-szczegoly');
+  szczegoly.textContent = '';
+  const dodaj = (etykieta, wartosc) => {
+    const dt = document.createElement('dt');
+    dt.textContent = etykieta;
+    dt.className = 'drobne';
+    const dd = document.createElement('dd');
+    dd.textContent = wartosc;
+    dd.style.margin = '0 0 var(--dn-od-2)';
+    szczegoly.append(dt, dd);
+  };
+  dodaj('Adres', kartaAktywna.url);
+  dodaj('Powiększenie', Math.round((kartaAktywna.powiekszenie || 1) * 100) + '%');
+  const tarcza = await window.lynx.tarcza.podsumowanie();
+  dodaj('Zablokowane żądania', String(tarcza.razem));
+});
+
+el('klodka-uprawnienia').addEventListener('click', () => window.lynx.nowaKarta('lynx://uprawnienia'));
+el('klodka-ciasteczka').addEventListener('click', async () => {
+  const wynik = await window.lynx.wyczyscDaneWitryny();
+  powiadom(wynik.ok ? 'Wyczyszczono dane: ' + wynik.origin : wynik.blad,
+    wynik.ok ? 'sukces' : 'blad');
+});
+
+// Tarcza prywatnosci
+const przyciskTarcza = el('przycisk-tarcza');
+przyciskTarcza.addEventListener('click', async (zd) => {
+  zd.stopPropagation();
+  if (!przelaczWarstwe('panel-tarczy', przyciskTarcza)) return;
+  const dane = await window.lynx.tarcza.podsumowanie();
+  el('tarcza-podsumowanie').textContent = dane.razem
+    ? 'Na tej witrynie zablokowano ' + dane.razem + ' żądań.'
+    : 'Na tej witrynie nie zablokowano nic.';
+  el('tarcza-wlaczona').checked = dane.aktywna;
+
+  const lista = el('tarcza-lista');
+  lista.textContent = '';
+  for (const d of dane.domeny) {
+    const li = document.createElement('li');
+    const opis = document.createElement('div');
+    opis.className = 'opis';
+    opis.textContent = d.domena;
+    const ile = document.createElement('span');
+    ile.className = 'drobne';
+    ile.textContent = String(d.ile);
+    li.append(opis, ile);
+    lista.appendChild(li);
+  }
+});
+el('tarcza-wlaczona').addEventListener('change', async () => {
+  const aktywna = await window.lynx.tarcza.przelaczWitryne();
+  powiadom(aktywna ? 'Tarcza włączona na tej witrynie.' : 'Tarcza wyłączona na tej witrynie.');
+});
+
+/** Odznaka tarczy na pasku - liczba zablokowanych zadan biezacej witryny. */
+async function odswiezOdznakeTarczy() {
+  const dane = await window.lynx.tarcza.podsumowanie();
+  const odznaka = el('odznaka-tarcza');
+  odznaka.textContent = dane.razem > 99 ? '99+' : String(dane.razem);
+  odznaka.classList.toggle('ukryty', dane.razem === 0);
+}
+setInterval(odswiezOdznakeTarczy, 4000);
+
+// Pobierania (podreczne)
+const przyciskPobierania = el('przycisk-pobierania');
+przyciskPobierania.addEventListener('click', async (zd) => {
+  zd.stopPropagation();
+  if (!przelaczWarstwe('panel-pobieran', przyciskPobierania)) return;
+  rysujPobierania(await window.lynx.listaPobieran());
+});
+el('pobierania-pelne').addEventListener('click', () => window.lynx.nowaKarta('lynx://pobierania'));
+
+function rysujPobierania(lista) {
+  const cel = el('pobierania-lista');
+  cel.textContent = '';
+  if (!lista || !lista.length) {
+    const li = document.createElement('li');
+    li.className = 'drobne';
+    li.textContent = 'Brak pobrań.';
+    cel.appendChild(li);
+    return;
+  }
+  for (const p of lista.slice(0, 10)) {
+    const li = document.createElement('li');
+    const opis = document.createElement('div');
+    opis.className = 'opis';
+    const nazwa = document.createElement('strong');
+    nazwa.textContent = p.nazwa || p.url;
+    const stan = document.createElement('span');
+    stan.textContent = p.stan || '';
+    opis.append(nazwa, stan);
+    li.appendChild(opis);
+    cel.appendChild(li);
+  }
+}
+
+window.lynx.naPobierania((lista) => {
+  const trwajace = (lista || []).filter((p) => p.stan === 'trwa' || p.stan === 'wstrzymane');
+  const odznaka = el('odznaka-pobierania');
+  odznaka.textContent = String(trwajace.length);
+  odznaka.classList.toggle('ukryty', trwajace.length === 0);
+  if (!el('panel-pobieran').classList.contains('ukryty')) rysujPobierania(lista);
+});
+
+// Wyszukiwarka kart
+const przyciskListaKart = el('przycisk-lista-kart');
+przyciskListaKart.addEventListener('click', (zd) => {
+  zd.stopPropagation();
+  otworzWyszukiwarkeKart();
+});
+
+function otworzWyszukiwarkeKart() {
+  if (!przelaczWarstwe('panel-kart', przyciskListaKart)) return;
+  const pole = el('kart-szukaj');
+  pole.value = '';
+  rysujListeKart('');
+  pole.focus();
+}
+
+el('kart-szukaj').addEventListener('input', (zd) => rysujListeKart(zd.target.value));
+
+function rysujListeKart(fraza) {
+  const cel = el('kart-lista');
+  cel.textContent = '';
+  for (const k of karty) {
+    if (!pasuje(k.tytul + ' ' + k.url, fraza)) continue;
+    const li = document.createElement('li');
+    const opis = document.createElement('div');
+    opis.className = 'opis';
+    const tytul = document.createElement('strong');
+    tytul.textContent = k.tytul;
+    const adres = document.createElement('span');
+    adres.textContent = k.url;
+    opis.append(tytul, adres);
+    li.appendChild(opis);
+    li.addEventListener('click', () => {
+      el('panel-kart').classList.add('ukryty');
+      window.lynx.przelaczKarte(k.id);
+    });
+    cel.appendChild(li);
+  }
+}
+
+// PASEK ZNAJDOWANIA NA STRONIE
+const znajdzPole = el('znajdz-pole');
+
+function otworzZnajdz() {
+  paskiZnajdz.classList.remove('ukryty');
+  znajdzPole.focus();
+  znajdzPole.select();
+}
+
+function zamknijZnajdz() {
+  paskiZnajdz.classList.add('ukryty');
+  window.lynx.znajdzKoniec();
+  el('znajdz-licznik').textContent = '0/0';
+}
+
+el('przycisk-znajdz').addEventListener('click', otworzZnajdz);
+el('znajdz-zamknij').addEventListener('click', zamknijZnajdz);
+el('znajdz-nastepny').addEventListener('click', () => szukaj(true));
+el('znajdz-poprzedni').addEventListener('click', () => szukaj(false));
+el('znajdz-wielkosc').addEventListener('change', () => szukaj(true, false));
+
+function szukaj(wPrzod, nastepny = true) {
+  const fraza = znajdzPole.value;
+  if (!fraza) { window.lynx.znajdzKoniec(); return; }
+  window.lynx.znajdz(fraza, {
+    wstecz: !wPrzod,
+    nastepny,
+    wielkoscLiter: el('znajdz-wielkosc').checked,
+  });
+}
+
+znajdzPole.addEventListener('input', () => szukaj(true, false));
+znajdzPole.addEventListener('keydown', (zd) => {
+  if (zd.key === 'Escape') { zamknijZnajdz(); return; }
+  if (zd.key === 'Enter') { zd.preventDefault(); szukaj(!zd.shiftKey); }
+});
+
+window.lynx.naZnaleziono((wynik) => {
+  el('znajdz-licznik').textContent = (wynik.aktywny || 0) + '/' + (wynik.wszystkie || 0);
+});
+
+// PALETA POLECEN
+const POLECENIA = [
+  { grupa: 'karty', nazwa: 'Nowa karta', akcja: () => window.lynx.nowaKarta('lynx://start') },
+  { grupa: 'karty', nazwa: 'Nowa karta prywatna', akcja: () => window.lynx.nowaKarta('lynx://start', { prywatna: true }) },
+  { grupa: 'karty', nazwa: 'Przywróć zamkniętą kartę', akcja: () => window.lynx.przywrocKarte() },
+  { grupa: 'karty', nazwa: 'Przypnij bieżącą kartę', akcja: () => kartaAktywna && window.lynx.przypnijKarte(kartaAktywna.id) },
+  { grupa: 'karty', nazwa: 'Wycisz bieżącą kartę', akcja: () => kartaAktywna && window.lynx.wyciszKarte(kartaAktywna.id) },
+  { grupa: 'karty', nazwa: 'Widok dzielony', akcja: () => window.lynx.podzial(null) },
+  { grupa: 'strona', nazwa: 'Kopiuj adres strony', akcja: async () => { await window.lynx.kopiujAdres(); powiadom('Adres skopiowany.'); } },
+  { grupa: 'strona', nazwa: 'Zrzut całej strony', akcja: async () => { const w = await window.lynx.zrzuty.wykonaj({ pelna: true }); powiadom(w.ok ? 'Zapisano zrzut.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
+  { grupa: 'strona', nazwa: 'Zapisz stronę do PDF', akcja: async () => { const w = await window.lynx.zrzuty.pdf(); powiadom(w.ok ? 'Zapisano PDF.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
+  { grupa: 'strona', nazwa: 'Tryb czytnika', akcja: () => el('przycisk-czytnik').click() },
+  { grupa: 'strona', nazwa: 'Znajdź na stronie', akcja: otworzZnajdz },
+  { grupa: 'strona', nazwa: 'Wyczyść dane tej witryny', akcja: async () => { const w = await window.lynx.wyczyscDaneWitryny(); powiadom(w.ok ? 'Wyczyszczono dane witryny.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
+  { grupa: 'narzędzia', nazwa: 'Notatnik', akcja: () => window.lynx.nowaKarta('lynx://notatki') },
+  { grupa: 'narzędzia', nazwa: 'Zrzuty ekranu', akcja: () => window.lynx.nowaKarta('lynx://zrzuty') },
+  { grupa: 'narzędzia', nazwa: 'Dane witryn', akcja: () => window.lynx.nowaKarta('lynx://dane-witryn') },
+  { grupa: 'narzędzia', nazwa: 'Menedżer zadań', akcja: () => window.lynx.nowaKarta('lynx://zadania') },
+  { grupa: 'narzędzia', nazwa: 'Konta Danaco AI', akcja: () => window.lynx.nowaKarta('lynx://ai') },
+  { grupa: 'karty', nazwa: 'Przywróć poprzednią sesję', akcja: async () => {
+    const w = await window.lynx.przestrzenie.przywrocPoprzednia();
+    powiadom(w.ok ? 'Przywrócono kart: ' + w.otwarte : 'Brak zapisanej poprzedniej sesji.');
+  } },
+  { grupa: 'narzędzia', nazwa: 'Przestrzenie robocze', akcja: () => window.lynx.nowaKarta('lynx://przestrzenie') },
+  { grupa: 'narzędzia', nazwa: 'Historia', akcja: () => window.lynx.nowaKarta('lynx://historia') },
+  { grupa: 'narzędzia', nazwa: 'Zakładki', akcja: () => window.lynx.nowaKarta('lynx://zakladki') },
+  { grupa: 'narzędzia', nazwa: 'Pobierania', akcja: () => window.lynx.nowaKarta('lynx://pobierania') },
+  { grupa: 'narzędzia', nazwa: 'Menedżer haseł', akcja: () => window.lynx.nowaKarta('lynx://hasla') },
+  { grupa: 'narzędzia', nazwa: 'Rozszerzenia', akcja: () => window.lynx.nowaKarta('lynx://rozszerzenia') },
+  { grupa: 'narzędzia', nazwa: 'Tarcza prywatności', akcja: () => window.lynx.nowaKarta('lynx://tarcza') },
+  { grupa: 'narzędzia', nazwa: 'Uprawnienia stron', akcja: () => window.lynx.nowaKarta('lynx://uprawnienia') },
+  { grupa: 'narzędzia', nazwa: 'Skróty klawiszowe', akcja: () => window.lynx.nowaKarta('lynx://skroty') },
+  { grupa: 'ustawienia', nazwa: 'Ustawienia', akcja: () => window.lynx.nowaKarta('lynx://ustawienia') },
+  { grupa: 'ustawienia', nazwa: 'Przełącz motyw', akcja: () => wykonajAkcje('motyw') },
+  { grupa: 'Danaco AI', nazwa: 'Otwórz panel Danaco AI', akcja: () => window.lynx.przelaczPanel(true) },
+  { grupa: 'Danaco AI', nazwa: 'Streść tę stronę', akcja: () => { window.lynx.przelaczPanel(true); panel.narzedzie('streszcz'); } },
+  { grupa: 'Danaco AI', nazwa: 'Przetłumacz tę stronę', akcja: () => { window.lynx.przelaczPanel(true); panel.narzedzie('przetlumacz'); } },
+  { grupa: 'Danaco AI', nazwa: 'Nowa rozmowa', akcja: () => { window.lynx.przelaczPanel(true); panel.nowaRozmowa(); } },
+];
+
+const paleta = new Paleta({
+  polecenia: POLECENIA,
+  doAI: (tekst) => { window.lynx.przelaczPanel(true); panel.wyslij(tekst); },
+});
+paleta.ustawDynamiczne(() => karty.map((k) => ({
+  grupa: 'karta',
+  nazwa: k.tytul,
+  akcja: () => window.lynx.przelaczKarte(k.id),
+})));
+
+// USTAWIENIA POWLOKI (motyw, gestosc, pasek zakladek)
 function zastosujUstawieniaPowloki(ust) {
   const pokazZakladki = ust.paskaZakladek !== false;
   wierszZakladek.style.display = pokazZakladki ? '' : 'none';
-  // Wysokosc paska gornego musi zgadzac sie z ukladem widokow kart (main.js).
-  document.documentElement.style.setProperty('--wysokosc-paska', pokazZakladki ? '120px' : '88px');
+
+  const motyw = ust.motyw === 'jasny' ? 'light' : ust.motyw === 'systemowy' ? null : 'dark';
+  if (motyw) document.documentElement.setAttribute('data-theme', motyw);
+  else document.documentElement.removeAttribute('data-theme');
+
+  // Gestosc zwarta obniza wiersze paska - wysokosci sa te same, co w main.js.
+  document.documentElement.dataset.gestosc = ust.gestoscInterfejsu === 'zwarta'
+    ? 'zwarta' : 'zwykla';
 }
 
 window.lynx.pobierzUstawienia().then(zastosujUstawieniaPowloki);
-if (window.lynx.naUstawienia) window.lynx.naUstawienia(zastosujUstawieniaPowloki);
+window.lynx.naUstawienia(zastosujUstawieniaPowloki);
 
-el('przycisk-nowa-karta').addEventListener('click', () => window.lynx.nowaKarta('lynx://start'));
-przyciskWstecz.addEventListener('click', () => window.lynx.wstecz());
-przyciskDalej.addEventListener('click', () => window.lynx.dalej());
-el('przycisk-odswiez').addEventListener('click', () => window.lynx.odswiez());
+// PANEL DANACO AI
+const panel = new PanelAI();
+panel.start();
 
-poleAdresu.addEventListener('focus', () => { adresMaFokus = true; poleAdresu.select(); });
-poleAdresu.addEventListener('blur', () => { adresMaFokus = false; });
-poleAdresu.addEventListener('keydown', (zd) => {
-  if (zd.key === 'Enter' && poleAdresu.value.trim()) {
-    window.lynx.nawiguj(poleAdresu.value);
-    poleAdresu.blur();
-  }
-});
-
-// =============================================================================
-// PANEL E-ADMINISTRATORA - klient rdzenia danaco-eadmin-core (strumien WS)
-// =============================================================================
-const paselBiegu = el('eadmin-bieg');
-const opisBiegu = el('eadmin-bieg-opis');
-const przyciskStop = el('eadmin-stop');
-
-const lacznik = new LacznikRdzen(); // most: window.lynx.eadmin (patrz preload.js)
-
-/** Aktywne bable odpowiedzi asystenta, kluczowane po id_biegu (strumien delt). */
-const bableBiegow = new Map();
-
-function dodajWiadomosc(tresc, klasa) {
-  const wezel = document.createElement('div');
-  wezel.className = 'wiadomosc ' + klasa;
-
-  const tekst = document.createElement('span');
-  tekst.className = 'tresc';
-  tekst.textContent = tresc;
-  wezel.appendChild(tekst);
-
-  const czas = document.createElement('span');
-  czas.className = 'czas';
-  czas.textContent = new Date().toLocaleTimeString('pl-PL');
-  wezel.appendChild(czas);
-
-  historiaEadmin.appendChild(wezel);
-  historiaEadmin.scrollTop = historiaEadmin.scrollHeight;
-  return wezel;
+function pokazPanel(otwarty) {
+  panelAI.classList.toggle('ukryty', !otwarty);
+  el('przycisk-ai').classList.toggle('aktywny', otwarty);
+  if (otwarty) el('ai-pole').focus();
 }
 
-/** Zwraca (tworzac w razie potrzeby) bable asystenta dla danego biegu. */
-function bableDlaBiegu(idBiegu) {
-  let wpis = bableBiegow.get(idBiegu);
-  if (!wpis) {
-    const wezel = dodajWiadomosc('', 'od-rdzenia');
-    wpis = { wezel, tresc: wezel.querySelector('.tresc') };
-    bableBiegow.set(idBiegu, wpis);
-  }
-  return wpis;
+el('przycisk-ai').addEventListener('click', () => window.lynx.przelaczPanel());
+el('ai-zamknij').addEventListener('click', () => window.lynx.przelaczPanel(false));
+window.lynx.naPanel((stan) => pokazPanel(stan.otwarty));
+// Pelny ekran strony: powloka chowa sie, zeby obraz nie byl przyciety.
+window.lynx.naPelnyEkran((stan) => {
+  document.documentElement.classList.toggle('pelny-ekran', Boolean(stan.wlaczony));
+  if (stan.wlaczony) powiadom('Strona przeszła w tryb pełnoekranowy — Esc wychodzi.');
+});
+window.lynx.stanPanelu().then((stan) => pokazPanel(stan.otwarty));
+
+// Ustawienia polaczenia z rdzeniem AI (sekcja w panelu).
+async function wczytajUstawieniaDoFormularza() {
+  const u = await window.lynx.pobierzUstawienia();
+  el('ust-ai-url').value = u.aiUrl || '';
+  el('ust-ai-url-zapas').value = u.aiUrlZapasowy || '';
+  el('ust-ai-token').value = u.aiToken || '';
+  el('ust-jezyk').value = u.jezykRozpoznawania || 'pl-PL';
 }
 
-function ustawBieg(aktywny, opis) {
-  paselBiegu.classList.toggle('ukryty', !aktywny);
-  if (opis) opisBiegu.textContent = opis;
-}
-
-async function wyslijWiadomoscEadmin() {
-  const tresc = poleEadmin.value.trim();
-  if (!tresc) return;
-  poleEadmin.value = '';
-  const wezel = dodajWiadomosc(tresc, 'od-uzytkownika');
-  const wynik = await lacznik.wyslij(tresc);
-  if (wynik === 'w-kolejce') {
-    wezel.classList.add('w-kolejce');
-    wezel.title = 'W kolejce - zostanie wyslane po polaczeniu z rdzeniem';
-  }
-}
-
-el('eadmin-wyslij').addEventListener('click', wyslijWiadomoscEadmin);
-poleEadmin.addEventListener('keydown', (zd) => {
-  if (zd.key === 'Enter' && !zd.shiftKey) {
-    zd.preventDefault();
-    wyslijWiadomoscEadmin();
-  }
-});
-przyciskStop.addEventListener('click', () => lacznik.stop());
-
-// --- Reakcja na stan polaczenia z rdzeniem --------------------------------------
-lacznik.addEventListener('stan', (zd) => {
-  const stan = zd.detail.stan;
-  const etykiety = {
-    online: 'online', offline: 'offline',
-    laczenie: 'laczenie...', rozlaczony: 'rozlaczony',
-  };
-  stanEadmin.textContent = etykiety[stan] || stan;
-  stanEadmin.className = 'stan-' + stan;
-  if (stan === 'offline') {
-    dodajWiadomosc('Brak polaczenia z rdzeniem - polecenia trafiaja do kolejki.', 'systemowa');
-    ustawBieg(false);
-  } else if (stan === 'online') {
-    dodajWiadomosc('Polaczono z rdzeniem e-Administratora.', 'systemowa');
-  }
+el('ust-zapisz').addEventListener('click', async () => {
+  await window.lynx.zapiszUstawienia({
+    aiUrl: el('ust-ai-url').value.trim(),
+    aiUrlZapasowy: el('ust-ai-url-zapas').value.trim(),
+    aiToken: el('ust-ai-token').value.trim(),
+    jezykRozpoznawania: el('ust-jezyk').value.trim() || 'pl-PL',
+  });
+  powiadom('Zapisano ustawienia rdzenia. Łączenie ponowne…');
 });
 
-// --- Strumien biegu -------------------------------------------------------------
-lacznik.addEventListener('powitanie', (zd) => {
-  const d = zd.detail || {};
-  dodajWiadomosc('Rdzen ' + (d.wersja || '') + ' / silnik: ' + (d.silnik || '?') +
-    (d.sesja ? ' / sesja: ' + d.sesja : ''), 'systemowa');
-});
-lacznik.addEventListener('start', (zd) => {
-  ustawBieg(true, 'Bieg w toku' + (zd.detail.klient ? ' (' + zd.detail.klient + ')' : '') + '...');
-  bableDlaBiegu(zd.detail.id_biegu); // przygotuj bable na delty
-});
-lacznik.addEventListener('delta', (zd) => {
-  const wpis = bableDlaBiegu(zd.detail.id_biegu);
-  wpis.tresc.textContent += zd.detail.tekst || '';
-  historiaEadmin.scrollTop = historiaEadmin.scrollHeight;
-});
-lacznik.addEventListener('myslenie', (zd) => {
-  if (zd.detail.tekst) dodajWiadomosc('Myslenie: ' + zd.detail.tekst, 'systemowa');
-});
-lacznik.addEventListener('narzedzie', (zd) => {
-  dodajWiadomosc('Narzedzie: ' + (zd.detail.nazwa || '?'), 'systemowa');
-});
-lacznik.addEventListener('wynik', (zd) => {
-  const d = zd.detail || {};
-  const wpis = bableBiegow.get(d.id_biegu);
-  // Jesli nie splynela zadna delta, pokaz pelny tekst wyniku.
-  if (wpis && !wpis.tresc.textContent && d.tekst) wpis.tresc.textContent = d.tekst;
-  bableBiegow.delete(d.id_biegu);
-  ustawBieg(false);
-  if (typeof d.czas_s === 'number') {
-    dodajWiadomosc('Bieg zakonczony w ' + d.czas_s.toFixed(1) + ' s' +
-      (typeof d.tury === 'number' ? ', tury: ' + d.tury : ''), 'systemowa');
-  }
-});
-lacznik.addEventListener('blad', (zd) => {
-  const d = zd.detail || {};
-  bableBiegow.delete(d.id_biegu);
-  ustawBieg(false);
-  dodajWiadomosc('Blad rdzenia [' + (d.kod || '?') + ']: ' + (d.komunikat || ''), 'blad');
-});
-lacznik.addEventListener('wyslano-z-kolejki', (zd) => {
-  dodajWiadomosc('Wyslano z kolejki: "' + zd.detail.tekst + '"', 'systemowa');
-});
+wczytajUstawieniaDoFormularza();
 
-lacznik.start();
-dodajWiadomosc('Panel E-Administratora gotowy. Skrot: Ctrl+E.', 'systemowa');
-
-// =============================================================================
-// STEROWANIE GLOSEM (Web Speech API - webkitSpeechRecognition)
-// =============================================================================
-const przyciskMik = el('eadmin-mikrofon');
-const wskaznikNasluch = el('eadmin-nasluch');
+// STEROWANIE GLOSEM (Web Speech API)
+const przyciskMik = el('ai-mikrofon');
+const wskaznikNasluch = el('ai-nasluch');
 const RozpoznawanieMowy = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rozpoznawanie = null;
 let nasluchuje = false;
@@ -325,9 +839,7 @@ function ustawNasluch(wlacz) {
 
 async function przelaczMikrofon() {
   if (!RozpoznawanieMowy) {
-    dodajWiadomosc('Rozpoznawanie mowy jest niedostepne w tym srodowisku ' +
-      '(Web Speech API/webkitSpeechRecognition nie jest wspierane). ' +
-      'Wpisz polecenie recznie.', 'systemowa');
+    powiadom('Rozpoznawanie mowy jest niedostępne w tym środowisku.', 'blad');
     return;
   }
   if (nasluchuje && rozpoznawanie) { rozpoznawanie.stop(); return; }
@@ -338,6 +850,7 @@ async function przelaczMikrofon() {
   rozpoznawanie.continuous = false;
   rozpoznawanie.maxAlternatives = 1;
 
+  const pole = el('ai-pole');
   let finalny = '';
   rozpoznawanie.addEventListener('result', (zd) => {
     let tymczasowy = '';
@@ -346,64 +859,97 @@ async function przelaczMikrofon() {
       if (wynik.isFinal) finalny += wynik[0].transcript;
       else tymczasowy += wynik[0].transcript;
     }
-    // Podglad na zywo w kompozytorze (transkrypcja -> pole).
-    poleEadmin.value = (finalny + tymczasowy).trimStart();
+    pole.value = (finalny + tymczasowy).trimStart();
   });
   rozpoznawanie.addEventListener('error', (zd) => {
     ustawNasluch(false);
-    const opis = zd.error === 'not-allowed' || zd.error === 'service-not-allowed'
-      ? 'brak zgody na mikrofon lub usluga mowy niedostepna'
-      : String(zd.error || 'blad rozpoznawania');
-    dodajWiadomosc('Rozpoznawanie mowy: ' + opis + '.', 'systemowa');
+    powiadom('Rozpoznawanie mowy: ' + (zd.error === 'not-allowed'
+      ? 'brak zgody na mikrofon' : String(zd.error || 'błąd')), 'blad');
   });
   rozpoznawanie.addEventListener('end', () => {
     ustawNasluch(false);
-    // Po zakonczeniu dyktowania wysylamy rozpoznana tresc do rdzenia.
-    if (poleEadmin.value.trim()) wyslijWiadomoscEadmin();
+    if (pole.value.trim()) panel.wyslij();
   });
 
-  try {
-    rozpoznawanie.start();
-    ustawNasluch(true);
-  } catch {
-    ustawNasluch(false);
-  }
+  try { rozpoznawanie.start(); ustawNasluch(true); }
+  catch { ustawNasluch(false); }
 }
 
 przyciskMik.addEventListener('click', przelaczMikrofon);
-if (!RozpoznawanieMowy) przyciskMik.title = 'Rozpoznawanie mowy niedostepne w tym srodowisku';
+if (!RozpoznawanieMowy) przyciskMik.title = 'Dyktowanie niedostępne';
 
-// --- Przelaczanie panelu (przycisk + stan z procesu glownego) --------------------
-function pokazPanel(otwarty) {
-  panelEadmin.classList.toggle('ukryty', !otwarty);
-  if (otwarty) poleEadmin.focus();
-}
+// ZDARZENIA Z PROCESU GLOWNEGO
+window.lynx.naPowiadomienie((p) => powiadom(p.tekst, p.rodzaj));
+window.lynx.naOtworzZnajdz(otworzZnajdz);
+window.lynx.naOtworzPalete(() => paleta.otworz());
+window.lynx.naOtworzKarty(otworzWyszukiwarkeKart);
+window.lynx.naFokusAdres(() => { poleAdresu.focus(); poleAdresu.select(); });
 
-el('przycisk-eadmin').addEventListener('click', () => window.lynx.przelaczPanel());
-el('eadmin-zamknij').addEventListener('click', () => window.lynx.przelaczPanel());
-window.lynx.naPanel((stan) => pokazPanel(stan.otwarty));
-window.lynx.stanPanelu().then((stan) => pokazPanel(stan.otwarty));
-
-// =============================================================================
-// USTAWIENIA RDZENIA (w panelu; pelne UI takze w lynx://ustawienia)
-// =============================================================================
-async function wczytajUstawieniaDoFormularza() {
-  const u = await window.lynx.pobierzUstawienia();
-  el('ust-rdzen-url').value = u.rdzenUrl || '';
-  el('ust-rdzen-url-zapas').value = u.rdzenUrlZapasowy || '';
-  el('ust-rdzen-token').value = u.rdzenToken || '';
-  el('ust-jezyk').value = u.jezykRozpoznawania || 'pl-PL';
-}
-
-el('ust-zapisz').addEventListener('click', async () => {
-  await window.lynx.zapiszUstawienia({
-    rdzenUrl: el('ust-rdzen-url').value.trim(),
-    rdzenUrlZapasowy: el('ust-rdzen-url-zapas').value.trim(),
-    rdzenToken: el('ust-rdzen-token').value.trim(),
-    jezykRozpoznawania: el('ust-jezyk').value.trim() || 'pl-PL',
-  });
-  // Zapis w main.js wywola ponowne polaczenie WebSocket rdzenia.
-  dodajWiadomosc('Zapisano ustawienia rdzenia. Laczenie ponowne...', 'systemowa');
+// Zapytanie o uprawnienie strony: decyzja zapada tutaj, domyslnie odmowa.
+window.lynx.naUprawnienie((zapytanie) => {
+  zapytajWPowiadomieniu(zapytanie.origin + ' prosi o dostęp: ' + zapytanie.etykieta, [
+    { tekst: 'Odmów', akcja: () => window.lynx.uprawnienia.rozstrzygnij(zapytanie.klucz, false, true) },
+    { tekst: 'Zezwól', glowny: true,
+      akcja: () => window.lynx.uprawnienia.rozstrzygnij(zapytanie.klucz, true, true) },
+  ]);
 });
 
-wczytajUstawieniaDoFormularza();
+/**
+ * Pytanie z przyciskami w warstwie powiadomien. Zwraca wezel, zeby wolajacy mogl
+ * go zamknac. Uzywane przez uprawnienia stron i propozycje zapisu hasla.
+ */
+function zapytajWPowiadomieniu(tekst, akcje) {
+  const wezel = document.createElement('div');
+  wezel.className = 'powiadomienie';
+  wezel.style.pointerEvents = 'auto';
+
+  const tresc = document.createElement('div');
+  tresc.textContent = tekst;
+  wezel.appendChild(tresc);
+
+  const rzad = document.createElement('div');
+  rzad.className = 'powiadomienie-akcje';
+  for (const a of akcje) {
+    const przycisk = document.createElement('button');
+    przycisk.className = a.glowny ? 'glowny' : 'drugorzedny';
+    przycisk.textContent = a.tekst;
+    przycisk.addEventListener('click', () => { wezel.remove(); a.akcja(); });
+    rzad.appendChild(przycisk);
+  }
+  wezel.appendChild(rzad);
+  el('powiadomienia').appendChild(wezel);
+  return wezel;
+}
+
+// Propozycja zapisu danych logowania. Strona wyslala je po formularzu, ale NIC
+// nie jest zapisane, dopoki nie padnie zgoda tutaj - baner w samej stronie ginal
+// razem z nawigacja po zalogowaniu.
+window.lynx.naPropozycjeHasla(async (p) => {
+  zapytajWPowiadomieniu(
+    'Zapisać dane logowania dla ' + p.domena + (p.login ? ' (' + p.login + ')' : '') + '?',
+    [
+      { tekst: 'Nie zapisuj', akcja: () => window.lynx.hasla.odrzucPropozycje() },
+      { tekst: 'Zapisz', glowny: true, akcja: async () => {
+        const w = await window.lynx.hasla.zapiszPropozycje();
+        powiadom(w && w.ok ? 'Zapisano dane logowania dla ' + p.domena
+          : (w && w.blad) || 'Nie udało się zapisać.', w && w.ok ? 'sukces' : 'blad');
+      } },
+    ]);
+});
+
+// Zlecenie z menu podrecznego strony: panel juz jest otwarty, tresc idzie
+// prosto do biezacego toru razem z kontekstem strony.
+window.lynx.naZlecenieAI((z) => {
+  panel.wyslij(z.polecenie, z.tekst
+    ? { url: z.url, tytul: z.tytul, tekst: z.tekst }
+    : undefined);
+});
+
+// Skroty obslugiwane w powloce (menu aplikacji nie widzi Escape w rendererze).
+document.addEventListener('keydown', (zd) => {
+  if (zd.key === 'Escape') {
+    if (paleta.czyOtwarta()) { paleta.zamknij(); return; }
+    if (!paskiZnajdz.classList.contains('ukryty')) { zamknijZnajdz(); return; }
+    for (const w of warstwy) el(w).classList.add('ukryty');
+  }
+});

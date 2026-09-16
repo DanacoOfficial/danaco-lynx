@@ -1,192 +1,199 @@
 <!DOCTYPE html>
 <!-- Danaco Lynx - strona startowa / nowej karty (lynx://start)
-     Logo, wyszukiwarka, zegar, kafle zakladek i najczesciej odwiedzanych.
-     Skrypt korzysta z window.lynxWewnetrzne (preload-karta.js, tylko lynx://). -->
+     Znak marki, wyszukiwarka, zegar, kafle zakladek, najczesciej odwiedzanych
+     i listy do przeczytania. Dane przez window.lynxWewnetrzne. -->
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <title>Danaco Lynx - Start</title>
+  <title>Danaco Lynx — Start</title>
+  <link rel="stylesheet" href="/wspolny.css">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      min-height: 100%;
-      background: radial-gradient(ellipse at 50% 20%, #1c2740 0%, #10141f 60%);
-      color: #e8ebf2;
-      font: 15px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif;
+    body {
+      background:
+        radial-gradient(ellipse at 50% -10%, var(--dn-powierzchnia) 0%, var(--dn-tlo) 62%);
+      min-height: 100vh;
     }
-    #zegar {
-      position: fixed; top: 18px; right: 26px;
-      text-align: right; color: #9aa5bd;
+    #zegar { position: fixed; top: var(--dn-od-5); right: var(--dn-od-6); text-align: right; }
+    #zegar .godzina {
+      font-size: var(--dn-fs-2xl);
+      font-weight: var(--dn-fw-normal);
+      letter-spacing: 2px;
     }
-    #zegar .godzina { font-size: 26px; font-weight: 300; color: #e8ebf2; letter-spacing: 2px; }
-    #zegar .data { font-size: 12px; text-transform: capitalize; }
+    #zegar .data { font-size: var(--dn-fs-sm); color: var(--dn-tekst-3); }
 
-    main { max-width: 880px; margin: 0 auto; padding: 96px 24px 60px; text-align: center; }
-    h1 { margin-top: 20px; font-size: 30px; font-weight: 300; letter-spacing: 6px; text-transform: uppercase; }
-    h1 strong { font-weight: 700; color: #c9a24b; }
+    main { max-width: 900px; margin: 0 auto; padding: 12vh var(--dn-od-6) var(--dn-od-12); }
+    .czolo { text-align: center; margin-bottom: var(--dn-od-8); }
 
-    form { margin: 34px auto 0; max-width: 560px; display: flex; }
-    #pole-szukaj {
-      flex: 1; height: 48px; padding: 0 20px;
-      background: #161d2e; border: 1px solid #2a3654; border-right: none;
-      border-radius: 24px 0 0 24px; color: #e8ebf2; font: inherit; outline: none;
-    }
-    #pole-szukaj:focus { border-color: #c9a24b; }
-    button.szukaj {
-      width: 60px; border: 1px solid #2a3654; border-left: none;
-      border-radius: 0 24px 24px 0; background: #c9a24b; color: #14192a;
-      font-size: 18px; font-weight: 700; cursor: pointer;
-    }
-    button.szukaj:hover { background: #e6c67a; }
+    form { display: flex; gap: var(--dn-od-2); max-width: 620px; margin: 0 auto; }
+    #pole-szukaj { height: 48px; border-radius: var(--dn-r-pill); padding: 0 var(--dn-od-5); font-size: var(--dn-fs-md); }
+    form button { height: 48px; padding: 0 var(--dn-od-6); border-radius: var(--dn-r-pill); }
 
-    .sekcja { margin-top: 44px; text-align: left; }
-    .sekcja h2 {
-      font-size: 12px; text-transform: uppercase; letter-spacing: 2px;
-      color: #6f7a94; margin-bottom: 14px; border-bottom: 1px solid #2a3654; padding-bottom: 8px;
+    .szybkie { display: flex; justify-content: center; gap: var(--dn-od-2); margin-top: var(--dn-od-4); flex-wrap: wrap; }
+    .szybkie button { border-radius: var(--dn-r-pill); font-size: var(--dn-fs-sm); padding: var(--dn-od-1) var(--dn-od-4); }
+
+    section { margin-top: var(--dn-od-10); }
+    section h2 {
+      margin: 0 0 var(--dn-od-3);
+      font-size: var(--dn-fs-xs);
+      text-transform: uppercase;
+      letter-spacing: var(--dn-ls-caps);
+      color: var(--dn-tekst-3);
+      font-weight: var(--dn-fw-semibold);
     }
-    .kafle { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .kafle { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--dn-od-3); }
     .kafel {
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 14px; background: #161d2e; border: 1px solid #2a3654;
-      border-radius: 10px; cursor: pointer; text-align: left; color: #e8ebf2;
-      overflow: hidden;
+      display: block;
+      text-align: left;
+      width: 100%;
+      padding: var(--dn-od-3) var(--dn-od-4);
+      background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys);
+      border-radius: var(--dn-r-md);
+      transition: border-color var(--dn-czas-2) var(--dn-ease), transform var(--dn-czas-2) var(--dn-ease);
     }
-    .kafel:hover { border-color: #c9a24b; background: #1c2740; }
-    .awatar {
-      width: 34px; height: 34px; flex: none; border-radius: 8px;
-      background: #24335c; color: #c9a24b; font-weight: 700; font-size: 16px;
-      display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+    .kafel:hover { border-color: var(--dn-akcent-obrys); transform: translateY(-1px); }
+    .kafel .nazwa {
+      display: block;
+      font-weight: var(--dn-fw-medium);
+      color: var(--dn-tekst);
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     }
-    .kafel .opis { overflow: hidden; }
-    .kafel .tytul { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .kafel .adres { font-size: 11px; color: #6f7a94; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .pusto { color: #6f7a94; font-size: 13px; font-style: italic; }
+    .kafel .adres {
+      display: block;
+      margin-top: 2px;
+      font-size: var(--dn-fs-xs);
+      color: var(--dn-tekst-3);
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
   </style>
 </head>
 <body>
-  <div id="zegar"><div class="godzina">--:--</div><div class="data">&nbsp;</div></div>
+  <div id="zegar">
+    <div class="godzina" id="godzina">--:--</div>
+    <div class="data" id="data"></div>
+  </div>
 
   <main>
-    <!-- Logo Danaco: stylizowana glowa rysia w zlotym okregu -->
-    <svg width="120" height="120" viewBox="0 0 140 140" role="img" aria-label="Logo Danaco">
-      <circle cx="70" cy="70" r="64" fill="none" stroke="#c9a24b" stroke-width="3"/>
-      <circle cx="70" cy="70" r="56" fill="#1c2740"/>
-      <path d="M44 52 L38 26 L58 44 Z" fill="#c9a24b"/>
-      <path d="M96 52 L102 26 L82 44 Z" fill="#c9a24b"/>
-      <path d="M45 50 Q70 34 95 50 Q104 68 96 88 Q84 104 70 104 Q56 104 44 88 Q36 68 45 50 Z" fill="#24335c"/>
-      <ellipse cx="58" cy="68" rx="7" ry="9" fill="#c9a24b"/>
-      <ellipse cx="82" cy="68" rx="7" ry="9" fill="#c9a24b"/>
-      <ellipse cx="58" cy="70" rx="2.5" ry="5" fill="#10141f"/>
-      <ellipse cx="82" cy="70" rx="2.5" ry="5" fill="#10141f"/>
-      <path d="M65 84 L75 84 L70 91 Z" fill="#c9a24b"/>
-      <path d="M70 91 Q70 96 63 98 M70 91 Q70 96 77 98" stroke="#c9a24b" stroke-width="2" fill="none"/>
-      <path d="M44 88 L34 96 M96 88 L106 96" stroke="#c9a24b" stroke-width="2.5"/>
-    </svg>
+    <div class="czolo">
+      <span class="nazwa-produktu">Danaco Lynx</span>
+    </div>
 
-    <h1><strong>Danaco</strong> Lynx</h1>
-
-    <form id="formularz-szukaj">
-      <input id="pole-szukaj" type="text" spellcheck="false" autofocus
-             placeholder="Szukaj lub wpisz adres...">
-      <button class="szukaj" type="submit" title="Szukaj">&#8594;</button>
+    <form id="formularz">
+      <input id="pole-szukaj" type="text" spellcheck="false" autocomplete="off"
+             placeholder="Wyszukaj lub wpisz adres" aria-label="Wyszukiwarka">
+      <button type="submit" class="glowny">Szukaj</button>
     </form>
 
-    <section class="sekcja">
-      <h2>Zakladki</h2>
-      <div class="kafle" id="kafle-zakladki"><span class="pusto">Wczytywanie...</span></div>
+    <div class="szybkie">
+      <button data-cel="lynx://notatki">Notatnik</button>
+      <button data-cel="lynx://przestrzenie">Przestrzenie</button>
+      <button data-cel="lynx://historia">Historia</button>
+      <button data-cel="lynx://zakladki">Zakładki</button>
+      <button data-cel="lynx://tarcza">Tarcza</button>
+      <button data-cel="lynx://dane-witryn">Dane witryn</button>
+      <button data-cel="lynx://zadania">Zadania</button>
+      <button data-cel="lynx://ai">Konta AI</button>
+      <button data-cel="lynx://skroty">Skróty</button>
+    </div>
+
+    <section id="sekcja-zakladki">
+      <h2>Zakładki</h2>
+      <div class="kafle" id="kafle-zakladki"></div>
     </section>
 
-    <section class="sekcja">
-      <h2>Najczesciej odwiedzane</h2>
-      <div class="kafle" id="kafle-czeste"><span class="pusto">Wczytywanie...</span></div>
+    <section id="sekcja-czesto">
+      <h2>Najczęściej odwiedzane</h2>
+      <div class="kafle" id="kafle-czesto"></div>
+    </section>
+
+    <section id="sekcja-czytanie" class="ukryty">
+      <h2>Do przeczytania</h2>
+      <div class="kafle" id="kafle-czytanie"></div>
     </section>
   </main>
 
-  <script>
-    const api = window.lynxWewnetrzne || {};
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
 
-    // --- Zegar ---------------------------------------------------------------
-    function odswiezZegar() {
-      const teraz = new Date();
-      document.querySelector('#zegar .godzina').textContent =
-        teraz.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-      document.querySelector('#zegar .data').textContent =
-        teraz.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  // --- Zegar ---
+  function zegar() {
+    const teraz = new Date();
+    el('godzina').textContent = teraz.toLocaleTimeString('pl-PL',
+      { hour: '2-digit', minute: '2-digit' });
+    // Tylko dzien tygodnia z wielkiej litery: po polsku miesiac zostaje maly.
+    const data = teraz.toLocaleDateString('pl-PL',
+      { weekday: 'long', day: 'numeric', month: 'long' });
+    el('data').textContent = data.charAt(0).toUpperCase() + data.slice(1);
+  }
+  zegar();
+  setInterval(zegar, 20000);
+
+  // --- Wyszukiwanie ---
+  el('formularz').addEventListener('submit', (zd) => {
+    zd.preventDefault();
+    const tekst = el('pole-szukaj').value.trim();
+    if (tekst) most.nawiguj(tekst);
+  });
+  el('pole-szukaj').focus();
+
+  for (const przycisk of document.querySelectorAll('.szybkie button')) {
+    przycisk.addEventListener('click', () => most.nawiguj(przycisk.dataset.cel));
+  }
+
+  // --- Kafle ---
+  function kafel(nazwa, adres) {
+    const przycisk = document.createElement('button');
+    przycisk.className = 'kafel';
+    przycisk.title = adres;
+    const n = document.createElement('span');
+    n.className = 'nazwa';
+    n.textContent = nazwa || adres;
+    const a = document.createElement('span');
+    a.className = 'adres';
+    try { a.textContent = new URL(adres).hostname; } catch { a.textContent = adres; }
+    przycisk.append(n, a);
+    przycisk.addEventListener('click', () => most.nawiguj(adres));
+    return przycisk;
+  }
+
+  function wypelnij(idSekcji, idKafli, pozycje) {
+    const pojemnik = el(idKafli);
+    pojemnik.textContent = '';
+    if (!pozycje.length) { el(idSekcji).classList.add('ukryty'); return; }
+    el(idSekcji).classList.remove('ukryty');
+    for (const p of pozycje) pojemnik.appendChild(kafel(p.nazwa, p.adres));
+  }
+
+  most.zakladkiLista().then((lista) => {
+    wypelnij('sekcja-zakladki', 'kafle-zakladki',
+      lista.slice(0, 12).map((z) => ({ nazwa: z.tytul || z.url, adres: z.url })));
+  });
+
+  most.historiaLista({ limit: 500 }).then((wpisy) => {
+    // Czestosc liczona z historii: ile razy pojawil sie dany adres.
+    const licznik = new Map();
+    for (const w of wpisy) {
+      if (!/^https?:/i.test(w.url)) continue;
+      const wpis = licznik.get(w.url) || { ile: 0, tytul: '' };
+      wpis.ile += 1;
+      // Historia jest odwrocona (najnowsze pierwsze), wiec pierwszy napotkany
+      // tytul jest najswiezszy - i tylko on nas interesuje.
+      if (!wpis.tytul && w.tytul) wpis.tytul = w.tytul;
+      licznik.set(w.url, wpis);
     }
-    odswiezZegar();
-    setInterval(odswiezZegar, 15000);
+    const najczestsze = [...licznik.entries()]
+      .sort((a, b) => b[1].ile - a[1].ile)
+      .slice(0, 12)
+      .map(([adres, w]) => ({ nazwa: w.tytul || adres, adres }));
+    wypelnij('sekcja-czesto', 'kafle-czesto', najczestsze);
+  });
 
-    // --- Wyszukiwanie --------------------------------------------------------
-    document.getElementById('formularz-szukaj').addEventListener('submit', (zd) => {
-      zd.preventDefault();
-      const tekst = document.getElementById('pole-szukaj').value.trim();
-      if (tekst && api.nawiguj) api.nawiguj(tekst);
-    });
-
-    // --- Kafle ---------------------------------------------------------------
-    function pierwszaLitera(url, tytul) {
-      const zrodlo = (tytul || url || '?').replace(/^https?:\/\/(www\.)?/i, '');
-      return (zrodlo.trim()[0] || '?');
-    }
-    function skrocAdres(url) {
-      try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
-    }
-    function budujKafel(poz) {
-      const kafel = document.createElement('div');
-      kafel.className = 'kafel';
-      kafel.title = poz.url;
-
-      const awatar = document.createElement('div');
-      awatar.className = 'awatar';
-      awatar.textContent = pierwszaLitera(poz.url, poz.tytul);
-      kafel.appendChild(awatar);
-
-      const opis = document.createElement('div');
-      opis.className = 'opis';
-      const tytul = document.createElement('div');
-      tytul.className = 'tytul';
-      tytul.textContent = poz.tytul || skrocAdres(poz.url);
-      const adres = document.createElement('div');
-      adres.className = 'adres';
-      adres.textContent = skrocAdres(poz.url);
-      opis.appendChild(tytul); opis.appendChild(adres);
-      kafel.appendChild(opis);
-
-      kafel.addEventListener('click', () => api.nawiguj && api.nawiguj(poz.url));
-      return kafel;
-    }
-    function wypelnij(idKontenera, pozycje, komunikatPusty) {
-      const kontener = document.getElementById(idKontenera);
-      kontener.textContent = '';
-      if (!pozycje || pozycje.length === 0) {
-        const p = document.createElement('span');
-        p.className = 'pusto';
-        p.textContent = komunikatPusty;
-        kontener.appendChild(p);
-        return;
-      }
-      for (const poz of pozycje) kontener.appendChild(budujKafel(poz));
-    }
-
-    async function wczytaj() {
-      if (api.zakladkiLista) {
-        const zakl = await api.zakladkiLista();
-        wypelnij('kafle-zakladki', zakl.slice(0, 12), 'Brak zakladek — dodaj strone gwiazdka w pasku adresu.');
-      }
-      if (api.historiaLista) {
-        const hist = await api.historiaLista({ limit: 2000 });
-        // Zliczanie czestosci wg adresu URL.
-        const licznik = new Map();
-        for (const w of hist) {
-          const rek = licznik.get(w.url) || { url: w.url, tytul: w.tytul, ile: 0 };
-          rek.ile++;
-          licznik.set(w.url, rek);
-        }
-        const czeste = [...licznik.values()].sort((a, b) => b.ile - a.ile).slice(0, 12);
-        wypelnij('kafle-czeste', czeste, 'Historia jest pusta.');
-      }
-    }
-    wczytaj();
-  </script>
+  most.czytanieLista().then((pozycje) => {
+    wypelnij('sekcja-czytanie', 'kafle-czytanie',
+      pozycje.filter((p) => !p.przeczytana).slice(0, 8)
+        .map((p) => ({ nazwa: p.tytul, adres: p.url })));
+  });
+</script>
 </body>
 </html>

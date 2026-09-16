@@ -1,18 +1,12 @@
-// =============================================================================
-// Danaco Lynx - obsluga bledow certyfikatow TLS (proces glowny)
-//
-// Zasada dzialania:
-//  1. Kazdy blad certyfikatu ('certificate-error') jest domyslnie BLOKOWANY.
-//  2. Uzytkownik widzi strone ostrzezenia lynx://ostrzezenie-cert z opisem
-//     bledu i moze SWIADOMIE dodac wyjatek dla danego hosta.
-//  3. Wyjatki sa utrwalane w userData/wyjatki-certyfikatow.json (per host).
-//
-// Import wlasnych CA: patrz dokumentacja/ARCHITEKTURA.md (sekcja Certyfikaty).
-// =============================================================================
+// Danaco Lynx - certyfikaty TLS: kazdy blad weryfikacji jest blokowany,
+// a karta trafia na lynx://ostrzezenie-cert. Wyjatek zapada per host i jest
+// utrwalany w userData. Import wlasnych CA opisuje dokumentacja/ARCHITEKTURA.md.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('certyfikaty');
 
 let sciezkaPliku = null;
 /** @type {Map<string, {dodano: string, blad: string}>} host -> metadane wyjatku */
@@ -26,7 +20,7 @@ function inicjuj(katalogUserData) {
       wyjatki = new Map(Object.entries(dane));
     }
   } catch (blad) {
-    console.warn('[certyfikaty] Blad wczytywania wyjatkow:', blad.message);
+    dz.ostrzezenie('Blad wczytywania wyjatkow:', blad.message);
     wyjatki = new Map();
   }
 }
@@ -37,7 +31,7 @@ function _utrwal() {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
     fs.writeFileSync(sciezkaPliku, JSON.stringify(Object.fromEntries(wyjatki), null, 2), 'utf8');
   } catch (blad) {
-    console.warn('[certyfikaty] Blad zapisu wyjatkow:', blad.message);
+    dz.ostrzezenie('Blad zapisu wyjatkow:', blad.message);
   }
 }
 

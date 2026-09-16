@@ -1,8 +1,6 @@
-// =============================================================================
 // Danaco Lynx - proces glowny (main process)
 // Powloka przegladarki na silniku Chromium poprzez Electron.
-// Architektura: BaseWindow + WebContentsView (pasek/panel UI + widoki kart).
-// =============================================================================
+// Architektura: BaseWindow + WebContentsView (powloka UI + widoki kart).
 'use strict';
 
 const path = require('node:path');
@@ -10,10 +8,13 @@ const {
   app,
   BaseWindow,
   WebContentsView,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
+  nativeTheme,
   session,
+  shell,
   webContents,
 } = require('electron');
 
@@ -25,44 +26,79 @@ const hasla = require('./hasla');
 const historia = require('./historia');
 const zakladki = require('./zakladki');
 const pobierania = require('./pobierania');
+const grupy = require('./grupy');
+const przestrzenie = require('./przestrzenie');
+const notatki = require('./notatki');
+const zrzuty = require('./zrzuty');
+const blokada = require('./blokada');
+const uprawnienia = require('./uprawnienia');
+const daneWitryn = require('./dane-witryn');
+const zadania = require('./zadania');
+const zakladkiPliki = require('./zakladki-pliki');
+const czytnik = require('./czytnik');
+const dane = require('./dane');
+const favikony = require('./favikony');
+const menuStrony = require('./menu-strony');
 const { MenedzerKart } = require('./karty');
-const { KlientRdzenia } = require('./eadmin-rdzen');
+const { KlientAI } = require('./ai-rdzen');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('main');
 
-// --- Stale ukladu okna -------------------------------------------------------
-const WYSOKOSC_PASKA = 88;    // pasek kart + pasek adresu (px)
-const WYSOKOSC_ZAKLADEK = 32; // pasek zakladek (px, gdy wlaczony)
-const SZEROKOSC_PANELU = 380; // panel E-Administratora (px)
+// Stale ukladu okna
+// Wysokosci wierszy paska. Zwykla i zwarta gestosc MUSZA zgadzac sie z wartosciami
+// tokenow w ui/styl.css - proces glowny wycina obszar kart z tych samych liczb.
+const WYSOKOSCI = {
+  zwykla: { kart: 38, adresu: 46, zakladek: 32 },
+  zwarta: { kart: 32, adresu: 38, zakladek: 26 },
+};
+const SZEROKOSC_PANELU = 400; // panel Danaco AI (px)
+/** Odstep sprawdzania kart do uspienia. */
+const ODSTEP_USPIANIA_MS = 5 * 60 * 1000;
+/** Co ile zapisujemy sesje w tle - zamkniecie programu to nie jedyny koniec. */
+const ODSTEP_ZAPISU_SESJI_MS = 30 * 1000;
 
 /** Laczna wysokosc paska gornego z uwzglednieniem paska zakladek. */
 function wysokoscPaska() {
-  return WYSOKOSC_PASKA + (ustawienia.pobierz('paskaZakladek') === false ? 0 : WYSOKOSC_ZAKLADEK);
+  const w = WYSOKOSCI[ustawienia.pobierz('gestoscInterfejsu')] || WYSOKOSCI.zwykla;
+  return w.kart + w.adresu + (ustawienia.pobierz('paskaZakladek') === false ? 0 : w.zakladek);
 }
 
 /** @type {BaseWindow|null} */ let okno = null;
 /** @type {WebContentsView|null} */ let widokUI = null;
 /** @type {MenedzerKart|null} */ let karty = null;
-/** @type {KlientRdzenia|null} */ let rdzen = null;
+/** @type {KlientAI|null} */ let ai = null;
+/** @type {import('electron').Session|null} */ let sesjaPrywatna = null;
 let panelOtwarty = false;
+/** Strona zazadala pelnego ekranu (odtwarzacz wideo) - pasek i panel znikaja. */
+let pelnyEkranStrony = false;
+let timerUspiania = null;
+let timerSesji = null;
+let ostatniZapisSesji = '';
 
-/** Przekazuje zdarzenie strumienia rdzenia do powloki UI (kanal 'eadmin:zdarzenie'). */
-function wyslijEadminDoUI(zdarzenie) {
+/** Przekazuje zdarzenie strumienia rdzenia AI do powloki UI. */
+function wyslijAiDoUI(zdarzenie) {
   if (widokUI && !widokUI.webContents.isDestroyed()) {
-    widokUI.webContents.send('eadmin:zdarzenie', zdarzenie);
+    widokUI.webContents.send('ai:zdarzenie', zdarzenie);
   }
 }
 
 // Schemat lynx:// musi byc zarejestrowany jako uprzywilejowany PRZED app.ready.
 protokol.zarejestrujSchemat();
 
-// -----------------------------------------------------------------------------
-// Uklad: rozmieszczenie widoku UI oraz widoku aktywnej karty w oknie.
-// -----------------------------------------------------------------------------
+// Uklad: rozmieszczenie widoku UI oraz widokow kart w oknie.
 function rozmiesc() {
-  if (!okno) return;
+  if (!okno || !widokUI || !karty) return;
   const [szer, wys] = okno.getContentSize();
 
-  // Widok UI (pasek + panel) pokrywa cale okno; widok karty lezy NAD nim,
-  // wyciety tak, by pasek u gory i panel z prawej pozostaly widoczne.
+  // Pelny ekran strony: karta zajmuje cale okno, pasek i panel znikaja.
+  if (pelnyEkranStrony) {
+    widokUI.setBounds({ x: 0, y: 0, width: szer, height: wys });
+    karty.ustawObszar({ x: 0, y: 0, width: szer, height: wys });
+    return;
+  }
+
+  // Widok UI (pasek + panel) pokrywa cale okno; widoki kart leza NAD nim,
+  // wyciete tak, by pasek u gory i panel z prawej pozostaly widoczne.
   widokUI.setBounds({ x: 0, y: 0, width: szer, height: wys });
 
   const szerPanelu = panelOtwarty ? SZEROKOSC_PANELU : 0;
@@ -75,28 +111,65 @@ function rozmiesc() {
   });
 }
 
-function przelaczPanel() {
-  panelOtwarty = !panelOtwarty;
+/** Pelny ekran okna (F11) - niezalezny od pelnego ekranu zadanego przez strone. */
+function przelaczPelnyEkran() {
+  if (!okno) return;
+  okno.setFullScreen(!okno.isFullScreen());
+}
+
+function przelaczPanel(wymus) {
+  panelOtwarty = typeof wymus === 'boolean' ? wymus : !panelOtwarty;
   rozmiesc();
   if (widokUI) widokUI.webContents.send('ui:panel', { otwarty: panelOtwarty });
 }
 
-// -----------------------------------------------------------------------------
 // Rozglaszanie zdarzenia do wszystkich zywych rendererow (powloka UI + karty).
-// Sluzy odswiezaniu paska zakladek i strony lynx://pobierania w czasie
-// rzeczywistym. Renderery bez zarejestrowanego nasluchu (zwykle strony WWW)
-// po prostu ignoruja komunikat - preload-karta.js nie udostepnia im API.
-// -----------------------------------------------------------------------------
+// Renderery bez zarejestrowanego nasluchu (zwykle strony WWW) ignoruja komunikat
+// - preload-karta.js nie udostepnia im API.
 function rozglos(kanal, dane) {
   for (const wc of webContents.getAllWebContents()) {
     if (!wc.isDestroyed()) wc.send(kanal, dane);
   }
 }
 
-/** Rozgłasza aktualny stan zakladek (pasek w powloce + strona lynx://zakladki). */
+function doUI(kanal, dane) {
+  if (widokUI && !widokUI.webContents.isDestroyed()) widokUI.webContents.send(kanal, dane);
+}
+
+/** Rozglasza aktualny stan zakladek (pasek w powloce + strona lynx://zakladki). */
+/** Zapisuje sesje, gdy zestaw kart rozni sie od ostatnio zapisanego. */
+function zapiszSesjeJesliSieZmienila(wymus) {
+  if (!karty || ustawienia.pobierz('przywracajSesje') === false) return;
+  const pozycje = karty.zrzucSesje();
+  const odcisk = JSON.stringify(pozycje);
+  if (!wymus && odcisk === ostatniZapisSesji) return;
+  ostatniZapisSesji = odcisk;
+  przestrzenie.zapiszOstatniaSesje(pozycje);
+}
+
 function rozglosZakladki() { rozglos('zakladki:zmiana', zakladki.lista()); }
 
 /** Przelacza zakladke dla aktywnej karty (skrot Ctrl+D / gwiazdka). */
+/** Otwiera karty z sesji poprzedniego uruchomienia (menu i paleta). */
+/** Drukowanie na drukarce systemowej - okno wyboru pokazuje Chromium. */
+function drukujAktywna() {
+  const wc = karty && karty.aktywnaTresc();
+  if (!wc) return;
+  wc.print({ silent: false, printBackground: true }, (udalo, powod) => {
+    if (udalo) return;
+    // 'cancelled' to decyzja uzytkownika, nie awaria - nie zawracamy nim glowy.
+    if (powod && powod !== 'cancelled') {
+      doUI('ui:powiadomienie', { rodzaj: 'blad', tekst: 'Drukowanie: ' + powod });
+    }
+  });
+}
+
+function przywrocPoprzedniaSesje() {
+  const p = przestrzenie.poprzedniaSesja();
+  if (!karty || !p || !Array.isArray(p.karty) || !p.karty.length) return 0;
+  return karty.odtworzSesje(p.karty);
+}
+
 function przelaczZakladkeAktywnej() {
   if (!karty) return;
   const info = karty.aktywnaInfo();
@@ -106,9 +179,55 @@ function przelaczZakladkeAktywnej() {
   karty.wyslijStan(); // odswiez gwiazdke w pasku adresu
 }
 
-// -----------------------------------------------------------------------------
+/**
+ * Sprowadza tekst do postaci porownawczej: male litery, bez polskich ogonkow.
+ * Operator pisze bez diakrytyki ("zakladki"), a wpisy maja pelna pisownie.
+ * Odpowiednik ui/moduly/dopasowanie.js po stronie procesu glownego.
+ */
+function bezDiakrytyki(tekst) {
+  return String(tekst || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\u0142/g, 'l')
+    .replace(/\u0141/g, 'L')
+    .toLowerCase();
+}
+
+/**
+ * Zlecenie z menu podrecznego strony do panelu Danaco AI. Panel otwiera sie sam,
+ * a tresc idzie do niego jako gotowe polecenie z kontekstem - bez tego operator
+ * musialby kopiowac zaznaczenie recznie.
+ */
+async function zlecPanelowiAI(fraza, wc) {
+  przelaczPanel(true);
+  const zrodlo = wc && !wc.isDestroyed() ? wc : (karty && karty.aktywnaTresc());
+  if (!zrodlo) return;
+  if (fraza) {
+    doUI('ui:zlecenie-ai', {
+      polecenie: 'Wyjaśnij ten fragment prostym językiem:\n\n' + fraza,
+      url: zrodlo.getURL(),
+      tytul: zrodlo.getTitle(),
+    });
+    return;
+  }
+  const wyciag = await czytnik.wyciagnij(zrodlo);
+  if (!wyciag.ok) { doUI('ui:powiadomienie', { rodzaj: 'blad', tekst: wyciag.blad }); return; }
+  doUI('ui:zlecenie-ai', {
+    polecenie: 'Streść tę stronę w punktach: teza główna, najważniejsze fakty i wnioski.',
+    url: wyciag.url,
+    tytul: wyciag.tytul,
+    tekst: wyciag.tekst,
+  });
+}
+
+/** Ustawia motyw natywny zgodnie z ustawieniem aplikacji. */
+function zastosujMotyw() {
+  const motyw = ustawienia.pobierz('motyw');
+  nativeTheme.themeSource = motyw === 'jasny' ? 'light'
+    : motyw === 'systemowy' ? 'system' : 'dark';
+}
+
 // Tworzenie glownego okna przegladarki.
-// -----------------------------------------------------------------------------
 function utworzOkno() {
   okno = new BaseWindow({
     width: 1440,
@@ -116,10 +235,10 @@ function utworzOkno() {
     minWidth: 900,
     minHeight: 560,
     title: 'Danaco Lynx',
-    backgroundColor: '#10141f',
+    backgroundColor: '#0B1120',
   });
 
-  // Widok powloki UI (pasek kart, omnibox, panel E-Administratora).
+  // Widok powloki UI (pasek kart, omnibox, panel Danaco AI).
   widokUI = new WebContentsView({
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -134,146 +253,288 @@ function utworzOkno() {
   // Menedzer kart - widoki WebContentsView dodawane NAD widokiem UI.
   karty = new MenedzerKart(okno, widokUI, {
     preloadKarty: path.join(__dirname, 'preload-karta.js'),
+    sesjaPrywatna,
+    naPelnyEkranStrony: (wlaczony) => {
+      pelnyEkranStrony = wlaczony;
+      rozmiesc();
+      doUI('ui:pelny-ekran', { wlaczony });
+    },
+    podepnijMenuStrony: (wc) => menuStrony.podepnij(wc, {
+      nowaKarta: (url, opcje) => karty && karty.nowaKarta(url, opcje || {}),
+      doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
+      powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
+    }),
   });
 
-  // Widok UI laduje sie asynchronicznie - po zaladowaniu dosylamy biezacy stan kart.
-  widokUI.webContents.once('did-finish-load', () => { if (karty) karty.wyslijStan(); });
+  // Widok UI laduje sie asynchronicznie - po KAZDYM zaladowaniu dosylamy biezacy
+  // stan. Nasluch jednorazowy zostawial pusty pasek kart po przeladowaniu powloki
+  // (recznym albo po awarii renderera).
+  widokUI.webContents.on('did-finish-load', () => {
+    if (karty) karty.wyslijStan();
+    doUI('ui:ustawienia-zmiana', ustawienia.pobierzWszystkie());
+    doUI('ui:panel', { otwarty: panelOtwarty });
+    rozglosZakladki();
+  });
 
   okno.on('resize', rozmiesc);
+  okno.on('enter-full-screen', rozmiesc);
+  okno.on('leave-full-screen', rozmiesc);
+  okno.on('close', () => zapiszSesjeJesliSieZmienila(true));
   okno.on('closed', () => { okno = null; widokUI = null; karty = null; });
 
   rozmiesc();
-  karty.nowaKarta('lynx://start');
+
+  // Sesja poprzedniego uruchomienia idzie na bok, zanim nadpisze ja biezaca.
+  przestrzenie.odlozPoprzedniaSesje();
+
+  // Przywrocenie sesji albo czysta karta startowa.
+  const ostatnia = ustawienia.pobierz('przywracajSesje') !== false
+    ? przestrzenie.ostatniaSesja() : null;
+  if (ostatnia && Array.isArray(ostatnia.karty) && ostatnia.karty.length) {
+    karty.odtworzSesje(ostatnia.karty);
+  } else {
+    karty.nowaKarta(ustawienia.pobierz('stronaStartowa') || 'lynx://start');
+  }
 }
 
-// -----------------------------------------------------------------------------
-// Menu aplikacji (dostarcza m.in. skrot Ctrl+E dla panelu E-Administratora).
-// -----------------------------------------------------------------------------
+// Menu aplikacji: skroty klawiszowe niezalezne od tego, ktory widok ma fokus.
 function zbudujMenu() {
+  const otworz = (adres) => () => karty && karty.nowaKarta(adres);
   const szablon = [
     {
       label: 'Plik',
       submenu: [
+        { label: 'Nowa karta', accelerator: 'CmdOrCtrl+T', click: otworz('lynx://start') },
         {
-          label: 'Nowa karta',
-          accelerator: 'CmdOrCtrl+T',
-          click: () => karty && karty.nowaKarta('lynx://start'),
+          label: 'Nowa karta prywatna',
+          accelerator: 'CmdOrCtrl+Shift+P',
+          click: () => karty && karty.nowaKarta('lynx://start', { prywatna: true }),
         },
+        { label: 'Zamknij kartę', accelerator: 'CmdOrCtrl+W', click: () => karty && karty.zamknijAktywna() },
         {
-          label: 'Zamknij karte',
-          accelerator: 'CmdOrCtrl+W',
-          click: () => karty && karty.zamknijAktywna(),
-        },
-        {
-          label: 'Dodaj/usun zakladke',
-          accelerator: 'CmdOrCtrl+D',
-          click: () => przelaczZakladkeAktywnej(),
+          label: 'Przywróć zamkniętą kartę',
+          accelerator: 'CmdOrCtrl+Shift+T',
+          click: () => karty && karty.przywrocZamknieta(),
         },
         { type: 'separator' },
-        { role: 'quit', label: 'Zakoncz' },
+        { label: 'Dodaj/usuń zakładkę', accelerator: 'CmdOrCtrl+D', click: () => przelaczZakladkeAktywnej() },
+        {
+          label: 'Drukuj…',
+          accelerator: 'CmdOrCtrl+P',
+          click: () => drukujAktywna(),
+        },
+        {
+          label: 'Zapisz stronę do PDF',
+          accelerator: 'CmdOrCtrl+Alt+P',
+          click: async () => {
+            const wynik = await zrzuty.doPdf(karty && karty.aktywnaTresc());
+            doUI('ui:powiadomienie', wynik.ok
+              ? { rodzaj: 'sukces', tekst: 'Zapisano PDF: ' + wynik.wpis.nazwa }
+              : { rodzaj: 'blad', tekst: wynik.blad });
+          },
+        },
+        {
+          label: 'Zrzut strony',
+          accelerator: 'CmdOrCtrl+Shift+S',
+          click: async () => {
+            const wynik = await zrzuty.zrzut(karty && karty.aktywnaTresc(), { pelna: true });
+            doUI('ui:powiadomienie', wynik.ok
+              ? { rodzaj: 'sukces', tekst: 'Zapisano zrzut: ' + wynik.wpis.nazwa }
+              : { rodzaj: 'blad', tekst: wynik.blad });
+          },
+        },
+        { type: 'separator' },
+        { role: 'quit', label: 'Zakończ' },
       ],
     },
     {
-      label: 'Zakladki i historia',
+      label: 'Edycja',
       submenu: [
-        {
-          label: 'Zakladki',
-          accelerator: 'CmdOrCtrl+Shift+O',
-          click: () => karty && karty.nowaKarta('lynx://zakladki'),
-        },
-        {
-          label: 'Historia przegladania',
-          accelerator: 'CmdOrCtrl+H',
-          click: () => karty && karty.nowaKarta('lynx://historia'),
-        },
-        {
-          label: 'Pobierania',
-          accelerator: 'CmdOrCtrl+J',
-          click: () => karty && karty.nowaKarta('lynx://pobierania'),
-        },
-        {
-          label: 'Menedzer hasel',
-          click: () => karty && karty.nowaKarta('lynx://hasla'),
-        },
-        {
-          label: 'Rozszerzenia',
-          click: () => karty && karty.nowaKarta('lynx://rozszerzenia'),
-        },
+        { role: 'undo', label: 'Cofnij' },
+        { role: 'redo', label: 'Ponów' },
+        { type: 'separator' },
+        { role: 'cut', label: 'Wytnij' },
+        { role: 'copy', label: 'Kopiuj' },
+        { role: 'paste', label: 'Wklej' },
+        { role: 'selectAll', label: 'Zaznacz wszystko' },
         { type: 'separator' },
         {
-          label: 'Ustawienia',
-          accelerator: 'CmdOrCtrl+,',
-          click: () => karty && karty.nowaKarta('lynx://ustawienia'),
+          label: 'Znajdź na stronie',
+          accelerator: 'CmdOrCtrl+F',
+          click: () => doUI('ui:otworz-znajdz'),
         },
         {
-          label: 'Wyjatki certyfikatow',
-          click: () => karty && karty.nowaKarta('lynx://certyfikaty'),
+          label: 'Paleta poleceń',
+          accelerator: 'CmdOrCtrl+K',
+          click: () => doUI('ui:otworz-palete'),
+        },
+        {
+          label: 'Pasek adresu',
+          accelerator: 'CmdOrCtrl+L',
+          click: () => doUI('ui:fokus-adres'),
+        },
+        {
+          label: 'Wyszukiwarka kart',
+          accelerator: 'CmdOrCtrl+Shift+A',
+          click: () => doUI('ui:otworz-karty'),
         },
       ],
     },
     {
       label: 'Widok',
       submenu: [
+        { label: 'Odśwież', accelerator: 'CmdOrCtrl+R', click: () => karty && karty.odswiez() },
         {
-          label: 'Panel E-Administratora',
-          accelerator: 'CmdOrCtrl+E',
-          click: () => przelaczPanel(),
+          label: 'Odśwież bez pamięci podręcznej',
+          accelerator: 'CmdOrCtrl+Shift+R',
+          click: () => karty && karty.odswiezBezPamieci(),
         },
         { type: 'separator' },
+        { label: 'Powiększ', accelerator: 'CmdOrCtrl+Plus', click: () => karty && karty.powiekszenie(null, 1) },
+        { label: 'Pomniejsz', accelerator: 'CmdOrCtrl+-', click: () => karty && karty.powiekszenie(null, -1) },
+        { label: 'Rozmiar domyślny', accelerator: 'CmdOrCtrl+0', click: () => karty && karty.powiekszenie(null, 0) },
+        { type: 'separator' },
         {
-          label: 'Odswiez strone',
-          accelerator: 'CmdOrCtrl+R',
-          click: () => karty && karty.odswiez(),
+          label: 'Tryb czytnika',
+          accelerator: 'CmdOrCtrl+Alt+R',
+          click: async () => {
+            const wynik = await czytnik.wyciagnij(karty && karty.aktywnaTresc());
+            if (wynik.ok) karty.nowaKarta('lynx://czytnik');
+            else doUI('ui:powiadomienie', { rodzaj: 'blad', tekst: wynik.blad });
+          },
         },
-        { role: 'toggleDevTools', label: 'Narzedzia deweloperskie (UI)' },
+        {
+          label: 'Widok dzielony',
+          accelerator: 'CmdOrCtrl+Alt+S',
+          click: () => karty && karty.przelaczPodzial(),
+        },
+        { type: 'separator' },
+        { label: 'Pełny ekran', accelerator: 'F11', click: () => przelaczPelnyEkran() },
+        { label: 'Panel Danaco AI', accelerator: 'CmdOrCtrl+E', click: () => przelaczPanel() },
+        { role: 'toggleDevTools', label: 'Narzędzia deweloperskie (powłoka)' },
+      ],
+    },
+    {
+      label: 'Karty',
+      submenu: [
+        { label: 'Następna karta', accelerator: 'CmdOrCtrl+Tab', click: () => karty && karty.przesunFokus(1) },
+        { label: 'Poprzednia karta', accelerator: 'CmdOrCtrl+Shift+Tab', click: () => karty && karty.przesunFokus(-1) },
+        { type: 'separator' },
+        ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+          label: 'Karta ' + n,
+          accelerator: 'CmdOrCtrl+' + n,
+          click: () => karty && karty.przelaczIndeks(n),
+        })),
+        { label: 'Ostatnia karta', accelerator: 'CmdOrCtrl+9', click: () => karty && karty.przelaczIndeks(9) },
+      ],
+    },
+    {
+      label: 'Narzędzia',
+      submenu: [
+        { label: 'Zakładki', accelerator: 'CmdOrCtrl+Shift+O', click: otworz('lynx://zakladki') },
+        { label: 'Historia', accelerator: 'CmdOrCtrl+H', click: otworz('lynx://historia') },
+        { label: 'Pobierania', accelerator: 'CmdOrCtrl+J', click: otworz('lynx://pobierania') },
+        { label: 'Notatnik', accelerator: 'CmdOrCtrl+Shift+N', click: otworz('lynx://notatki') },
+        { label: 'Zrzuty ekranu', click: otworz('lynx://zrzuty') },
+        { label: 'Dane witryn', click: otworz('lynx://dane-witryn') },
+        { label: 'Menedżer zadań', accelerator: 'Shift+Esc', click: otworz('lynx://zadania') },
+        { label: 'Konta Danaco AI', click: otworz('lynx://ai') },
+        { label: 'Przestrzenie robocze', click: otworz('lynx://przestrzenie') },
+        { label: 'Przywróć poprzednią sesję', click: () => przywrocPoprzedniaSesje() },
+        { type: 'separator' },
+        { label: 'Menedżer haseł', click: otworz('lynx://hasla') },
+        { label: 'Rozszerzenia', click: otworz('lynx://rozszerzenia') },
+        { label: 'Uprawnienia stron', click: otworz('lynx://uprawnienia') },
+        { label: 'Tarcza prywatności', click: otworz('lynx://tarcza') },
+        { label: 'Wyjątki certyfikatów', click: otworz('lynx://certyfikaty') },
+        { type: 'separator' },
+        { label: 'Ustawienia', accelerator: 'CmdOrCtrl+,', click: otworz('lynx://ustawienia') },
+        { label: 'Skróty klawiszowe', click: otworz('lynx://skroty') },
+        { label: 'O programie', click: otworz('lynx://informacje') },
       ],
     },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(szablon));
 }
 
-// -----------------------------------------------------------------------------
-// Kanaly IPC (renderer UI -> proces glowny).
-// -----------------------------------------------------------------------------
+// Kanaly IPC (renderery -> proces glowny).
 function zarejestrujIpc() {
-  ipcMain.handle('karta:nowa', (_zd, url) => karty && karty.nowaKarta(typeof url === 'string' ? url : 'lynx://start'));
+  // Karty
+  ipcMain.handle('karta:nowa', (_zd, url, opcje) =>
+    karty && karty.nowaKarta(typeof url === 'string' ? url : 'lynx://start', opcje || {}));
   ipcMain.handle('karta:zamknij', (_zd, id) => karty && karty.zamknijKarte(Number(id)));
+  ipcMain.handle('karta:zamknij-pozostale', (_zd, id) => karty && karty.zamknijPozostale(Number(id)));
+  ipcMain.handle('karta:zamknij-na-prawo', (_zd, id) => karty && karty.zamknijNaPrawo(Number(id)));
+  ipcMain.handle('karta:przywroc', () => karty && karty.przywrocZamknieta());
+  ipcMain.handle('karta:duplikuj', (_zd, id) => karty && karty.duplikuj(Number(id)));
   ipcMain.handle('karta:przelacz', (_zd, id) => karty && karty.przelaczKarte(Number(id)));
+  ipcMain.handle('karta:przenies', (_zd, id, indeks) => karty && karty.przenies(Number(id), Number(indeks)));
+  ipcMain.handle('karta:przypnij', (_zd, id) => karty && karty.przypnij(Number(id)));
+  ipcMain.handle('karta:wycisz', (_zd, id) => karty && karty.wycisz(Number(id)));
+  ipcMain.handle('karta:uspij', (_zd, id) => karty && karty.uspij(Number(id)));
+  ipcMain.handle('karta:grupa', (_zd, id, grupa) => karty && karty.przypiszGrupe(Number(id), grupa));
   ipcMain.handle('karta:nawiguj', (_zd, tekst) => karty && karty.nawiguj(String(tekst || '')));
   ipcMain.handle('karta:wstecz', () => karty && karty.wstecz());
   ipcMain.handle('karta:dalej', () => karty && karty.dalej());
   ipcMain.handle('karta:odswiez', () => karty && karty.odswiez());
+  ipcMain.handle('karta:zatrzymaj', () => karty && karty.zatrzymaj());
+  ipcMain.handle('karta:powiekszenie', (_zd, kierunek) => karty && karty.powiekszenie(null, Number(kierunek)));
+  ipcMain.handle('karta:podzial', (_zd, id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null));
+  ipcMain.handle('karta:znajdz', (_zd, fraza, opcje) => karty && karty.znajdz(fraza, opcje || {}));
+  ipcMain.handle('karta:znajdz-koniec', () => karty && karty.zakonczZnajdowanie());
+  ipcMain.handle('karta:kopiuj-adres', () => {
+    const info = karty && karty.aktywnaInfo();
+    if (!info) return false;
+    clipboard.writeText(info.url);
+    return true;
+  });
 
-  ipcMain.handle('panel:przelacz', () => przelaczPanel());
+  // Panel Danaco AI
+  ipcMain.handle('panel:przelacz', (_zd, wymus) => przelaczPanel(wymus));
   ipcMain.handle('panel:stan', () => ({ otwarty: panelOtwarty }));
 
+  // Rdzen Danaco AI (cztery tory kont)
+  ipcMain.handle('ai:polecenie', (_zd, tekst, opcje) =>
+    (ai ? ai.polecenie(tekst, opcje || {}) : 'brak-klienta'));
+  ipcMain.handle('ai:stop', (_zd, tor) => (ai ? ai.stop(tor) : false));
+  ipcMain.handle('ai:stan', (_zd, tor) => (ai ? ai.stan(tor) : false));
+  ipcMain.handle('ai:historia', (_zd, tor) => (ai ? ai.historia(tor) : false));
+  ipcMain.handle('ai:nowa-rozmowa', (_zd, tor) => (ai ? ai.nowaRozmowa(tor) : false));
+  ipcMain.handle('ai:konta', () => (ai ? ai.odswiezKonta() : false));
+  ipcMain.handle('ai:polacz', () => { if (ai) ai.polacz(); });
+  ipcMain.handle('ai:stan-polaczenia', () =>
+    (ai ? ai.stanBiezacy() : { stan: 'rozlaczony', adres: null, tory: [] }));
+
+  // Kontekst strony dla narzedzi panelu (streszcz, tlumacz, wyjasnij).
+  ipcMain.handle('ai:kontekst-strony', async (_zd, rodzaj) => {
+    const wc = karty && karty.aktywnaTresc();
+    if (!wc) return { ok: false, blad: 'Brak aktywnej karty.' };
+    if (rodzaj === 'zaznaczenie') {
+      const tekst = await czytnik.zaznaczenie(wc);
+      if (!tekst) return { ok: false, blad: 'Na stronie nie ma zaznaczonego tekstu.' };
+      return { ok: true, url: wc.getURL(), tytul: wc.getTitle(), tekst };
+    }
+    const wynik = await czytnik.wyciagnij(wc);
+    if (!wynik.ok) return wynik;
+    return { ok: true, url: wynik.url, tytul: wynik.tytul, tekst: wynik.tekst,
+      liczbaSlow: wynik.liczbaSlow };
+  });
+
+  // Ustawienia
   ipcMain.handle('ustawienia:pobierz', () => ustawienia.pobierzWszystkie());
   ipcMain.handle('ustawienia:zapisz', (_zd, czesc) => {
     const przed = ustawienia.pobierzWszystkie();
     const wynik = ustawienia.zapisz(czesc);
-    // Zmiana ustawien wplywajaca na uklad (pasek zakladek) i wyglad powloki.
+    zastosujMotyw();
     rozmiesc();
     rozglos('ui:ustawienia-zmiana', wynik);
-    // Zmiana adresu/tokenu rdzenia -> ponowne polaczenie WebSocket.
-    const zmianaRdzenia = ['rdzenUrl', 'rdzenUrlZapasowy', 'rdzenToken']
-      .some((k) => przed[k] !== wynik[k]);
-    if (rdzen && zmianaRdzenia) rdzen.polacz();
+    // Zmiana adresu albo tokenu rdzenia AI -> ponowne polaczenie WebSocket.
+    const zmianaAi = ['aiUrl', 'aiUrlZapasowy', 'aiToken'].some((k) => przed[k] !== wynik[k]);
+    if (ai && zmianaAi) ai.polacz();
     return wynik;
   });
 
-  // --- Rdzen e-Administratora (danaco-eadmin-core, WebSocket) --------------------
-  ipcMain.handle('eadmin:polecenie', (_zd, tekst, katalog) =>
-    rdzen ? rdzen.polecenie(tekst, katalog) : false);
-  ipcMain.handle('eadmin:stop', () => (rdzen ? rdzen.stop() : false));
-  ipcMain.handle('eadmin:stan', () => (rdzen ? rdzen.stan() : false));
-  ipcMain.handle('eadmin:historia', () => (rdzen ? rdzen.historia() : false));
-  ipcMain.handle('eadmin:pamiec', (_zd, akcja, nazwa) =>
-    rdzen ? rdzen.pamiec(akcja, nazwa) : false);
-  ipcMain.handle('eadmin:polacz', () => { if (rdzen) rdzen.polacz(); });
-  ipcMain.handle('eadmin:stan-polaczenia', () =>
-    (rdzen ? rdzen.stanBiezacy() : { stan: 'rozlaczony', adres: null, powitanie: null }));
-
-  // Wywolywane ze strony ostrzezenia lynx://ostrzezenie-cert (preload-karta.js).
+  // Certyfikaty
   ipcMain.handle('cert:dodaj-wyjatek', (zdarzenie, host, url) => {
     const wynik = certyfikaty.dodajWyjatek(String(host || ''));
     if (wynik && typeof url === 'string' && /^https:\/\//i.test(url)) {
@@ -284,12 +545,12 @@ function zarejestrujIpc() {
   ipcMain.handle('cert:lista-wyjatkow', () => certyfikaty.listaWyjatkow());
   ipcMain.handle('cert:usun-wyjatek', (_zd, host) => certyfikaty.usunWyjatek(String(host || '')));
 
-  // --- Historia przegladania ----------------------------------------------------
+  // Historia przegladania
   ipcMain.handle('historia:lista', (_zd, opcje) => historia.lista(opcje || {}));
   ipcMain.handle('historia:usun', (_zd, id) => historia.usun(id));
-  ipcMain.handle('historia:wyczysc', () => historia.wyczysc());
+  ipcMain.handle('historia:wyczysc', (_zd, odKiedy) => historia.wyczysc(odKiedy));
 
-  // --- Zakladki -----------------------------------------------------------------
+  // Zakladki
   ipcMain.handle('zakladki:lista', () => zakladki.lista());
   ipcMain.handle('zakladki:czy', (_zd, url) => zakladki.czyZakladka(String(url || '')));
   ipcMain.handle('zakladki:dodaj', (_zd, url, tytul) => {
@@ -302,16 +563,19 @@ function zarejestrujIpc() {
     if (w) rozglosZakladki();
     return w;
   });
-  // Przelacza zakladke dla podanego adresu.
   ipcMain.handle('zakladki:przelacz', (_zd, url, tytul) => {
     const jest = zakladki.przelacz(String(url || ''), String(tytul || ''));
     rozglosZakladki();
     return jest;
   });
-  // Przelacza zakladke dla aktywnej karty (gwiazdka / Ctrl+D).
   ipcMain.handle('zakladki:przelacz-aktywna', () => { przelaczZakladkeAktywnej(); });
+  ipcMain.handle('zakladki:zmien-tytul', (_zd, id, tytul) => {
+    const w = zakladki.zmienTytul(id, tytul);
+    if (w) rozglosZakladki();
+    return w;
+  });
 
-  // --- Pobierania ---------------------------------------------------------------
+  // Pobierania
   ipcMain.handle('pobierania:lista', () => pobierania.lista());
   ipcMain.handle('pobierania:pauza', (_zd, id) => pobierania.pauza(id));
   ipcMain.handle('pobierania:wznow', (_zd, id) => pobierania.wznow(id));
@@ -320,13 +584,12 @@ function zarejestrujIpc() {
   ipcMain.handle('pobierania:usun', (_zd, id) => pobierania.usun(id));
   ipcMain.handle('pobierania:wyczysc', () => pobierania.wyczysc());
 
-  // --- Rozszerzenia Chrome (menedzer lynx://rozszerzenia) -----------------------
+  // Rozszerzenia Chrome
   ipcMain.handle('rozsz:lista', () => rozszerzenia.lista());
   ipcMain.handle('rozsz:stan-warstwy', () => rozszerzenia.stanWarstwy());
   ipcMain.handle('rozsz:wlacz', (_zd, sciezka) => rozszerzenia.wlacz(String(sciezka || '')));
   ipcMain.handle('rozsz:wylacz', (_zd, sciezka) => rozszerzenia.wylacz(String(sciezka || '')));
   ipcMain.handle('rozsz:usun', (_zd, sciezka) => rozszerzenia.usun(String(sciezka || '')));
-  // Wybor katalogu wymaga dialogu systemowego (GUI).
   ipcMain.handle('rozsz:zaladuj-rozpakowane', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const wybor = await dialog.showOpenDialog(okno, {
@@ -339,67 +602,293 @@ function zarejestrujIpc() {
     return rozszerzenia.zaladujRozpakowane(wybor.filePaths[0]);
   });
 
-  // --- Menedzer hasel (lynx://hasla + agent formularzy) -------------------------
+  // Menedzer hasel
   ipcMain.handle('hasla:stan', () => hasla.stanSzyfrowania());
   ipcMain.handle('hasla:lista', () => hasla.lista());
   ipcMain.handle('hasla:pobierz', (_zd, id) => hasla.pobierzHaslo(String(id || '')));
   ipcMain.handle('hasla:generuj', (_zd, dlugosc, opcje) => hasla.generujHaslo(dlugosc, opcje || {}));
   ipcMain.handle('hasla:usun', (_zd, id) => hasla.usun(String(id || '')));
-  // Zapis ze strony menedzera: domena podana jawnie (zaufana strona lynx://).
   ipcMain.handle('hasla:zapisz', (_zd, wpis) => hasla.zapisz(wpis || {}));
 
-  // --- Agent formularzy (preload-karta.js na stronach WWW) ----------------------
+  // Agent formularzy (preload-karta.js na stronach WWW)
   // BEZPIECZENSTWO: domena JEST WYPROWADZANA Z RZECZYWISTEGO URL nadawcy,
-  // nie z danych przekazanych przez strone (ochrona przed podszywaniem/phishingiem).
+  // nie z danych przekazanych przez strone (ochrona przed podszywaniem).
   ipcMain.handle('hasla:dla-biezacej', (zdarzenie) => {
     const url = zdarzenie.sender.getURL();
     return { domena: hasla.normalizujDomene(url), wpisy: hasla.dlaDomeny(url) };
   });
-  // Autouzupelnienie: zwraca login+haslo dla domeny nadawcy (po wyborze wpisu).
   ipcMain.handle('hasla:wypelnij', (zdarzenie, id) => {
     const url = zdarzenie.sender.getURL();
     const wynik = hasla.danaLogowania(url, id ? String(id) : null);
-    // Ostrzezenie o niezgodnosci domeny (gdyby wpis pochodzil z innej domeny).
     if (wynik.ok && !hasla.tozsameDomeny(wynik.domena, url)) {
       wynik.ostrzezenieDomeny = true;
     }
     return wynik;
   });
-  // Propozycja zapisu po wyslaniu formularza logowania (login+haslo z agenta).
+  // Strona wysyla dane logowania po wyslaniu formularza; NIC nie jest zapisywane
+  // do czasu zgody. Pytanie pokazuje powloka, bo baner w stronie ginal razem
+  // z nawigacja po zalogowaniu. Adres bierzemy z rzeczywistego URL nadawcy.
   ipcMain.handle('hasla:zaproponuj-zapis', (zdarzenie, dane) => {
-    const url = zdarzenie.sender.getURL();
-    const domenaBiezaca = hasla.normalizujDomene(url);
-    return hasla.zapisz({
-      domena: domenaBiezaca,
-      url,
+    const opis = hasla.odlozPropozycje({
+      url: zdarzenie.sender.getURL(),
       login: (dane && dane.login) || '',
       haslo: (dane && dane.haslo) || '',
     });
+    if (opis) doUI('ui:propozycja-hasla', opis);
+    return { ok: Boolean(opis) };
+  });
+  ipcMain.handle('hasla:propozycja-zapisz', () => hasla.zapiszPropozycje());
+  ipcMain.handle('hasla:propozycja-odrzuc', () => hasla.odrzucPropozycje());
+
+  // Grupy kart
+  ipcMain.handle('grupy:lista', () => grupy.lista());
+  ipcMain.handle('grupy:dodaj', (_zd, nazwa, barwa) => grupy.dodaj(nazwa, barwa));
+  ipcMain.handle('grupy:zmien', (_zd, id, czesc) => grupy.zmien(String(id || ''), czesc || {}));
+  ipcMain.handle('grupy:usun', (_zd, id) => grupy.usun(String(id || '')));
+
+  // Przestrzenie robocze
+  ipcMain.handle('przestrzenie:lista', () => przestrzenie.lista());
+  ipcMain.handle('przestrzenie:poprzednia-sesja', () => przestrzenie.poprzedniaSesja());
+  ipcMain.handle('przestrzenie:przywroc-poprzednia', () => {
+    const p = przestrzenie.poprzedniaSesja();
+    if (!karty || !p || !Array.isArray(p.karty) || !p.karty.length) return { ok: false };
+    return { ok: true, otwarte: karty.odtworzSesje(p.karty) };
+  });
+  ipcMain.handle('przestrzenie:zapisz', (_zd, nazwa, opcje) =>
+    przestrzenie.zapisz(nazwa, karty ? karty.zrzucSesje() : [], opcje || {}));
+  ipcMain.handle('przestrzenie:otworz', (_zd, id) => {
+    const p = przestrzenie.pobierz(String(id || ''));
+    if (!p || !karty) return 0;
+    return karty.odtworzSesje(p.karty);
+  });
+  ipcMain.handle('przestrzenie:usun', (_zd, id) => przestrzenie.usun(String(id || '')));
+
+  // Notatki i lista do przeczytania
+  ipcMain.handle('notatki:lista', (_zd, fraza) => notatki.lista(fraza));
+  ipcMain.handle('notatki:dodaj', (_zd, wpis) => notatki.dodaj(wpis || {}));
+  ipcMain.handle('notatki:zmien', (_zd, id, czesc) => notatki.zmien(String(id || ''), czesc || {}));
+  ipcMain.handle('notatki:usun', (_zd, id) => notatki.usun(String(id || '')));
+  ipcMain.handle('czytanie:lista', () => notatki.listaCzytania());
+  ipcMain.handle('czytanie:dodaj', (_zd, url, tytul) => notatki.dodajDoCzytania(url, tytul));
+  ipcMain.handle('czytanie:oznacz', (_zd, id) => notatki.oznaczPrzeczytana(String(id || '')));
+  ipcMain.handle('czytanie:usun', (_zd, id) => notatki.usunZCzytania(String(id || '')));
+
+  // Zrzuty i wydruk
+  ipcMain.handle('zrzuty:wykonaj', (_zd, opcje) =>
+    zrzuty.zrzut(karty && karty.aktywnaTresc(), opcje || {}));
+  ipcMain.handle('zrzuty:pdf', () => zrzuty.doPdf(karty && karty.aktywnaTresc()));
+  ipcMain.handle('zrzuty:lista', () => zrzuty.lista());
+  ipcMain.handle('zrzuty:otworz-folder', (_zd, id) => zrzuty.otworzFolder(String(id || '')));
+  ipcMain.handle('zrzuty:usun', (_zd, id) => zrzuty.usun(String(id || '')));
+
+  // Tarcza prywatnosci
+  ipcMain.handle('tarcza:podsumowanie', () => {
+    const info = karty && karty.aktywnaInfo();
+    return blokada.podsumowanie(info ? info.url : '');
+  });
+  ipcMain.handle('tarcza:przelacz-witryne', () => {
+    const info = karty && karty.aktywnaInfo();
+    const wynik = blokada.przelaczWitryne(info ? info.url : '');
+    if (karty) karty.odswiez();
+    return wynik;
+  });
+  ipcMain.handle('tarcza:przelacz-globalnie', () => blokada.przelaczGlobalnie());
+  ipcMain.handle('tarcza:stan', () => blokada.stan());
+  ipcMain.handle('tarcza:dodaj-domene', (_zd, domena) => blokada.dodajDomene(domena));
+  ipcMain.handle('tarcza:usun-domene', (_zd, domena) => blokada.usunDomene(domena));
+
+  // Uprawnienia stron
+  ipcMain.handle('uprawnienia:lista', () => uprawnienia.lista());
+  ipcMain.handle('uprawnienia:rozstrzygnij', (_zd, klucz, zgoda, zapamietaj) =>
+    uprawnienia.rozstrzygnij(String(klucz || ''), Boolean(zgoda), zapamietaj !== false));
+  ipcMain.handle('uprawnienia:ustaw', (_zd, origin, upr, decyzja) =>
+    uprawnienia.ustaw(String(origin || ''), String(upr || ''), String(decyzja || '')));
+  ipcMain.handle('uprawnienia:usun', (_zd, klucz) => uprawnienia.usun(String(klucz || '')));
+
+  // Czytnik
+  ipcMain.handle('czytnik:wyciagnij', () => czytnik.wyciagnij(karty && karty.aktywnaTresc()));
+  ipcMain.handle('czytnik:ostatni', () => czytnik.ostatniWyciag());
+
+  // Dane witryny
+  ipcMain.handle('dane-witryn:spis', () => daneWitryn.spis());
+  ipcMain.handle('zadania:spis', () => zadania.spis(karty && karty.karty));
+  ipcMain.handle('dane-witryn:wyczysc', (_zd, domena) => daneWitryn.wyczysc(domena));
+  ipcMain.handle('witryna:wyczysc-dane', async (_zd, url) => {
+    const adres = String(url || (karty && karty.aktywnaInfo() && karty.aktywnaInfo().url) || '');
+    let origin = null;
+    try { origin = new URL(adres).origin; } catch { return { ok: false, blad: 'Nieprawidlowy adres.' }; }
+    try {
+      await session.defaultSession.clearStorageData({ origin });
+      uprawnienia.usunDlaOrigin(origin);
+      return { ok: true, origin };
+    } catch (blad) {
+      return { ok: false, blad: blad.message };
+    }
+  });
+  // Wymiana zakladek z Chrome/Firefox/Edge (format Netscape).
+  ipcMain.handle('zakladki:importuj-plik', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const wybor = await dialog.showOpenDialog(okno, {
+      title: 'Wskaz plik zakladek innej przegladarki',
+      properties: ['openFile'],
+      filters: [{ name: 'Zakladki HTML', extensions: ['html', 'htm'] }],
+    });
+    if (wybor.canceled || !wybor.filePaths || !wybor.filePaths[0]) {
+      return { ok: false, anulowano: true };
+    }
+    const wynik = zakladkiPliki.importuj(wybor.filePaths[0]);
+    if (wynik.ok) rozglosZakladki();
+    return wynik;
+  });
+  ipcMain.handle('zakladki:eksportuj-plik', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const stempel = new Date().toISOString().slice(0, 10);
+    const wybor = await dialog.showSaveDialog(okno, {
+      title: 'Zapisz zakladki',
+      defaultPath: path.join(app.getPath('documents'), 'zakladki-danaco-lynx-' + stempel + '.html'),
+      filters: [{ name: 'Zakladki HTML', extensions: ['html'] }],
+    });
+    if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
+    return zakladkiPliki.eksportuj(wybor.filePath);
+  });
+
+  // Przeniesienie pracy na inny komputer. Plik NIE zawiera hasel ani tokenow.
+  ipcMain.handle('dane:eksportuj', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const stempel = new Date().toISOString().slice(0, 10);
+    const wybor = await dialog.showSaveDialog(okno, {
+      title: 'Zapisz dane przegladania',
+      defaultPath: path.join(app.getPath('documents'), 'danaco-lynx-' + stempel + '.json'),
+      filters: [{ name: 'Dane Danaco Lynx', extensions: ['json'] }],
+    });
+    if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
+    return dane.eksportuj(wybor.filePath);
+  });
+  ipcMain.handle('dane:importuj', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const wybor = await dialog.showOpenDialog(okno, {
+      title: 'Wskaz plik danych Danaco Lynx',
+      properties: ['openFile'],
+      filters: [{ name: 'Dane Danaco Lynx', extensions: ['json'] }],
+    });
+    if (wybor.canceled || !wybor.filePaths || !wybor.filePaths[0]) {
+      return { ok: false, anulowano: true };
+    }
+    const wynik = dane.importuj(wybor.filePaths[0]);
+    if (wynik.ok) {
+      rozglosZakladki();
+      rozglos('ui:ustawienia-zmiana', ustawienia.pobierzWszystkie());
+    }
+    return wynik;
+  });
+
+  ipcMain.handle('witryna:wyczysc-wszystko', async () => {
+    try {
+      await session.defaultSession.clearStorageData();
+      await session.defaultSession.clearCache();
+      favikony.wyczysc();
+      return { ok: true };
+    } catch (blad) {
+      return { ok: false, blad: blad.message };
+    }
+  });
+
+  // Podpowiedzi omniboksu
+  // Zrodla: zakladki, historia, otwarte karty, strony wewnetrzne.
+  ipcMain.handle('omnibox:podpowiedzi', (_zd, fraza) => {
+    const surowa = String(fraza || '').trim();
+    if (!surowa) return [];
+    const szukane = bezDiakrytyki(surowa);
+    const wynik = [];
+    // Ten sam adres potrafi wystapic w zakladkach i wielokrotnie w historii -
+    // w podpowiedziach pokazuje sie raz, przy pierwszym napotkanym zrodle.
+    const juzJest = new Set();
+    const dodaj = (rodzaj, tekst, adres) => {
+      if (wynik.length >= 12 || juzJest.has(adres)) return;
+      juzJest.add(adres);
+      wynik.push({ rodzaj, tekst, adres });
+    };
+    for (const nazwa of Object.keys(protokol.STRONY)) {
+      if (bezDiakrytyki(nazwa).includes(szukane)) dodaj('strona', 'lynx://' + nazwa, 'lynx://' + nazwa);
+    }
+    for (const z of zakladki.lista()) {
+      if (bezDiakrytyki(z.tytul + ' ' + z.url).includes(szukane)) dodaj('zakladka', z.tytul, z.url);
+    }
+    // Historia filtruje po surowej frazie; dokladamy dopasowanie bez ogonkow,
+    // zeby "zakladki" znalazlo tez "Zakładki".
+    for (const h of historia.lista({ limit: 400 })) {
+      if (wynik.length >= 11) break;
+      if (bezDiakrytyki((h.tytul || '') + ' ' + h.url).includes(szukane)) {
+        dodaj('historia', h.tytul || h.url, h.url);
+      }
+    }
+    // Skrot wyszukiwarki ("lex ...") ma pierwszenstwo przed domyslna.
+    const skrot = ustawienia.rozpoznajSkrot(surowa);
+    if (skrot) {
+      wynik.unshift({
+        rodzaj: 'szukaj',
+        tekst: skrot.nazwa + ': ' + skrot.fraza,
+        adres: skrot.adres + encodeURIComponent(skrot.fraza),
+      });
+    }
+    const baza = ustawienia.pobierz('wyszukiwarka');
+    dodaj('szukaj', 'Szukaj: ' + fraza, baza + encodeURIComponent(fraza));
+    return wynik.slice(0, 12);
+  });
+
+  // Wersje skladnikow dla strony lynx://informacje - czytane z procesu,
+  // zeby strona nie powielala liczb, ktore i tak sie rozjada.
+  ipcMain.handle('system:wersje', () => ({
+    aplikacja: app.getVersion(),
+    electron: process.versions.electron,
+    chromium: process.versions.chrome,
+    node: process.versions.node,
+    platforma: process.platform + ' ' + process.arch,
+    profil: app.getPath('userData'),
+    rdzenAi: ustawienia.pobierz('aiUrl'),
+  }));
+
+  // Otwieranie adresu w domyslnej aplikacji systemowej
+  ipcMain.handle('system:otworz-zewnetrznie', (_zd, url) => {
+    if (!/^https?:\/\//i.test(String(url || ''))) return false;
+    shell.openExternal(String(url));
+    return true;
   });
 }
 
-// -----------------------------------------------------------------------------
 // Cykl zycia aplikacji.
-// -----------------------------------------------------------------------------
 app.whenReady().then(async () => {
   const userData = app.getPath('userData');
   ustawienia.inicjuj(userData);
+  zastosujMotyw();
+
   certyfikaty.inicjuj(userData);
   certyfikaty.zarejestrujObsluge(app);
   historia.inicjuj(userData);
   zakladki.inicjuj(userData);
+  grupy.inicjuj(userData);
+  przestrzenie.inicjuj(userData);
+  notatki.inicjuj(userData);
+  zrzuty.inicjuj(userData);
+  blokada.inicjuj(userData);
+  uprawnienia.inicjuj(userData, (zapytanie) => doUI('ui:uprawnienie', zapytanie));
+  hasla.inicjuj(userData);
+  MenedzerKart.inicjujPowiekszenia(userData);
+
   pobierania.inicjuj(userData, (lista) => rozglos('pobierania:zmiana', lista));
   pobierania.podepnijSesje(session.defaultSession);
+  blokada.podepnijSesje(session.defaultSession);
+  uprawnienia.podepnijSesje(session.defaultSession);
   protokol.zarejestrujObsluge(path.join(__dirname, 'ui', 'strony'));
 
-  // Menedzer hasel (safeStorage - klucz systemowy).
-  hasla.inicjuj(userData);
+  // Sesja kart prywatnych: wylacznie w pamieci, wlasny magazyn ciasteczek.
+  sesjaPrywatna = session.fromPartition('lynx-prywatna');
+  blokada.podepnijSesje(sesjaPrywatna);
+  uprawnienia.podepnijSesje(sesjaPrywatna);
 
-  // Rozszerzenia Chrome: inicjalizacja trwalosci stanu + ladowanie startowe
-  // (wbudowane app/rozszerzenia/ + dograne userData/rozszerzenia/).
+  // Rozszerzenia Chrome: inicjalizacja trwalosci stanu + ladowanie startowe.
   // W aplikacji spakowanej (asar) katalog rozszerzenia/ jest wynoszony jako
-  // extraResources -> <resources>/rozszerzenia (loadExtension nie czyta z asar);
-  // stad wybor pierwszego istniejacego katalogu z fallbackiem na resourcesPath.
+  // extraResources -> <resources>/rozszerzenia (loadExtension nie czyta z asar).
   const katalogWbudowanychRozszerzen = (() => {
     const fs = require('node:fs');
     const kandydaci = [path.join(__dirname, 'rozszerzenia')];
@@ -416,11 +905,29 @@ app.whenReady().then(async () => {
   zbudujMenu();
   utworzOkno();
 
-  // Klient WebSocket rdzenia e-Administratora (danaco-eadmin-core, model M1).
-  rdzen = new KlientRdzenia(() => ustawienia.pobierzWszystkie(), wyslijEadminDoUI);
-  rdzen.polacz();
+  // Klient rdzenia Danaco AI (danaco-lynx-ai, cztery tory kont).
+  ai = new KlientAI(() => ustawienia.pobierzWszystkie(), wyslijAiDoUI);
+  ai.polacz();
+
+  // Usypianie kart bezczynnych - oszczednosc pamieci przy wielu kartach.
+  timerUspiania = setInterval(() => {
+    if (karty && ustawienia.pobierz('uspianieKart') !== false) karty.uspijBezczynne();
+  }, ODSTEP_USPIANIA_MS);
+
+  // Migawka sesji w tle: po awarii albo zabiciu procesu zdarzenie `close`
+  // nie przychodzi, a bez tego zapisu wszystkie karty przepadaly.
+  timerSesji = setInterval(zapiszSesjeJesliSieZmienila, ODSTEP_ZAPISU_SESJI_MS);
 
   app.on('activate', () => { if (!okno) utworzOkno(); });
+});
+
+app.on('before-quit', async () => {
+  if (timerUspiania) { clearInterval(timerUspiania); timerUspiania = null; }
+  if (timerSesji) { clearInterval(timerSesji); timerSesji = null; }
+  if (ustawienia.pobierz('czyscPrzyZamknieciu') === true) {
+    try { await session.defaultSession.clearStorageData(); }
+    catch (blad) { dz.ostrzezenie('czyszczenie danych przy wyjsciu:', blad.message); }
+  }
 });
 
 app.on('window-all-closed', () => {

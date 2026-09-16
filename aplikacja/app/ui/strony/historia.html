@@ -5,44 +5,51 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <title>Historia - Danaco Lynx</title>
+  <title>Danaco Lynx — Historia</title>
+  <link rel="stylesheet" href="/wspolny.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+    html, body { min-height: 100%; background: var(--dn-tlo); color: var(--dn-tekst);
       font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
-    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+    header { position: sticky; top: 0; background: var(--dn-powierzchnia); border-bottom: 2px solid var(--dn-akcent);
       padding: 18px 28px; display: flex; align-items: center; gap: 16px; z-index: 5; }
     header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: none; }
-    header h1 strong { color: #c9a24b; }
-    #szukaj { flex: 1; height: 36px; padding: 0 14px; background: #10141f;
-      border: 1px solid #2a3654; border-radius: 18px; color: #e8ebf2; font: inherit; outline: none; }
-    #szukaj:focus { border-color: #c9a24b; }
-    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid #2a3654;
-      background: transparent; color: #9aa5bd; padding: 8px 14px; }
-    button:hover { background: #1c2740; color: #e8ebf2; }
-    button.niebezpieczny { color: #d95757; border-color: #d95757; }
-    button.niebezpieczny:hover { background: #d9575722; }
+    header h1 strong { color: var(--dn-akcent); }
+    #szukaj { flex: 1; height: 36px; padding: 0 14px; background: var(--dn-tlo);
+      border: 1px solid var(--dn-obrys); border-radius: 18px; color: var(--dn-tekst); font: inherit; outline: none; }
+    #szukaj:focus { border-color: var(--dn-akcent); }
+    button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--dn-obrys);
+      background: transparent; color: var(--dn-tekst-2); padding: 8px 14px; }
+    button:hover { background: var(--dn-powierzchnia-2); color: var(--dn-tekst); }
+    button.niebezpieczny { color: var(--dn-blad-fg); border-color: var(--dn-blad-fg); }
+    button.niebezpieczny:hover { background: var(--dn-blad-bg); }
     main { max-width: 960px; margin: 0 auto; padding: 24px 28px 60px; }
     .grupa-dnia { margin-top: 22px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
-      color: #6f7a94; border-bottom: 1px solid #2a3654; padding-bottom: 6px; margin-bottom: 6px; }
+      color: var(--dn-tekst-3); border-bottom: 1px solid var(--dn-obrys); padding-bottom: 6px; margin-bottom: 6px; }
     .wpis { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: 8px; }
-    .wpis:hover { background: #161d2e; }
-    .wpis .czas { color: #6f7a94; font-size: 12px; width: 52px; flex: none; }
+    .wpis:hover { background: var(--dn-powierzchnia); }
+    .wpis .czas { color: var(--dn-tekst-3); font-size: 12px; width: 52px; flex: none; }
     .wpis .tresc { flex: 1; overflow: hidden; cursor: pointer; }
     .wpis .tytul { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wpis .adres { font-size: 12px; color: #6f7a94; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wpis .adres { font-size: 12px; color: var(--dn-tekst-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wpis .usun { flex: none; width: 28px; height: 28px; padding: 0; opacity: 0; }
     .wpis:hover .usun { opacity: 1; }
-    .pusto { color: #6f7a94; font-style: italic; padding: 40px 0; text-align: center; }
+    .pusto { color: var(--dn-tekst-3); font-style: italic; padding: 40px 0; text-align: center; }
   </style>
 </head>
 <body>
   <header>
     <h1><strong>Danaco</strong> Lynx — Historia</h1>
-    <input id="szukaj" type="text" spellcheck="false" placeholder="Szukaj w historii...">
-    <button id="wyczysc" class="niebezpieczny">Wyczysc historie</button>
+    <input id="szukaj" type="text" spellcheck="false" placeholder="Szukaj w historii…">
+    <select id="zakres" aria-label="Zakres czyszczenia">
+      <option value="godzina">ostatnia godzina</option>
+      <option value="dzis">dzisiaj</option>
+      <option value="tydzien">ostatni tydzień</option>
+      <option value="wszystko">cała historia</option>
+    </select>
+    <button id="wyczysc" class="niebezpieczny">Wyczyść</button>
   </header>
-  <main id="lista"><div class="pusto">Wczytywanie...</div></main>
+  <main id="lista"><div class="pusto">Wczytywanie…</div></main>
 
   <script>
     const api = window.lynxWewnetrzne || {};
@@ -87,7 +94,7 @@
         wpis.appendChild(tresc);
 
         const usun = document.createElement('button'); usun.className = 'usun'; usun.textContent = '✕';
-        usun.title = 'Usun wpis';
+        usun.title = 'Usuń wpis';
         usun.addEventListener('click', async () => { await api.historiaUsun(w.id); odswiez(); });
         wpis.appendChild(usun);
 
@@ -103,8 +110,24 @@
 
     let czasownik = null;
     szukajEl.addEventListener('input', () => { clearTimeout(czasownik); czasownik = setTimeout(odswiez, 150); });
+    function odKiedy(zakres) {
+      const teraz = new Date();
+      if (zakres === 'godzina') return new Date(teraz.getTime() - 3600 * 1000).toISOString();
+      if (zakres === 'dzis') {
+        const d = new Date(teraz);
+        d.setHours(0, 0, 0, 0);
+        return d.toISOString();
+      }
+      if (zakres === 'tydzien') {
+        return new Date(teraz.getTime() - 7 * 24 * 3600 * 1000).toISOString();
+      }
+      return null;
+    }
+
     document.getElementById('wyczysc').addEventListener('click', async () => {
-      await api.historiaWyczysc(); odswiez();
+      const zakres = document.getElementById('zakres').value;
+      await api.historiaWyczysc(odKiedy(zakres));
+      odswiez();
     });
     odswiez();
   </script>

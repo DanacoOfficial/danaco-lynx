@@ -5,13 +5,14 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <title>Ostrzezenie o certyfikacie - Danaco Lynx</title>
+  <title>Danaco Lynx — Ostrzeżenie o certyfikacie</title>
+  <link rel="stylesheet" href="/wspolny.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
       height: 100%;
-      background: #10141f;
-      color: #e8ebf2;
+      background: var(--dn-tlo);
+      color: var(--dn-tekst);
       font: 15px/1.55 "Segoe UI", "Ubuntu", system-ui, sans-serif;
       display: flex;
       align-items: center;
@@ -19,55 +20,55 @@
     }
     main {
       max-width: 620px;
-      background: #161d2e;
-      border: 1px solid #2a3654;
-      border-top: 4px solid #d95757;
+      background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys);
+      border-top: 4px solid var(--dn-blad-fg);
       border-radius: 10px;
       padding: 36px 40px;
     }
-    h1 { font-size: 22px; color: #d95757; margin-bottom: 12px; }
-    p { color: #9aa5bd; margin-bottom: 10px; }
+    h1 { font-size: 22px; color: var(--dn-blad-fg); margin-bottom: 12px; }
+    p { color: var(--dn-tekst-2); margin-bottom: 10px; }
     dl {
-      background: #10141f;
-      border: 1px solid #2a3654;
+      background: var(--dn-tlo);
+      border: 1px solid var(--dn-obrys);
       border-radius: 8px;
       padding: 14px 18px;
       margin: 18px 0;
       font-size: 13px;
     }
-    dt { color: #6f7a94; margin-top: 8px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
+    dt { color: var(--dn-tekst-3); margin-top: 8px; text-transform: uppercase; font-size: 10px; letter-spacing: 1px; }
     dt:first-child { margin-top: 0; }
-    dd { color: #e8ebf2; word-break: break-all; }
+    dd { color: var(--dn-tekst); word-break: break-all; }
     .przyciski { display: flex; gap: 12px; margin-top: 24px; }
     button {
       font: inherit;
       padding: 10px 20px;
       border-radius: 8px;
       cursor: pointer;
-      border: 1px solid #2a3654;
+      border: 1px solid var(--dn-obrys);
     }
-    #wroc { background: #c9a24b; border-color: #c9a24b; color: #14192a; font-weight: 700; }
-    #wyjatek { background: transparent; color: #d95757; border-color: #d95757; }
-    #wyjatek:hover { background: #d9575722; }
-    .drobne { font-size: 12px; color: #6f7a94; margin-top: 16px; }
+    #wroc { background: var(--dn-akcent); border-color: var(--dn-akcent); color: var(--dn-powierzchnia-2); font-weight: 700; }
+    #wyjatek { background: transparent; color: var(--dn-blad-fg); border-color: var(--dn-blad-fg); }
+    #wyjatek:hover { background: var(--dn-blad-bg); }
+    .drobne { font-size: 12px; color: var(--dn-tekst-3); margin-top: 16px; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Polaczenie nie jest zaufane</h1>
+    <h1>Połączenie nie jest zaufane</h1>
     <p>Danaco Lynx zablokowal polaczenie, poniewaz certyfikat TLS serwera
-       <strong id="host">?</strong> nie przeszedl weryfikacji.</p>
+       <strong id="host">?</strong> nie przeszedł weryfikacji.</p>
 
     <dl>
       <dt>Adres</dt><dd id="url">?</dd>
-      <dt>Blad weryfikacji</dt><dd id="blad">?</dd>
+      <dt>Błąd weryfikacji</dt><dd id="blad">?</dd>
       <dt>Wystawca certyfikatu</dt><dd id="wystawca">?</dd>
       <dt>Podmiot certyfikatu</dt><dd id="podmiot">?</dd>
     </dl>
 
     <div class="przyciski">
-      <button id="wroc">Wroc do bezpiecznej strony</button>
-      <button id="wyjatek">Rozumiem ryzyko - dodaj wyjatek dla tego hosta</button>
+      <button id="wroc">Wróć do bezpiecznej strony</button>
+      <button id="wyjatek">Rozumiem ryzyko — dodaj wyjątek dla tego hosta</button>
     </div>
     <p class="drobne">Wyjatek jest zapisywany trwale dla tego komputera
        (profil uzytkownika) i dotyczy wylacznie hosta wskazanego powyzej.</p>

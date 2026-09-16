@@ -1,21 +1,16 @@
-// =============================================================================
-// Danaco Lynx - menedzer pobieran (proces glowny)
-//
-// Przechwytuje zdarzenie sesji 'will-download', sledzi postep kazdego pliku
-// i udostepnia operacje pauza / wznow / anuluj oraz "pokaz w folderze".
-// Pozycje ukonczone/anulowane sa utrwalane w userData/pobierania.json, aby
-// przetrwaly restart (strona lynx://pobierania odtwarza z nich liste).
-//
-// Aktywne, trwajace pobrania NIE sa utrwalane (obiekt DownloadItem zyje tylko
-// w biezacej sesji). Po restarcie przerwane pobrania oznaczane sa jako 'blad'.
-// =============================================================================
+// Danaco Lynx - menedzer pobieran: przechwytuje 'will-download', sledzi
+// postep, utrwala pozycje zamkniete i przerwane.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { shell } = require('electron');
+const { app, shell } = require('electron');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('pobierania');
 
 let sciezkaPliku = null;
+/** Sesja, w ktorej pracuja pobrania - potrzebna do wznawiania przerwanych. */
+let sesja = null;
 let rozglosZmiane = () => {}; // wstrzykiwane z main.js (broadcast do stron lynx://)
 
 /** @type {Map<number, {item: import('electron').DownloadItem, stan: object}>} */
@@ -23,6 +18,8 @@ const aktywne = new Map();
 /** @type {Array<object>} historia ukonczonych/anulowanych/bledow */
 let historia = [];
 let licznikId = 0;
+/** Id anulowane przez uzytkownika - reszta 'cancelled' to zamkniecie programu. */
+const anulowaneRecznie = new Set();
 
 function inicjuj(katalogUserData, funkcjaRozglos) {
   sciezkaPliku = path.join(katalogUserData, 'pobierania.json');
@@ -31,9 +28,13 @@ function inicjuj(katalogUserData, funkcjaRozglos) {
     if (fs.existsSync(sciezkaPliku)) {
       const dane = JSON.parse(fs.readFileSync(sciezkaPliku, 'utf8'));
       if (Array.isArray(dane)) historia = dane;
+      // Przerwane bez danych do wznowienia to juz tylko blad.
+      for (const p of historia) {
+        if (p.stan === 'przerwane' && !p.wznowienie) p.stan = 'blad';
+      }
     }
   } catch (blad) {
-    console.warn('[pobierania] Blad wczytywania:', blad.message);
+    dz.ostrzezenie('Blad wczytywania:', blad.message);
     historia = [];
   }
   licznikId = historia.reduce((maks, p) => Math.max(maks, Number(p.id) || 0), 0);
@@ -43,9 +44,14 @@ function _utrwal() {
   if (!sciezkaPliku) return;
   try {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
-    fs.writeFileSync(sciezkaPliku, JSON.stringify(historia.slice(-500), null, 0), 'utf8');
+    // Chromium nie zawsze domyka przerwane pobranie zdarzeniem `done`.
+    const zawieszone = [...aktywne.values()]
+      .map((r) => r.stan)
+      .filter((st) => st.stan === 'przerwane');
+    const doZapisu = [...historia, ...zawieszone].slice(-500);
+    fs.writeFileSync(sciezkaPliku, JSON.stringify(doZapisu, null, 0), 'utf8');
   } catch (blad) {
-    console.warn('[pobierania] Blad zapisu:', blad.message);
+    dz.ostrzezenie('Blad zapisu:', blad.message);
   }
 }
 
@@ -57,13 +63,44 @@ function lista() {
 
 function _powiadom() { rozglosZmiane(lista()); }
 
-/**
- * Podpina obsluge pobierania do sesji Electrona (session.defaultSession).
- * @param {import('electron').Session} ses
- */
+/** Katalog pobran; gdy system go nie zna, wybieramy `Pobrane` albo `Downloads`. */
+function _katalogPobran() {
+  const dom = app.getPath('home');
+  const wskazany = app.getPath('downloads');
+  if (path.resolve(wskazany) !== path.resolve(dom)) return wskazany;
+  for (const nazwa of ['Pobrane', 'Downloads']) {
+    const kandydat = path.join(dom, nazwa);
+    try { if (fs.statSync(kandydat).isDirectory()) return kandydat; } catch { /* nastepny */ }
+  }
+  return path.join(dom, 'Downloads');
+}
+
+/** Zwraca sciezke, ktora nie jest zajeta: `plik.txt`, `plik (2).txt`, ... */
+function _wolnaSciezka(katalog, nazwa) {
+  fs.mkdirSync(katalog, { recursive: true });
+  const rozszerzenie = path.extname(nazwa);
+  const rdzen = path.basename(nazwa, rozszerzenie);
+  let kandydat = path.join(katalog, nazwa);
+  let numer = 1;
+  while (fs.existsSync(kandydat)) {
+    numer += 1;
+    kandydat = path.join(katalog, rdzen + ' (' + numer + ')' + rozszerzenie);
+  }
+  return kandydat;
+}
+
+/** Podpina obsluge pobierania do sesji Electrona. */
 function podepnijSesje(ses) {
+  if (!sesja) sesja = ses;
   ses.on('will-download', (_zdarzenie, item) => {
     const id = ++licznikId;
+    // Zapis bez okna dialogowego, kolizje nazw rozwiazuje przyrostek liczbowy.
+    try {
+      const cel = _wolnaSciezka(_katalogPobran(), item.getFilename());
+      item.setSavePath(cel);
+    } catch (blad) {
+      dz.ostrzezenie('nie moge ustalic sciezki zapisu:', blad.message);
+    }
     const stan = {
       id,
       nazwa: item.getFilename(),
@@ -81,7 +118,11 @@ function podepnijSesje(ses) {
       stan.odebrane = item.getReceivedBytes();
       stan.calkowite = item.getTotalBytes();
       stan.sciezka = item.getSavePath();
-      stan.stan = item.isPaused() ? 'wstrzymane' : (powod === 'interrupted' ? 'blad' : 'w-toku');
+      const przerwane = powod === 'interrupted';
+      stan.stan = item.isPaused() ? 'wstrzymane' : (przerwane ? 'przerwane' : 'w-toku');
+      _zapamietajWznowienie(stan, item);
+      // Zapis od razu: `done` moze juz nie przyjsc.
+      if (przerwane) _utrwal();
       _powiadom();
     });
 
@@ -89,11 +130,20 @@ function podepnijSesje(ses) {
       stan.odebrane = item.getReceivedBytes();
       stan.sciezka = item.getSavePath();
       stan.czasKoniec = new Date().toISOString();
-      if (stanKoncowy === 'completed') stan.stan = 'ukonczone';
-      else if (stanKoncowy === 'cancelled') stan.stan = 'anulowane';
-      else stan.stan = 'blad';
+      if (stanKoncowy === 'completed') {
+        stan.stan = 'ukonczone';
+        delete stan.wznowienie;
+      } else if (stanKoncowy === 'cancelled' && anulowaneRecznie.has(id)) {
+        stan.stan = 'anulowane';
+        delete stan.wznowienie;
+      } else {
+        // Dane do wznowienia zostaja - reszte da sie dociagnac po restarcie.
+        stan.stan = 'przerwane';
+        _zapamietajWznowienie(stan, item);
+      }
       aktywne.delete(id);
-      historia.push({ ...stan });
+      anulowaneRecznie.delete(id);
+      if (!historia.some((p) => p.id === id)) historia.push({ ...stan });
       _utrwal();
       _powiadom();
     });
@@ -109,12 +159,74 @@ function pauza(id) {
 function wznow(id) {
   const r = aktywne.get(Number(id));
   if (r && r.item.isPaused()) { r.item.resume(); return true; }
-  return false;
+  return _wznowPrzerwane(Number(id));
+}
+
+/** Zbiera dane, ktorych oczekuje `session.createInterruptedDownload`. */
+function _zapamietajWznowienie(stan, item) {
+  const sciezka = item.getSavePath();
+  if (!sciezka || typeof item.getURLChain !== 'function') return;
+  // Przy przerwaniu Chromium zeruje licznik - nie nadpisuj sensownego zapisu.
+  if (item.getReceivedBytes() === 0 && stan.wznowienie) return;
+  stan.wznowienie = {
+    urlChain: item.getURLChain(),
+    sciezka,
+    offset: item.getReceivedBytes(),
+    dlugosc: item.getTotalBytes(),
+    typ: item.getMimeType(),
+    zmodyfikowano: item.getLastModifiedTime(),
+    etag: item.getETag(),
+    poczatek: Math.floor(new Date(stan.czasStart).getTime() / 1000),
+  };
+}
+
+/** Podejmuje pobranie przerwane wczesniej (takze przed restartem programu). */
+function _wznowPrzerwane(id) {
+  const wpis = historia.find((p) => p.id === id)
+    || (aktywne.get(id) || {}).stan;
+  if (!wpis || wpis.stan !== 'przerwane' || !wpis.wznowienie || !sesja) return false;
+  const w = wpis.wznowienie;
+  // Chromium sprzata plik czesciowy, gdy przerwanie uzna za niewznawialne.
+  // Zostaje wtedy pobranie od nowa pod ten sam adres docelowy.
+  if (!w.offset || !fs.existsSync(w.sciezka)) {
+    try {
+      sesja.downloadURL(wpis.url);
+    } catch (blad) {
+      dz.ostrzezenie('ponowne pobranie nieudane:', blad.message);
+      return false;
+    }
+    historia = historia.filter((p) => p.id !== id);
+    aktywne.delete(id);
+    _utrwal();
+    _powiadom();
+    return true;
+  }
+  try {
+    sesja.createInterruptedDownload({
+      path: w.sciezka,
+      urlChain: w.urlChain,
+      mimeType: w.typ,
+      offset: w.offset,
+      length: w.dlugosc,
+      lastModified: w.zmodyfikowano,
+      eTag: w.etag,
+      startTime: w.poczatek,
+    });
+    // Wpis wroci jako nowe pobranie przez zdarzenie will-download.
+    historia = historia.filter((p) => p.id !== id);
+    aktywne.delete(id);
+    _utrwal();
+    _powiadom();
+    return true;
+  } catch (blad) {
+    dz.ostrzezenie('wznowienie nieudane:', blad.message);
+    return false;
+  }
 }
 
 function anuluj(id) {
   const r = aktywne.get(Number(id));
-  if (r) { r.item.cancel(); return true; }
+  if (r) { anulowaneRecznie.add(Number(id)); r.item.cancel(); return true; }
   return false;
 }
 

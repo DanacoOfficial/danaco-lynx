@@ -1,27 +1,15 @@
-// =============================================================================
-// Danaco Lynx - historia przegladania (proces glowny)
-//
-// Magazyn JSON w katalogu userData (userData/historia.json). Swiadomie NIE
-// uzywamy SQLite, by uniknac natywnych zaleznosci (kompilacja pod kazda
-// platforme) - dla firmowej przegladarki wolumen wpisow jest umiarkowany,
-// a plik JSON jest w pelni przenosny i latwy do audytu.
-//
-// Zasady:
-//  - zapisujemy wylacznie odwiedziny stron http(s); adresy lynx:// oraz puste
-//    sa pomijane (to strony wewnetrzne, nie tresc uzytkownika),
-//  - kolejne wejscia na ten sam URL aktualizuja znacznik czasu istniejacego
-//    wpisu (deduplikacja), zamiast mnozyc identyczne pozycje,
-//  - zapis mozna wylaczyc w ustawieniach (prywatnosc) - patrz main.js.
-// =============================================================================
+// Danaco Lynx - historia w userData/historia.json: deduplikacja kolejnych
+// wejsc, gorny limit wpisow, wylacznik historiaWlaczona.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('historia');
 
 const MAKS_WPISOW = 5000; // gorny limit - najstarsze wpisy sa odcinane
 
 let sciezkaPliku = null;
-/** @type {Array<{id:number, url:string, tytul:string, czas:string}>} */
 let wpisy = [];
 let licznikId = 0;
 
@@ -33,7 +21,7 @@ function inicjuj(katalogUserData) {
       if (Array.isArray(dane)) wpisy = dane;
     }
   } catch (blad) {
-    console.warn('[historia] Blad wczytywania:', blad.message);
+    dz.ostrzezenie('Blad wczytywania:', blad.message);
     wpisy = [];
   }
   licznikId = wpisy.reduce((maks, w) => Math.max(maks, Number(w.id) || 0), 0);
@@ -45,15 +33,11 @@ function _utrwal() {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
     fs.writeFileSync(sciezkaPliku, JSON.stringify(wpisy, null, 0), 'utf8');
   } catch (blad) {
-    console.warn('[historia] Blad zapisu:', blad.message);
+    dz.ostrzezenie('Blad zapisu:', blad.message);
   }
 }
 
-/**
- * Rejestruje odwiedziny. Pomija adresy inne niz http(s).
- * @param {string} url
- * @param {string} tytul
- */
+/** Rejestruje odwiedziny; pomija adresy inne niz http(s). */
 function dodaj(url, tytul) {
   url = String(url || '').trim();
   if (!/^https?:\/\//i.test(url)) return false; // tylko realne strony WWW
@@ -78,10 +62,7 @@ function dodaj(url, tytul) {
   return true;
 }
 
-/**
- * Lista wpisow (najnowsze pierwsze), opcjonalnie filtrowana fraza.
- * @param {{fraza?: string, limit?: number}} [opcje]
- */
+/** Lista wpisow, najnowsze pierwsze; opcjonalny filtr fraza. */
 function lista(opcje = {}) {
   const fraza = String(opcje.fraza || '').toLowerCase().trim();
   const limit = Number.isFinite(opcje.limit) ? Number(opcje.limit) : 500;
@@ -104,10 +85,20 @@ function usun(id) {
 }
 
 /** Czysci cala historie. */
-function wyczysc() {
-  wpisy = [];
+/** Czysci historie: bez `odKiedy` cala, z `odKiedy` tylko wpisy nowsze. */
+function wyczysc(odKiedy) {
+  if (!odKiedy) {
+    const ile = wpisy.length;
+    wpisy = [];
+    _utrwal();
+    return { ok: true, usuniete: ile };
+  }
+  const prog = new Date(odKiedy).getTime();
+  if (Number.isNaN(prog)) return { ok: false, blad: 'Nieprawidlowa data.' };
+  const przed = wpisy.length;
+  wpisy = wpisy.filter((w) => new Date(w.czas).getTime() < prog);
   _utrwal();
-  return true;
+  return { ok: true, usuniete: przed - wpisy.length };
 }
 
 module.exports = { inicjuj, dodaj, lista, usun, wyczysc };

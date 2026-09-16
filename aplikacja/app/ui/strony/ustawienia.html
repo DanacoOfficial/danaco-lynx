@@ -1,154 +1,292 @@
 <!DOCTYPE html>
-<!-- Danaco Lynx - ustawienia (lynx://ustawienia)
-     UI dla modulu ustawien.js: wyszukiwarka, adresy Danaco Hub (rdzen e-admin),
-     motyw, prywatnosc. Zapis przez window.lynxWewnetrzne.ustawieniaZapisz. -->
+<!-- Danaco Lynx - ustawienia (lynx://ustawienia) -->
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <title>Ustawienia - Danaco Lynx</title>
+  <title>Danaco Lynx — Ustawienia</title>
+  <link rel="stylesheet" href="/wspolny.css">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
-      font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
-    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
-      padding: 18px 28px; z-index: 5; }
-    header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; }
-    header h1 strong { color: #c9a24b; }
-    main { max-width: 720px; margin: 0 auto; padding: 24px 28px 80px; }
-    .sekcja { background: #161d2e; border: 1px solid #2a3654; border-radius: 12px;
-      padding: 20px 22px; margin-bottom: 18px; }
-    .sekcja h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #c9a24b;
-      margin-bottom: 16px; }
-    label.pole { display: block; margin-bottom: 14px; }
-    label.pole > span { display: block; font-size: 13px; color: #9aa5bd; margin-bottom: 5px; }
-    input[type=text], select { width: 100%; height: 38px; padding: 0 12px; background: #10141f;
-      border: 1px solid #2a3654; border-radius: 8px; color: #e8ebf2; font: inherit; outline: none; }
-    input[type=text]:focus, select:focus { border-color: #c9a24b; }
-    label.przelacznik { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
-    label.przelacznik input { width: 18px; height: 18px; accent-color: #c9a24b; }
-    .podpis { font-size: 12px; color: #6f7a94; margin-top: -8px; margin-bottom: 12px; }
-    .stopka { position: fixed; bottom: 0; left: 0; right: 0; background: #161d2e;
-      border-top: 1px solid #2a3654; padding: 14px 28px; display: flex; align-items: center; gap: 16px; }
-    .stopka .rozciag { flex: 1; }
-    button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 20px; }
-    #zapisz { background: #c9a24b; color: #14192a; font-weight: 700; border: none; }
-    #zapisz:hover { background: #e6c67a; }
-    #komunikat { color: #4caf7d; font-size: 13px; }
+    .uklad { display: grid; grid-template-columns: 200px 1fr; gap: var(--dn-od-8); align-items: start; }
+    @media (max-width: 880px) { .uklad { grid-template-columns: 1fr; } }
+    nav.spis { position: sticky; top: var(--dn-od-6); display: flex; flex-direction: column; gap: 2px; }
+    nav.spis a {
+      padding: var(--dn-od-2) var(--dn-od-3);
+      border-radius: var(--dn-r-sm);
+      color: var(--dn-tekst-2);
+      font-size: var(--dn-fs-sm);
+    }
+    nav.spis a:hover { background: var(--dn-hover); color: var(--dn-tekst); text-decoration: none; }
+    .zapis-pasek {
+      position: sticky; bottom: 0;
+      display: flex; align-items: center; gap: var(--dn-od-3);
+      margin-top: var(--dn-od-8);
+      padding: var(--dn-od-3) var(--dn-od-4);
+      background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys);
+      border-radius: var(--dn-r-lg);
+      box-shadow: var(--dn-cien-2);
+    }
+    .zapis-pasek .rozciag { flex: 1 1 auto; }
   </style>
 </head>
 <body>
-  <header><h1><strong>Danaco</strong> Lynx — Ustawienia</h1></header>
-  <main>
-    <section class="sekcja">
-      <h2>Wyszukiwarka</h2>
-      <label class="pole"><span>Domyslna wyszukiwarka</span>
-        <select id="wyszukiwarka-wybor">
-          <option value="https://duckduckgo.com/?q=">DuckDuckGo</option>
-          <option value="https://www.google.com/search?q=">Google</option>
-          <option value="https://www.bing.com/search?q=">Bing</option>
-          <option value="__wlasna__">Wlasna (podaj adres z prefiksem zapytania)...</option>
-        </select>
-      </label>
-      <label class="pole" id="pole-wlasna" style="display:none"><span>Wlasny adres wyszukiwarki (konczy sie na ?q= lub podobnie)</span>
-        <input id="wyszukiwarka-url" type="text" spellcheck="false" placeholder="https://przyklad.pl/szukaj?q=">
-      </label>
-    </section>
-
-    <section class="sekcja">
-      <h2>Rdzen E-Administratora (danaco-eadmin-core)</h2>
-      <label class="pole"><span>Adres rdzenia (WebSocket)</span>
-        <input id="rdzen-url" type="text" spellcheck="false" placeholder="ws://10.66.0.1:8790">
-      </label>
-      <label class="pole"><span>Adres zapasowy (fallback)</span>
-        <input id="rdzen-url-zapas" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8790">
-      </label>
-      <label class="pole"><span>Token dostepu (plik konfiguracja/token rdzenia)</span>
-        <input id="rdzen-token" type="text" spellcheck="false" placeholder="secrets.token_urlsafe(32)">
-      </label>
-      <label class="pole"><span>Jezyk rozpoznawania mowy (sterowanie glosem)</span>
-        <input id="rdzen-jezyk" type="text" spellcheck="false" placeholder="pl-PL">
-      </label>
-      <div class="podpis">Rdzen laczy sie po WireGuard (10.66.0.1) z fallbackiem lokalnym.
-        Po zapisie przegladarka laczy sie ponownie.</div>
-    </section>
-
-    <section class="sekcja">
-      <h2>Wyglad</h2>
-      <label class="pole"><span>Motyw</span>
-        <select id="motyw">
-          <option value="ciemny">Ciemny (granatowo-zloty Danaco)</option>
-        </select>
-      </label>
-      <div class="podpis">Obecnie dostepny jest wylacznie motyw ciemny — zgodny z identyfikacja Danaco.</div>
-      <label class="przelacznik"><input id="pasek-zakladek" type="checkbox"> Pokazuj pasek zakladek pod paskiem adresu</label>
-    </section>
-
-    <section class="sekcja">
-      <h2>Prywatnosc</h2>
-      <label class="przelacznik"><input id="historia-wlaczona" type="checkbox"> Zapisuj historie przegladania</label>
-      <div class="podpis">Wylaczenie zatrzymuje zapis nowych wpisow. Istniejaca historie mozna
-        wyczyscic na stronie <strong>lynx://historia</strong>.</div>
-    </section>
-  </main>
-
-  <div class="stopka">
-    <span id="komunikat"></span>
-    <span class="rozciag"></span>
-    <button id="zapisz">Zapisz ustawienia</button>
+<div class="strona">
+  <div class="naglowek-strony">
+    <div>
+      <h1>Ustawienia</h1>
+      <p class="podtytul">Wszystko zapisywane jest w profilu na tym komputerze.</p>
+    </div>
   </div>
 
-  <script>
-    const api = window.lynxWewnetrzne || {};
-    const el = (id) => document.getElementById(id);
-    const PRESETY = ['https://duckduckgo.com/?q=', 'https://www.google.com/search?q=', 'https://www.bing.com/search?q='];
+  <div class="uklad">
+    <nav class="spis">
+      <a href="#wyglad">Wygląd</a>
+      <a href="#omnibox">Wyszukiwanie</a>
+      <a href="#karty">Karty</a>
+      <a href="#prywatnosc">Prywatność</a>
+      <a href="#ai">Danaco AI</a>
+      <a href="#dane">Dane przeglądania</a>
+    </nav>
 
-    function ustawWyszukiwarke(url) {
-      if (PRESETY.includes(url)) {
-        el('wyszukiwarka-wybor').value = url;
-        el('pole-wlasna').style.display = 'none';
-      } else {
-        el('wyszukiwarka-wybor').value = '__wlasna__';
-        el('pole-wlasna').style.display = '';
-        el('wyszukiwarka-url').value = url || '';
-      }
+    <div>
+      <section id="wyglad">
+        <h2>Wygląd</h2>
+        <div class="karta-tresci">
+          <label class="pole">
+            <span>Motyw</span>
+            <select id="motyw">
+              <option value="ciemny">Ciemny</option>
+              <option value="jasny">Jasny</option>
+              <option value="systemowy">Zgodny z systemem</option>
+            </select>
+          </label>
+          <label class="pole">
+            <span>Gęstość interfejsu</span>
+            <select id="gestoscInterfejsu">
+              <option value="zwykla">Zwykła</option>
+              <option value="zwarta">Zwarta — niższe wiersze paska</option>
+            </select>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="paskaZakladek">
+            <span>Pokazuj pasek zakładek</span>
+          </label>
+        </div>
+      </section>
+
+      <section id="omnibox">
+        <h2>Wyszukiwanie</h2>
+        <div class="karta-tresci">
+          <label class="pole">
+            <span>Wyszukiwarka domyślna</span>
+            <select id="wyszukiwarkaKlucz"></select>
+          </label>
+          <label class="pole">
+            <span>Adres wyszukiwania <span class="wskazowka">(fraza doklejana na końcu)</span></span>
+            <input id="wyszukiwarka" type="text" spellcheck="false">
+          </label>
+          <p class="drobne" style="margin:0">Niezależnie od wyboru omnibox rozumie
+            skróty: <code>lex</code>, <code>g</code>, <code>dd</code>, <code>b</code>,
+            <code>br</code>, <code>sp</code> — wpisanie <code>lex podatek VAT</code>
+            idzie prosto do Danaco LEX.</p>
+          <label class="pole">
+            <span>Strona startowa</span>
+            <input id="stronaStartowa" type="text" spellcheck="false" placeholder="lynx://start">
+          </label>
+        </div>
+      </section>
+
+      <section id="karty">
+        <h2>Karty</h2>
+        <div class="karta-tresci">
+          <label class="przelacznik">
+            <input type="checkbox" id="przywracajSesje">
+            <span>Przywracaj karty z poprzedniej sesji po uruchomieniu</span>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="uspianieKart">
+            <span>Usypiaj karty bezczynne dłużej niż 30 minut</span>
+          </label>
+          <p class="drobne" style="margin:0">Uśpiona karta zwalnia pamięć i wraca do
+            swojego adresu, gdy ją klikniesz. Karty przypięte nie są usypiane.</p>
+        </div>
+      </section>
+
+      <section id="prywatnosc">
+        <h2>Prywatność</h2>
+        <div class="karta-tresci">
+          <label class="przelacznik">
+            <input type="checkbox" id="historiaWlaczona">
+            <span>Zapisuj historię przeglądania</span>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="tarczaWlaczona">
+            <span>Tarcza prywatności — blokuj znane domeny śledzące</span>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="tylkoHttps">
+            <span>Wymuszaj HTTPS dla adresów wpisywanych ręcznie</span>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="czyscPrzyZamknieciu">
+            <span>Czyść ciasteczka i dane witryn przy zamknięciu programu</span>
+          </label>
+          <p class="drobne" style="margin:0">Kto konkretnie trzyma dane na tym
+            komputerze, pokazuje <a href="lynx://dane-witryn">spis danych witryn</a>;
+            stamtąd też usuwa się je pojedynczo.</p>
+          <p class="drobne" style="margin:0">Wymuszanie HTTPS dotyczy wyłącznie
+            paska adresu; odsyłaczy na stronach nie przepisujemy, bo cicha zmiana
+            schematu w połowie nawigacji potrafi zepsuć logowanie. Adresy
+            <code>localhost</code> i sieci lokalnej zostają nietknięte.</p>
+        </div>
+      </section>
+
+      <section id="ai">
+        <h2>Danaco AI</h2>
+        <div class="karta-tresci">
+          <label class="pole">
+            <span>Adres rdzenia AI <span class="wskazowka">(WebSocket, cztery tory kont)</span></span>
+            <input id="aiUrl" type="text" spellcheck="false" placeholder="ws://10.66.0.1:8791">
+          </label>
+          <label class="pole">
+            <span>Adres zapasowy</span>
+            <input id="aiUrlZapasowy" type="text" spellcheck="false" placeholder="ws://127.0.0.1:8791">
+          </label>
+          <label class="pole">
+            <span>Token dostępu</span>
+            <input id="aiToken" type="password" spellcheck="false" placeholder="token rdzenia AI">
+          </label>
+          <label class="pole">
+            <span>Tor domyślny</span>
+            <select id="torDomyslny">
+              <option value="core">Core</option>
+              <option value="group">Group</option>
+              <option value="eadmin">E-Admin</option>
+              <option value="compl">Com.pl</option>
+            </select>
+          </label>
+          <label class="przelacznik">
+            <input type="checkbox" id="aiKontekstDomyslnie">
+            <span>Dołączaj treść otwartej strony do każdego polecenia</span>
+          </label>
+          <label class="pole">
+            <span>Język rozpoznawania mowy</span>
+            <input id="jezykRozpoznawania" type="text" spellcheck="false" placeholder="pl-PL">
+          </label>
+          <p class="drobne" style="margin:0">Bez zaznaczonego przełącznika treść strony
+            trafia do modelu tylko wtedy, gdy użyjesz narzędzia panelu albo włączysz
+            kontekst przyciskiem przy polu polecenia.</p>
+        </div>
+      </section>
+
+      <section id="dane">
+        <h2>Dane przeglądania</h2>
+        <div class="karta-tresci">
+          <h3 style="margin-top:0">Przeniesienie na inny komputer</h3>
+          <p>Plik zawiera zakładki, notatki, listę do przeczytania, przestrzenie robocze,
+            grupy kart i ustawienia wyglądu. <strong>Nie zawiera haseł</strong> (szyfruje
+            je klucz systemowy tej stacji) <strong>ani tokenów dostępu</strong>.
+            Import dokłada dane do bieżących — niczego nie kasuje.</p>
+          <div class="naglowek-akcje">
+            <button id="eksportuj" class="glowny">Zapisz dane do pliku</button>
+            <button id="importuj">Wczytaj dane z pliku</button>
+          </div>
+          <p id="wynik-danych" class="drobne"></p>
+        </div>
+
+        <div class="karta-tresci">
+          <h3 style="margin-top:0">Usunięcie danych witryn</h3>
+          <p>Dotyczy ciasteczek, pamięci podręcznej i magazynów stron.
+            Zakładki, notatki i hasła zostają nietknięte.</p>
+          <button id="wyczysc" class="niebezpieczny">Wyczyść wszystkie dane witryn</button>
+          <p id="wynik-czyszczenia" class="drobne"></p>
+        </div>
+      </section>
+
+      <div class="zapis-pasek">
+        <span class="rozciag drobne" id="stan-zapisu">Zmiany zapisują się po kliknięciu.</span>
+        <button id="zapisz" class="glowny">Zapisz ustawienia</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const most = window.lynxWewnetrzne;
+  const el = (id) => document.getElementById(id);
+
+  const POLA_TEKST = ['wyszukiwarka', 'stronaStartowa', 'aiUrl', 'aiUrlZapasowy',
+                      'aiToken', 'jezykRozpoznawania'];
+  const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'wyszukiwarkaKlucz', 'torDomyslny'];
+  const POLA_LOGICZNE = ['paskaZakladek', 'przywracajSesje', 'uspianieKart',
+                         'historiaWlaczona', 'tarczaWlaczona', 'czyscPrzyZamknieciu',
+                         'tylkoHttps', 'aiKontekstDomyslnie'];
+
+  async function wczytaj() {
+    const u = await most.ustawieniaPobierz();
+
+    // Lista wyszukiwarek pochodzi z modulu ustawien - nie powielamy jej tutaj.
+    const wybor = el('wyszukiwarkaKlucz');
+    wybor.textContent = '';
+    for (const [klucz, opis] of Object.entries(u._wyszukiwarki || {})) {
+      const opcja = document.createElement('option');
+      opcja.value = klucz;
+      opcja.textContent = opis.nazwa;
+      wybor.appendChild(opcja);
     }
 
-    el('wyszukiwarka-wybor').addEventListener('change', () => {
-      el('pole-wlasna').style.display = el('wyszukiwarka-wybor').value === '__wlasna__' ? '' : 'none';
-    });
+    for (const p of POLA_TEKST) el(p).value = u[p] || '';
+    for (const p of POLA_LISTA) el(p).value = u[p] || '';
+    for (const p of POLA_LOGICZNE) el(p).checked = u[p] !== false;
+    // Klucze domyslnie wylaczone wymagaja jawnego true.
+    el('czyscPrzyZamknieciu').checked = u.czyscPrzyZamknieciu === true;
+    el('tylkoHttps').checked = u.tylkoHttps === true;
+    el('aiKontekstDomyslnie').checked = u.aiKontekstDomyslnie === true;
+  }
 
-    async function wczytaj() {
-      if (!api.ustawieniaPobierz) return;
-      const u = await api.ustawieniaPobierz();
-      ustawWyszukiwarke(u.wyszukiwarka);
-      el('rdzen-url').value = u.rdzenUrl || '';
-      el('rdzen-url-zapas').value = u.rdzenUrlZapasowy || '';
-      el('rdzen-token').value = u.rdzenToken || '';
-      el('rdzen-jezyk').value = u.jezykRozpoznawania || 'pl-PL';
-      el('motyw').value = u.motyw || 'ciemny';
-      el('pasek-zakladek').checked = u.paskaZakladek !== false;
-      el('historia-wlaczona').checked = u.historiaWlaczona !== false;
-    }
+  el('wyszukiwarkaKlucz').addEventListener('change', async () => {
+    const u = await most.ustawieniaPobierz();
+    const opis = (u._wyszukiwarki || {})[el('wyszukiwarkaKlucz').value];
+    if (opis) el('wyszukiwarka').value = opis.adres;
+  });
 
-    el('zapisz').addEventListener('click', async () => {
-      const wybor = el('wyszukiwarka-wybor').value;
-      const wyszukiwarka = wybor === '__wlasna__' ? el('wyszukiwarka-url').value.trim() : wybor;
-      const czesc = {
-        wyszukiwarka: wyszukiwarka || 'https://duckduckgo.com/?q=',
-        rdzenUrl: el('rdzen-url').value.trim(),
-        rdzenUrlZapasowy: el('rdzen-url-zapas').value.trim(),
-        rdzenToken: el('rdzen-token').value.trim(),
-        jezykRozpoznawania: el('rdzen-jezyk').value.trim() || 'pl-PL',
-        motyw: el('motyw').value,
-        paskaZakladek: el('pasek-zakladek').checked,
-        historiaWlaczona: el('historia-wlaczona').checked,
-      };
-      await api.ustawieniaZapisz(czesc);
-      const k = el('komunikat'); k.textContent = 'Zapisano ✓';
-      setTimeout(() => { k.textContent = ''; }, 2500);
-    });
+  el('zapisz').addEventListener('click', async () => {
+    const czesc = {};
+    for (const p of POLA_TEKST) czesc[p] = el(p).value.trim();
+    for (const p of POLA_LISTA) czesc[p] = el(p).value;
+    for (const p of POLA_LOGICZNE) czesc[p] = el(p).checked;
+    await most.ustawieniaZapisz(czesc);
+    el('stan-zapisu').textContent = 'Zapisano ' + new Date().toLocaleTimeString('pl-PL')
+      + '. Zmiana adresu rdzenia AI uruchamia ponowne łączenie.';
+  });
 
-    wczytaj();
-  </script>
+  function opisz(w, sukces, blad) {
+    el('wynik-danych').textContent = w.anulowano ? '' : (w.ok ? sukces(w) : (blad || w.blad));
+  }
+
+  el('eksportuj').addEventListener('click', async () => {
+    const w = await most.daneEksportuj();
+    opisz(w, (x) => 'Zapisano ' + x.sciezka + ' — zakładek: ' + x.podsumowanie.zakladki
+      + ', notatek: ' + x.podsumowanie.notatki
+      + ', przestrzeni: ' + x.podsumowanie.przestrzenie + '.');
+  });
+
+  el('importuj').addEventListener('click', async () => {
+    const w = await most.daneImportuj();
+    opisz(w, (x) => 'Wczytano — zakładek: ' + x.dodane.zakladki
+      + ', notatek: ' + x.dodane.notatki
+      + ', pozycji do przeczytania: ' + x.dodane.doPrzeczytania
+      + ', przestrzeni: ' + x.dodane.przestrzenie + '.');
+    if (w.ok) wczytaj();
+  });
+
+  el('wyczysc').addEventListener('click', async () => {
+    const w = await most.wyczyscWszystko();
+    el('wynik-czyszczenia').textContent = w.ok
+      ? 'Dane witryn usunięte.' : ('Nie udało się: ' + w.blad);
+  });
+
+  wczytaj();
+</script>
 </body>
 </html>

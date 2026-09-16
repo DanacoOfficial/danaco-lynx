@@ -5,63 +5,64 @@
 <html lang="pl">
 <head>
   <meta charset="UTF-8">
-  <title>Rozszerzenia - Danaco Lynx</title>
+  <title>Danaco Lynx — Rozszerzenia</title>
+  <link rel="stylesheet" href="/wspolny.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { min-height: 100%; background: #10141f; color: #e8ebf2;
+    html, body { min-height: 100%; background: var(--dn-tlo); color: var(--dn-tekst);
       font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
-    header { position: sticky; top: 0; background: #161d2e; border-bottom: 2px solid #c9a24b;
+    header { position: sticky; top: 0; background: var(--dn-powierzchnia); border-bottom: 2px solid var(--dn-akcent);
       padding: 18px 28px; z-index: 5; display: flex; align-items: center; gap: 16px; }
     header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: 1; }
-    header h1 strong { color: #c9a24b; }
+    header h1 strong { color: var(--dn-akcent); }
     button { font: inherit; cursor: pointer; border-radius: 8px; }
-    .glowny { background: #c9a24b; color: #14192a; font-weight: 700; border: none; padding: 9px 18px; }
-    .glowny:hover { background: #e6c67a; }
+    .glowny { background: var(--dn-akcent); color: var(--dn-powierzchnia-2); font-weight: 700; border: none; padding: 9px 18px; }
+    .glowny:hover { background: var(--dn-akcent-txt); }
     main { max-width: 900px; margin: 0 auto; padding: 24px 28px 60px; }
-    .info { background: #1c2740; border-left: 3px solid #e0a63c; border-radius: 8px;
-      padding: 12px 16px; color: #9aa5bd; font-size: 13px; margin-bottom: 20px; }
-    .info code { color: #c9a24b; }
-    .warstwa { font-size: 12px; color: #6f7a94; margin-bottom: 18px; }
-    .wtyczka { background: #161d2e; border: 1px solid #2a3654; border-radius: 12px;
+    .info { background: var(--dn-powierzchnia-2); border-left: 3px solid var(--dn-ostrz-fg); border-radius: 8px;
+      padding: 12px 16px; color: var(--dn-tekst-2); font-size: 13px; margin-bottom: 20px; }
+    .info code { color: var(--dn-akcent); }
+    .warstwa { font-size: 12px; color: var(--dn-tekst-3); margin-bottom: 18px; }
+    .wtyczka { background: var(--dn-powierzchnia); border: 1px solid var(--dn-obrys); border-radius: 12px;
       padding: 16px 18px; margin-bottom: 12px; }
     .wtyczka.wylaczona { opacity: .62; }
     .row { display: flex; align-items: flex-start; gap: 14px; }
     .naglowek { flex: 1; }
-    .nazwa { font-size: 16px; color: #e8ebf2; }
+    .nazwa { font-size: 16px; color: var(--dn-tekst); }
     .odznaka { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 6px;
-      margin-left: 8px; vertical-align: middle; border: 1px solid #2a3654; color: #9aa5bd; }
-    .odznaka.mv { border-color: #3a4a72; color: #8fa4d6; }
-    .odznaka.wbud { border-color: #c9a24b; color: #c9a24b; }
-    .odznaka.blad { border-color: #d95757; color: #d95757; }
-    .meta { font-size: 12px; color: #6f7a94; margin-top: 3px; word-break: break-word; }
-    .opis { font-size: 13px; color: #9aa5bd; margin-top: 8px; }
+      margin-left: 8px; vertical-align: middle; border: 1px solid var(--dn-obrys); color: var(--dn-tekst-2); }
+    .odznaka.mv { border-color: var(--dn-obrys-mocny); color: var(--dn-info-fg); }
+    .odznaka.wbud { border-color: var(--dn-akcent); color: var(--dn-akcent); }
+    .odznaka.blad { border-color: var(--dn-blad-fg); color: var(--dn-blad-fg); }
+    .meta { font-size: 12px; color: var(--dn-tekst-3); margin-top: 3px; word-break: break-word; }
+    .opis { font-size: 13px; color: var(--dn-tekst-2); margin-top: 8px; }
     .akcje { display: flex; gap: 8px; flex: none; }
-    .akcje button { padding: 7px 12px; background: transparent; border: 1px solid #2a3654; color: #cdd5e6; }
-    .akcje button:hover { border-color: #c9a24b; }
-    .akcje button.usun { border-color: #d95757; color: #d95757; }
-    .akcje button.usun:hover { background: #d9575722; }
+    .akcje button { padding: 7px 12px; background: transparent; border: 1px solid var(--dn-obrys); color: var(--dn-tekst); }
+    .akcje button:hover { border-color: var(--dn-akcent); }
+    .akcje button.usun { border-color: var(--dn-blad-fg); color: var(--dn-blad-fg); }
+    .akcje button.usun:hover { background: var(--dn-blad-bg); }
     details.upr { margin-top: 10px; }
-    details.upr summary { cursor: pointer; color: #8fa4d6; font-size: 12px; }
+    details.upr summary { cursor: pointer; color: var(--dn-info-fg); font-size: 12px; }
     .lista-upr { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .chip { font-size: 11px; background: #10141f; border: 1px solid #2a3654; color: #9aa5bd;
+    .chip { font-size: 11px; background: var(--dn-tlo); border: 1px solid var(--dn-obrys); color: var(--dn-tekst-2);
       padding: 2px 8px; border-radius: 6px; }
-    .chip.host { border-color: #3a4a72; color: #8fa4d6; }
-    .pusto { color: #6f7a94; font-style: italic; padding: 40px 0; text-align: center; }
+    .chip.host { border-color: var(--dn-obrys-mocny); color: var(--dn-info-fg); }
+    .pusto { color: var(--dn-tekst-3); font-style: italic; padding: 40px 0; text-align: center; }
     /* Przelacznik wlaczenia */
     .przel { position: relative; width: 42px; height: 24px; flex: none; }
     .przel input { opacity: 0; width: 42px; height: 24px; cursor: pointer; }
-    .przel .tor { position: absolute; inset: 0; background: #2a3654; border-radius: 12px; transition: .15s; pointer-events: none; }
-    .przel .gałka { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #e8ebf2;
+    .przel .tor { position: absolute; inset: 0; background: var(--dn-obrys); border-radius: 12px; transition: .15s; pointer-events: none; }
+    .przel .gałka { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: var(--dn-tekst);
       border-radius: 50%; transition: .15s; pointer-events: none; }
-    .przel input:checked ~ .tor { background: #c9a24b; }
+    .przel input:checked ~ .tor { background: var(--dn-akcent); }
     .przel input:checked ~ .gałka { left: 21px; }
-    #komunikat { font-size: 13px; color: #d95757; margin-bottom: 14px; min-height: 18px; }
+    #komunikat { font-size: 13px; color: var(--dn-blad-fg); margin-bottom: 14px; min-height: 18px; }
   </style>
 </head>
 <body>
   <header>
     <h1><strong>Danaco</strong> Lynx — Rozszerzenia Chrome</h1>
-    <button class="glowny" id="zaladuj">Zaladuj rozpakowane…</button>
+    <button class="glowny" id="zaladuj">Załaduj rozpakowane…</button>
   </header>
   <main>
     <div class="info">
@@ -123,7 +124,7 @@
       nag.appendChild(meta);
 
       if (w.opis) { const op = document.createElement('div'); op.className = 'opis'; op.textContent = w.opis; nag.appendChild(op); }
-      if (w.blad) { const b = document.createElement('div'); b.className = 'meta'; b.style.color = '#d95757'; b.textContent = 'Blad: ' + w.blad; nag.appendChild(b); }
+      if (w.blad) { const b = document.createElement('div'); b.className = 'meta'; b.style.color = 'var(--dn-blad-fg)'; b.textContent = 'Błąd: ' + w.blad; nag.appendChild(b); }
 
       // Uprawnienia
       const wszUpr = (w.uprawnienia || []).concat(w.uprawnieniaOpcjonalne || []);
@@ -163,7 +164,7 @@
       listaEl.textContent = '';
       if (!lista.length) {
         const p = document.createElement('div'); p.className = 'pusto';
-        p.textContent = 'Brak zainstalowanych rozszerzen. Uzyj „Zaladuj rozpakowane".';
+        p.textContent = 'Brak zainstalowanych rozszerzeń. Użyj „Załaduj rozpakowane".';
         listaEl.appendChild(p); return;
       }
       for (const w of lista) listaEl.appendChild(karta(w));
@@ -174,7 +175,7 @@
       const wynik = await api.rozszZaladujRozpakowane();
       if (wynik && wynik.anulowano) return;
       if (wynik && wynik.ok) komunikat('');
-      else if (wynik && wynik.blad) komunikat('Blad: ' + wynik.blad);
+      else if (wynik && wynik.blad) komunikat('Błąd: ' + wynik.blad);
       odswiez();
     });
 

@@ -1,43 +1,20 @@
-// =============================================================================
-// Danaco Lynx - klient WebSocket RDZENIA danaco-eadmin-core (model M1)
-//
-// Dziala w PROCESIE GLOWNYM (Node). Renderer powloki UI nie moze otworzyc
-// gniazda WS (sandbox + CSP), dlatego socket zyje tutaj, a strumien zdarzen
-// biegu jest przekazywany do powloki przez IPC (kanal 'eadmin:zdarzenie').
-//
-// Protokol (patrz /opt/danaco/eadmin-core/README.md):
-//   klient -> rdzen: uwierzytelnij / polecenie / stan / historia / pamiec / stop / ping
-//   rdzen -> klient: powitanie / przyjeto / start / delta / myslenie / narzedzie /
-//                    wynik / blad / stan / historia / pamiec / pong
-//
-// Uzgodnienie: po otwarciu WS wysylamy {typ:'uwierzytelnij', token}. Serwer
-// odpowiada 'powitanie' (ok:true) albo zamyka polaczenie przy zlym tokenie.
-//
-// Adresy: rdzenUrl (domyslnie ws://10.66.0.1:8790) z fallbackiem
-// rdzenUrlZapasowy (ws://127.0.0.1:8790). Rotacja adresow + wykladniczy backoff.
-// mTLS: gdy dostepny material w <app>/tls/ (albo LYNX_RDZEN_TLS_*), znane
-// adresy rdzenia sa podnoszone do wss:// i polaczenie idzie biblioteka `ws`
-// z certyfikatem klienta (CN=danaco-lynx); bez materialu — czysty ws://.
-//
-// Stany polaczenia (syntetyczne zdarzenie {typ:'polaczenie', stan}):
-//   'rozlaczony' | 'laczenie' | 'online' | 'offline'
-// =============================================================================
+// Danaco Lynx - klient WebSocket rdzenia danaco-eadmin-core (port 8790).
+// Implementacja odniesienia dla wspolnej sesji e-Administratora; powloka
+// korzysta z ai-rdzen.js. Protokol: /opt/danaco/eadmin-core/README.md.
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { dziennik } = require('./dziennik');
+const dz = dziennik('eadmin-rdzen');
 
 const MIN_BACKOFF_MS = 1000;   // pierwsze ponowienie
 const MAX_BACKOFF_MS = 15000;  // gorny limit odstepu
 const PING_MS = 25000;         // utrzymanie polaczenia
 
-// ── mTLS rdzenia (obrona w glebi; aktywne TYLKO gdy material dostepny) ───────
-// Sciezki materialu: ENV LYNX_RDZEN_TLS_CA / LYNX_RDZEN_TLS_CERT /
-// LYNX_RDZEN_TLS_KLUCZ, potem ustawienia (rdzenTlsCa / rdzenTlsCert /
-// rdzenTlsKlucz), na koncu staly katalog aplikacji:
-//   <app>/tls/{ca.crt, klient-lynx.crt, klient-lynx.klucz}
-// W aplikacji spakowanej (asar) katalog tls/ jest wynoszony poza archiwum jako
-// extraResources -> <resources>/tls; stad fallback na process.resourcesPath.
+// mTLS: aktywne tylko gdy material jest dostepny. Kolejnosc zrodel to zmienne
+// LYNX_RDZEN_TLS_*, potem ustawienia, na koncu katalog <app>/tls.
+// W pakiecie katalog tls/ lezy poza archiwum asar - stad fallback na resourcesPath.
 const KATALOG_TLS = (() => {
   const kandydaci = [path.join(__dirname, 'tls')];
   if (process.resourcesPath) kandydaci.push(path.join(process.resourcesPath, 'tls'));
@@ -86,7 +63,7 @@ class KlientRdzenia {
     this._powitanie = null;
   }
 
-  // --- API publiczne ---------------------------------------------------------
+  // API publiczne
   /** Rozpoczyna (lub restartuje) laczenie do rdzenia. */
   polacz() {
     this._recznieZamkniete = false;
@@ -126,7 +103,7 @@ class KlientRdzenia {
     return { stan: this._stan, adres: this._aktywnyAdres, powitanie: this._powitanie };
   }
 
-  // --- Cykl polaczenia -------------------------------------------------------
+  // Cykl polaczenia
   _adresy() {
     const u = this._pobierzUstawienia() || {};
     const lista = [];
@@ -268,11 +245,11 @@ class KlientRdzenia {
     catch { return false; }
   }
 
-  // --- Pomocnicze ------------------------------------------------------------
+  // Pomocnicze
   _ustawStan(nowy) {
     if (this._stan === nowy) return;
     this._stan = nowy;
-    console.log('[eadmin-rdzen] stan polaczenia:', nowy,
+    dz.informacja('stan polaczenia:', nowy,
       this._aktywnyAdres ? '(' + this._aktywnyAdres + ')' : '');
     this._wyslijDoUI({ typ: 'polaczenie', stan: nowy, adres: this._aktywnyAdres });
   }

@@ -1,30 +1,5 @@
-// =============================================================================
-// Danaco Lynx - obsluga rozszerzen Chrome (proces glowny)
-//
-// Pelny menedzer wtyczek Manifest V3 (i w miare mozliwosci MV2):
-//  - ladowanie rozpakowanych rozszerzen z app/rozszerzenia/ (WBUDOWANE) oraz
-//    z katalogu uzytkownika userData/rozszerzenia/ (dograne "z rozpakowania"),
-//  - wlaczanie/wylaczanie z trwaloscia stanu (userData/rozszerzenia.json),
-//  - usuwanie (z sesji + kasowanie katalogu dla wtyczek uzytkownika),
-//  - listowanie z detalami uprawnien (do strony lynx://rozszerzenia).
-//
-// Strategia dwutorowa dla API chrome.*:
-//  1. Jesli dostepny jest pakiet 'electron-chrome-extensions' - probujemy go
-//     zainicjowac (pelniejsza obsluga chrome.tabs/windows/browserAction).
-//     UWAGA LICENCYJNA: od v4 pakiet wymaga klucza licencyjnego dla uzytku
-//     komercyjnego (pole `license`). Bez waznej licencji warstwa sie NIE
-//     uaktywnia - wtedy pozostaje tor natywny (patrz nizej), co jest w pelni
-//     wystarczajace dla content scripts / service workerow / declarativeNetRequest.
-//  2. Natywne session.extensions.loadExtension() (Electron >= 35) - podstawowy,
-//     bezlicencyjny tor ladowania kazdego rozpakowanego rozszerzenia.
-//
-// OGRANICZENIA (szczegoly w dokumentacja/ARCHITEKTURA.md):
-//  - Brak Chrome Web Store: instalacja wylacznie przez rozpakowanie (CRX -> ZIP)
-//    i wskazanie katalogu ("Zaladuj rozpakowane").
-//  - Manifest V3 wspierany czesciowo (service workery, content scripts,
-//    chrome.storage, declarativeNetRequest - tak; chrome.identity, gcm, sync,
-//    enterprise policies - nie).
-// =============================================================================
+// Danaco Lynx - menedzer rozszerzen Chrome (MV3). Tor podstawowy to natywne
+// session.extensions; warstwa chrome.* opcjonalna (DECYZJA-LICENCJA-ECE.md).
 'use strict';
 
 const fs = require('node:fs');
@@ -33,8 +8,7 @@ const { session } = require('electron');
 
 let ChromeExtensions = null;
 try {
-  // Opcjonalny modul rozszerzajacy API chrome.* (moze byc niezainstalowany
-  // lub odmowic startu bez licencji - lapiemy to nizej).
+  // Modul opcjonalny: moze go nie byc albo odmowi startu bez licencji.
   ({ ElectronChromeExtensions: ChromeExtensions } = require('electron-chrome-extensions'));
 } catch {
   ChromeExtensions = null;
@@ -43,28 +17,25 @@ try {
 /** @type {any} */ let instancjaChrome = null;
 let warstwaChromeAktywna = false;
 
-// --- Stan trwaly -------------------------------------------------------------
+// Stan trwaly
 let sciezkaStanu = null;          // userData/rozszerzenia.json
 let katalogUzytkownika = null;    // userData/rozszerzenia/  (wtyczki "dograne")
 let katalogWbudowany = null;      // app/rozszerzenia/       (wtyczki firmowe)
 
-/**
- * Rejestr wpisow, kluczowany sciezka katalogu rozszerzenia.
- * @type {Map<string, {
- *   sciezka: string, wlaczone: boolean, wbudowane: boolean,
- *   id: string|null, nazwa: string, wersja: string,
- *   manifest: any, zaladowane: boolean, blad: string|null
- * }>}
- */
+/** Rejestr wpisow, kluczowany sciezka katalogu rozszerzenia. */
 const wpisy = new Map();
 
 /** Klucz logu bledu zapisu, by nie spamowac konsoli. */
-function _log(poziom, ...a) { console[poziom]('[rozszerzenia]', ...a); }
+const { dziennik } = require('./dziennik');
+const dz = dziennik('rozszerzenia');
 
-// -----------------------------------------------------------------------------
-// Trwalosc stanu wlaczenia (userData/rozszerzenia.json).
-// Format: { "<sciezka>": { "wlaczone": bool } }
-// -----------------------------------------------------------------------------
+/** Zgodnosc z dotychczasowymi wywolaniami _log('warn'|'log'|'error', ...). */
+function _log(poziom, ...a) {
+  const mapa = { warn: 'ostrzezenie', error: 'blad', log: 'informacja' };
+  dz[mapa[poziom] || 'informacja'](...a);
+}
+
+// Trwalosc stanu: { "<sciezka>": { "wlaczone": bool } }.
 function _wczytajStan() {
   try {
     if (sciezkaStanu && fs.existsSync(sciezkaStanu)) {
@@ -93,11 +64,7 @@ function _zapiszStan() {
   }
 }
 
-/**
- * Inicjalizacja modulu - wywolac po app.ready, przed zaladujStartowe().
- * @param {string} userData katalog danych uzytkownika (app.getPath('userData'))
- * @param {string} katalogWbudowanychRozszerzen sciezka do app/rozszerzenia/
- */
+/** Inicjalizacja - po app.ready, przed zaladujStartowe(). */
 function inicjuj(userData, katalogWbudowanychRozszerzen) {
   sciezkaStanu = path.join(userData, 'rozszerzenia.json');
   katalogUzytkownika = path.join(userData, 'rozszerzenia');
@@ -105,9 +72,7 @@ function inicjuj(userData, katalogWbudowanychRozszerzen) {
   try { fs.mkdirSync(katalogUzytkownika, { recursive: true }); } catch { /* ignore */ }
 }
 
-// -----------------------------------------------------------------------------
 // Odczyt manifestu (dla listy - dziala takze dla wtyczek wylaczonych).
-// -----------------------------------------------------------------------------
 function _czytajManifest(sciezka) {
   try {
     const surowy = fs.readFileSync(path.join(sciezka, 'manifest.json'), 'utf8');
@@ -140,9 +105,7 @@ function _rejestrujKatalog(sciezka, { wbudowane, wlaczone }) {
   return wpis;
 }
 
-// -----------------------------------------------------------------------------
 // Natywne ladowanie/odladowanie pojedynczego rozszerzenia w sesji domyslnej.
-// -----------------------------------------------------------------------------
 function _api() {
   const ses = session.defaultSession;
   return ses.extensions || ses; // Electron >= 35: ses.extensions; starsze: ses
@@ -176,9 +139,7 @@ function _odladujZSesji(wpis) {
   wpis.zaladowane = false;
 }
 
-// -----------------------------------------------------------------------------
 // Skanowanie katalogow i ladowanie startowe.
-// -----------------------------------------------------------------------------
 function _podkatalogi(katalog) {
   try {
     return fs.readdirSync(katalog, { withFileTypes: true })
@@ -189,12 +150,7 @@ function _podkatalogi(katalog) {
   }
 }
 
-/**
- * Rejestruje wszystkie wtyczki (wbudowane + uzytkownika + zapamietane sciezki)
- * i laduje do sesji te oznaczone jako wlaczone. Uruchamia (o ile mozliwe)
- * warstwe electron-chrome-extensions.
- * @returns {Promise<{zaladowane: string[], bledy: {katalog: string, blad: string}[]}>}
- */
+/** Rejestruje wszystkie wtyczki i laduje te wlaczone. */
 async function zaladujStartowe() {
   const stan = _wczytajStan();
 
@@ -202,9 +158,7 @@ async function zaladujStartowe() {
   if (ChromeExtensions && !instancjaChrome) {
     try {
       instancjaChrome = new ChromeExtensions({
-        // Decyzja licencyjna Operatora (2026-07-30, tablica z3): GPL-3.0 —
-        // Lynx uzytkowany WYLACZNIE wewnatrz holdingu Danaco (bez dystrybucji
-        // na zewnatrz); szczegoly: DECYZJA-LICENCJA-ECE.md.
+        // Decyzja Operatora z 30.07: DECYZJA-LICENCJA-ECE.md.
         license: process.env.LYNX_ECE_LICENSE || 'GPL-3.0',
         session: session.defaultSession,
       });
@@ -217,17 +171,17 @@ async function zaladujStartowe() {
     }
   }
 
-  // 1) Wbudowane firmowe rozszerzenia (app/rozszerzenia/*).
+  // 1) Wbudowane firmowe rozszerzenia z app/rozszerzenia.
   for (const sciezka of _podkatalogi(katalogWbudowany || '')) {
     const zapis = stan[sciezka];
     _rejestrujKatalog(sciezka, { wbudowane: true, wlaczone: zapis ? zapis.wlaczone : true });
   }
-  // 2) Rozszerzenia uzytkownika (userData/rozszerzenia/*).
+  // 2) Rozszerzenia uzytkownika z userData/rozszerzenia.
   for (const sciezka of _podkatalogi(katalogUzytkownika || '')) {
     const zapis = stan[sciezka];
     _rejestrujKatalog(sciezka, { wbudowane: false, wlaczone: zapis ? zapis.wlaczone : true });
   }
-  // 3) Zapamietane sciezki spoza powyzszych katalogow (ladowane "w miejscu").
+  // 3) Zapamietane sciezki spoza tych katalogow, ladowane w miejscu.
   for (const [sciezka, zapis] of Object.entries(stan)) {
     if (wpisy.has(sciezka)) continue;
     if (!fs.existsSync(sciezka)) continue; // katalog usuniety poza aplikacja
@@ -246,10 +200,7 @@ async function zaladujStartowe() {
   return wynik;
 }
 
-// -----------------------------------------------------------------------------
 // API menedzera (uzywane przez IPC / strone lynx://rozszerzenia).
-// -----------------------------------------------------------------------------
-
 /** Zwraca liste wpisow z detalami (bezpieczna do wyslania do renderera). */
 function lista() {
   const out = [];
@@ -305,10 +256,7 @@ async function wylacz(sciezka) {
   return true;
 }
 
-/**
- * Usuwa wpis. Dla wtyczek uzytkownika kasuje tez katalog na dysku.
- * Wbudowanych nie kasujemy z dysku - jedynie wylaczamy trwale.
- */
+/** Usuwa wpis; wtyczke uzytkownika takze z dysku, wbudowana tylko wylacza. */
 async function usun(sciezka) {
   const w = wpisy.get(String(sciezka));
   if (!w) return false;
@@ -330,13 +278,7 @@ async function usun(sciezka) {
   return true;
 }
 
-/**
- * Instaluje rozszerzenie z rozpakowanego katalogu (wybor uzytkownika).
- * Kopiuje katalog do userData/rozszerzenia/<nazwa>/ (trwalosc, izolacja od
- * lokalizacji zrodlowej), rejestruje i laduje.
- * @param {string} zrodlo sciezka do rozpakowanego katalogu z manifest.json
- * @returns {Promise<{ok: boolean, blad?: string, wpis?: object}>}
- */
+/** Instaluje wtyczke z rozpakowanego katalogu: kopiuje, rejestruje, laduje. */
 async function zaladujRozpakowane(zrodlo) {
   zrodlo = String(zrodlo || '');
   if (!zrodlo || !fs.existsSync(zrodlo) || !fs.statSync(zrodlo).isDirectory()) {
