@@ -362,14 +362,30 @@ Pilnuje tego `app/test/audyt-kontrastu.py` — mierzy barwy wyliczone w działaj
 przeglądarce, w obu motywach, i kończy się kodem 1, gdy cokolwiek spadnie poniżej
 progu.
 
-Dwie pułapki, które audyt wyłapał i które warto znać przy dobieraniu barw:
+Strony wewnętrzne pilnuje `app/test/audyt-kontrastu-stron.py` — bada **każdy
+węzeł niosący własny tekst** na wszystkich 20 stronach, w obu motywach (878
+pomiarów). Węzły bez własnego tekstu pomija, inaczej ten sam napis byłby liczony
+tyle razy, ile ma nad sobą pojemników.
+
+Pułapki, które audyty wyłapały i które warto znać przy dobieraniu barw:
 
 * **Złoty akcent jest jasny w obu motywach.** Token `--dn-tekst-inv` jest biały
   w motywie jasnym, więc tekst na akcencie dawał 2,40. Na złocie tekst musi być
-  ciemny zawsze — stąd `--dn-granat-900` w `.przycisk-ai.aktywny` i `.odznaka`.
+  ciemny zawsze — stąd `--dn-granat-900` w `.przycisk-ai.aktywny`, `.odznaka`
+  i `#wroc` na stronie ostrzeżenia certyfikatu.
 * **Dymek operatora ma własne, ciemne tło marki**, którego nie ma na liście teł
   przewidzianych dla `--dn-tekst-3` (ten token jest AA na `powierzchni`, `tle`
   i `powierzchni-2`). Znacznik czasu bierze więc kolor dymka i tylko go przygasza.
+* **`--dn-akcent` to barwa wypełnienia, nie tekstu.** Sześć stron wewnętrznych
+  używało jej jako koloru napisu; w motywie jasnym dawało to 2,40. Od tego jest
+  osobny token `--dn-akcent-txt` (złoto-700 na jasnym, złoto-300 na ciemnym) —
+  17 miejsc poprawionych.
+* **Granat marki ciemnieje i jaśnieje razem z motywem.** `button.glowny` na
+  stronach miał `--dn-tekst`, czyli w motywie jasnym ciemny napis na ciemnym
+  granacie: 1,27. Powłoka miała to rozwiązane, `wspolny.css` nie.
+* **Najciemniejsze złoto też ma granicę.** `--dn-akcent-txt` na
+  `powierzchni-2` daje 4,31 przy progu 4,5, więc ścieżki i polecenia w blokach
+  `code` biorą zwykły kolor tekstu — to treść do czytania, nie akcent.
 
 Panel AI jest opisany dla czytnika ekranu: `role="tablist"` na przełączniku kont,
 `role="tab"` z `aria-selected` na każdym torze, `aria-label` na ikonach paska.
@@ -446,6 +462,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 20 stron `lynx://` | jw. |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
+| `app/test/audyt-kontrastu-stron.py` | 878 pomiarów: każdy węzeł z własnym tekstem na 20 stronach `lynx://`, w obu motywach | jw. |
 
 `npm test` uruchamia wszystkie testy nieinteraktywne: rdzeń, hasła, rozszerzenia,
 pobierania, zakładki z pliku, treść mieszaną i łącznik — razem 82 sprawdzenia.

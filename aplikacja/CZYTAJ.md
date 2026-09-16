@@ -50,7 +50,8 @@ npm test                       # 82 sprawdzenia, cały pakiet nieinteraktywny
 python3 test/przeglad-powloki.py   # 51 sprawdzeń funkcji
 python3 test/przeglad-stron.py     # 20 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
-python3 test/audyt-kontrastu.py    # kontrast WCAG AA w obu motywach
+python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
+python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
 ```
 
 Rdzeń AI: `cd /srv/danaco/danaco-lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez

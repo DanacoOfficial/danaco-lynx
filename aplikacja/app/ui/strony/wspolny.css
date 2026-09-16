@@ -73,9 +73,16 @@ button, .przycisk {
 button:hover, .przycisk:hover { background: var(--dn-hover); color: var(--dn-tekst); }
 button.glowny {
   background: var(--dn-marka);
-  color: var(--dn-tekst);
+  /* Granat marki jest ciemny w motywie jasnym - tekst musi byc odwrocony.
+     W motywie ciemnym marka jasnieje (granat-500) i odwrocony tekst przestaje
+     na niej wystarczac, stad nadpisanie nizej. */
+  color: var(--dn-tekst-inv);
   border-color: var(--dn-akcent-obrys);
   font-weight: var(--dn-fw-semibold);
+}
+[data-theme="dark"] button.glowny { color: var(--dn-tekst); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) button.glowny { color: var(--dn-tekst); }
 }
 button.glowny:hover { background: var(--dn-marka-hover); }
 button.niebezpieczny { color: var(--dn-blad-fg); border-color: var(--dn-blad-br); }
