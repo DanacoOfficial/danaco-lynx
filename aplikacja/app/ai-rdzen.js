@@ -15,6 +15,8 @@ const MAX_BACKOFF_MS = 15000;
 const PING_MS = 25000;
 
 /** Tor domyslny, gdy powloka nie wskaze innego. */
+/** Ile polecen offline pamietamy, zanim zaczniemy odrzucac najstarsze. */
+const POJEMNOSC_KOLEJKI = 50;
 const TOR_DOMYSLNY = 'core';
 
 // mTLS (obrona w glebi; aktywne TYLKO gdy material dostepny)
@@ -106,7 +108,18 @@ class KlientAI {
     if (o.kontekst && typeof o.kontekst === 'object') ramka.kontekst = o.kontekst;
 
     if (this._wyslijRamke(ramka)) return 'wyslano';
+    // Kolejka offline ma gorna granice: bez niej kilkaset polecen wpisanych
+    // przy zerwanym laczu poszloby jednym ciagiem po powrocie (audyt 16.09.2026).
     this._kolejka.push(ramka);
+    if (this._kolejka.length > POJEMNOSC_KOLEJKI) {
+      const usuniete = this._kolejka.splice(0, this._kolejka.length - POJEMNOSC_KOLEJKI);
+      this._wyslijDoUI({
+        typ: 'kolejka-przycieta',
+        usuniete: usuniete.length,
+        tekst: 'Kolejka offline przekroczyła ' + POJEMNOSC_KOLEJKI + ' poleceń — '
+          + usuniete.length + ' najstarszych odrzucono.',
+      });
+    }
     return 'w-kolejce';
   }
 
@@ -253,13 +266,17 @@ class KlientAI {
   /** Wysyla polecenia, ktore czekaly na polaczenie (z zachowaniem kolejnosci). */
   _oproznijKolejke() {
     const doWyslania = this._kolejka.splice(0, this._kolejka.length);
+    const niewyslane = [];
     for (const ramka of doWyslania) {
       if (this._wyslijRamke(ramka)) {
         this._wyslijDoUI({ typ: 'wyslano-z-kolejki', tor: ramka.tor, tekst: ramka.tekst });
       } else {
-        this._kolejka.push(ramka);
+        // Nieudane wracaja na POCZATEK i w swojej kolejnosci: push odwracal
+        // porzadek FIFO, gdy lacze padalo w trakcie oprozniania kolejki.
+        niewyslane.push(ramka);
       }
     }
+    if (niewyslane.length) this._kolejka.unshift(...niewyslane);
   }
 
   _naZamkniecie() {

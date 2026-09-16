@@ -265,12 +265,14 @@ if (window.location.protocol === 'lynx:') {
       { tekst: 'Wypelnij', glowny: true, akcja: async () => {
         let dane;
         try { dane = await ipcRenderer.invoke('hasla:wypelnij', info.wpisy[0].id); } catch { return; }
-        if (!dane || !dane.ok) return;
-        if (dane.ostrzezenieDomeny) {
+        // Proces glowny przy niezgodnosci domen NIE oddaje juz hasla, tylko
+        // odpowiada odmowa z flaga - strona pokazuje ostrzezenie.
+        if (dane && dane.ostrzezenieDomeny) {
           pokazBanner('UWAGA: zapisane dane pochodza z innej domeny niz biezaca. ' +
-            'Nie wypelniono automatycznie - sprawdz adres strony.', [{ tekst: 'OK', glowny: true }]);
+            'Nie wypelniono - sprawdz adres strony.', [{ tekst: 'OK', glowny: true }]);
           return;
         }
+        if (!dane || !dane.ok) return;
         if (pola.loginEl && dane.login) {
           pola.loginEl.value = dane.login;
           pola.loginEl.dispatchEvent(new Event('input', { bubbles: true }));

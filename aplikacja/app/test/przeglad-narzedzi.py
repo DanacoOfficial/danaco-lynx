@@ -223,6 +223,14 @@ def main():
     sprawdz('usuwanie aplikacji zamyka okno',
             ocen(ui, "window.lynx.aplikacje.usun('%s')" % ident) is True)
 
+    # --- Prywatnosc karty prywatnej wobec modelu ---
+    ocen(ui, "window.lynx.nowaKarta('https://example.com/', {prywatna: true})")
+    time.sleep(3.5)
+    odmowa = ocen(ui, "window.lynx.ai.kontekstStrony('strona').then(w => JSON.stringify(w))")
+    sprawdz('tresc karty prywatnej nie idzie do modelu',
+            '"ok":false' in str(odmowa) and 'prywatnej' in str(odmowa), odmowa)
+    ocen(ui, "window.lynx.zamknijKarte(null)")
+
     # --- Konta uzytkownika ---
     ocen(ui, "window.lynx.konta.przelacz('domyslne')")
     time.sleep(1.0)

@@ -315,6 +315,15 @@ bezpieczeństwo) z osobnym weryfikatorem dla każdego zakresu dało 68 ustaleń:
   most do haseł i ustawień, więc wklejony skrypt nie ma tam czego szukać.
 - **Pasek kart z klawiatury:** roving `tabindex`, strzałki, Home/End, Enter,
   Delete oraz `scrollIntoView` aktywnej karty.
+- **Karta prywatna wobec modelu:** `ai:kontekst-strony` i pozycja „Streść
+  w Danaco AI" odmawiają, gdy aktywna karta jest prywatna — rdzeń zapisuje
+  polecenia na dysku serwera, więc treść takiej karty nie może tam trafić.
+- **Kolejka offline AI** ma górną granicę 50 poleceń (najstarsze odrzucane
+  z komunikatem), a nieudane przy opróżnianiu wracają na początek kolejki
+  zamiast na koniec — FIFO przestało się odwracać przy zerwanym łączu.
+- **Wypełnianie haseł przy niezgodnej domenie** nie oddaje już hasła: proces
+  główny odpowiada odmową z flagą, a strona pokazuje ostrzeżenie. Wcześniej
+  hasło szło do strony razem z flagą, a decyzję podejmował agent w stronie.
 - **Historia:** zapis odłożony (1,5 s) i atomowy przez `.tmp` + `rename`,
   z natychmiastowym domknięciem przed zamknięciem programu i przed zmianą konta.
 
@@ -629,7 +638,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 45 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 46 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

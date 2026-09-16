@@ -741,7 +741,13 @@ class MenedzerKart {
   /** Informacje o aktywnej karcie (dla przelaczania zakladki, gwiazdki). */
   aktywnaInfo() {
     const k = this._aktywna();
-    return k ? { url: k.url, tytul: k.tytul } : null;
+    return k ? { url: k.url, tytul: k.tytul, prywatna: Boolean(k.prywatna) } : null;
+  }
+
+  /** Czy aktywna karta jest prywatna (jej tresc nie opuszcza przegladarki). */
+  czyAktywnaPrywatna() {
+    const k = this._aktywna();
+    return Boolean(k && k.prywatna);
   }
 
   /** Wskaznik klodki: schemat URL, wyjatki certyfikatow i tresc mieszana. */

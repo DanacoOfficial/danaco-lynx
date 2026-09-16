@@ -256,6 +256,14 @@ async function zlecPanelowiAI(fraza, wc) {
   przelaczPanel(true);
   const zrodlo = wc && !wc.isDestroyed() ? wc : (karty && karty.aktywnaTresc());
   if (!zrodlo) return;
+  // PRYWATNOSC: menu podreczne karty prywatnej nie przekazuje tresci modelowi.
+  if (karty && karty.czyAktywnaPrywatna()) {
+    doUI('ui:powiadomienie', {
+      rodzaj: 'blad',
+      tekst: 'Treść karty prywatnej nie jest wysyłana do Danaco AI.',
+    });
+    return;
+  }
   if (fraza) {
     doUI('ui:zlecenie-ai', {
       polecenie: 'Wyjaśnij ten fragment prostym językiem:\n\n' + fraza,
@@ -756,6 +764,12 @@ function zarejestrujIpc() {
   ipcMain.handle('ai:kontekst-strony', async (_zd, rodzaj) => {
     const wc = karty && karty.aktywnaTresc();
     if (!wc) return { ok: false, blad: 'Brak aktywnej karty.' };
+    // PRYWATNOSC: tresc karty prywatnej nie opuszcza przegladarki. Rdzen AI
+    // zapisuje polecenia na dysku serwera, wiec karta prywatna nie moze byc
+    // zrodlem kontekstu (audyt 16.09.2026).
+    if (karty.czyAktywnaPrywatna()) {
+      return { ok: false, blad: 'Treść karty prywatnej nie jest wysyłana do Danaco AI.' };
+    }
     if (rodzaj === 'zaznaczenie') {
       const tekst = await czytnik.zaznaczenie(wc);
       if (!tekst) return { ok: false, blad: 'Na stronie nie ma zaznaczonego tekstu.' };
@@ -868,8 +882,16 @@ function zarejestrujIpc() {
   ipcMain.handle('hasla:wypelnij', (zdarzenie, id) => {
     const url = zdarzenie.sender.getURL();
     const wynik = hasla.danaLogowania(url, id ? String(id) : null);
+    // BEZPIECZENSTWO: przy niezgodnosci domen NIE oddajemy hasla. Dotad
+    // wynik niosl haslo razem z flaga ostrzezenia, a decyzje o pokazaniu
+    // podejmowala strona (audyt 16.09.2026).
     if (wynik.ok && !hasla.tozsameDomeny(wynik.domena, url)) {
-      wynik.ostrzezenieDomeny = true;
+      return {
+        ok: false,
+        ostrzezenieDomeny: true,
+        domena: wynik.domena,
+        blad: 'Zapisane dane dotyczą innej domeny (' + wynik.domena + ') — nie wypełniono.',
+      };
     }
     return wynik;
   });
