@@ -93,6 +93,27 @@ def main():
     sprawdz('czyszczenie oproznia bufor',
             ocen(ui, "window.lynx.konsola.lista().then(l => l.length)") == 0)
 
+    # --- Kopiowanie i przekazanie do Danaco AI ---
+    ocen(ui, "window.lynx.konsola.wyczysc()")
+    ocen(ui, "window.lynx.konsola.wykonaj('1+1')")
+    time.sleep(0.5)
+    kopia = ocen(ui, "(async () => { document.getElementById('konsola-kopiuj').click();"
+                     " await new Promise(r => setTimeout(r, 500));"
+                     " return document.getElementById('powiadomienia').textContent })()")
+    sprawdz('kopiowanie zawartosci doku', 'Skopiowano' in str(kopia), kopia)
+    brak = ocen(ui, "(async () => { document.getElementById('konsola-ai').click();"
+                    " await new Promise(r => setTimeout(r, 400));"
+                    " return document.getElementById('powiadomienia').textContent })()")
+    sprawdz('bez bledow nie zawracamy glowy modelowi', 'Brak' in str(brak), brak)
+    ocen(ui, "window.lynx.konsola.wykonaj('nie_ma_takiej_funkcji()')")
+    time.sleep(0.6)
+    sprawdz('blad konsoli otwiera panel Danaco AI',
+            ocen(ui, "(async () => { document.getElementById('konsola-ai').click();"
+                     " await new Promise(r => setTimeout(r, 800));"
+                     " return !document.getElementById('panel-ai').classList.contains('ukryty') })()") is True)
+    ocen(ui, "window.lynx.przelaczPanel(false)")
+    ocen(ui, "window.lynx.konsola.wyczysc()")
+
     # --- Podglad sieci ---
     ocen(ui, "window.lynx.siec.wyczysc()")
     sprawdz('zakladka Siec przelacza widok doku',

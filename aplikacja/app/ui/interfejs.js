@@ -1139,6 +1139,45 @@ el('konsola-wyczysc').addEventListener('click', async () => {
   wpisyKonsoli = [];
   rysujKonsole();
 });
+// Zawartosc doku do schowka: konsola jako tekst, siec jako wiersze TSV.
+el('konsola-kopiuj').addEventListener('click', async () => {
+  let tekst;
+  if (zakladkaDoku === 'siec') {
+    const zadania = await window.lynx.siec.lista();
+    tekst = zadania.map((z) => [z.metoda, z.blad || z.status, z.rodzaj,
+      z.rozmiar, z.czasMs + ' ms', z.url].join('\t')).join('\n');
+  } else {
+    tekst = wpisyKonsoli.filter(czyWpisPasuje)
+      .map((w) => '[' + w.poziom + '] ' + w.tekst + (w.zrodlo ? ' (' + w.zrodlo + ':' + w.linia + ')' : ''))
+      .join('\n');
+  }
+  if (!tekst) { powiadom('Nie ma czego kopiować.', 'blad'); return; }
+  await window.lynx.kopiujTekst(tekst);
+  powiadom('Skopiowano do schowka');
+});
+
+// Integracja z panelem Danaco AI: bledy konsoli albo nieudane zapytania sieci
+// ida do modelu razem z adresem strony - operator nie musi ich przepisywac.
+el('konsola-ai').addEventListener('click', async () => {
+  const adres = kartaAktywna ? kartaAktywna.url : '';
+  let material;
+  let polecenie;
+  if (zakladkaDoku === 'siec') {
+    const zadania = await window.lynx.siec.lista();
+    const zle = zadania.filter((z) => z.blad || z.status >= 400).slice(-20);
+    if (!zle.length) { powiadom('Brak nieudanych zapytań do analizy.', 'blad'); return; }
+    material = zle.map((z) => (z.blad || z.status) + ' ' + z.metoda + ' ' + z.url).join('\n');
+    polecenie = 'Przeanalizuj nieudane zapytania sieciowe tej strony i podpowiedz przyczynę.';
+  } else {
+    const bledy = wpisyKonsoli.filter((w) => klasaPoziomu(w.poziom) === 'wpis-blad').slice(-20);
+    if (!bledy.length) { powiadom('Brak błędów konsoli do analizy.', 'blad'); return; }
+    material = bledy.map((w) => w.tekst + (w.zrodlo ? ' (' + w.zrodlo + ':' + w.linia + ')' : '')).join('\n');
+    polecenie = 'Przeanalizuj błędy konsoli tej strony i podpowiedz przyczynę oraz naprawę.';
+  }
+  await window.lynx.przelaczPanel(true);
+  panel.wyslij(polecenie, { url: adres, tytul: kartaAktywna ? kartaAktywna.tytul : '', tekst: material });
+});
+
 el('konsola-zamknij').addEventListener('click', () => przelaczKonsole(false));
 el('konsola-narzedzia').addEventListener('click', () => window.lynx.narzedzia.przelacz('prawo'));
 
