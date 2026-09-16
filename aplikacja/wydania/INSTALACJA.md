@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916g.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916h.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916g.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916g.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916g.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260916h.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260916h.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916g.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916g.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260916h.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,12 +31,17 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916g.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260916h.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
 
 ## Co nowego w wydaniu 2026-09-16
+
+- **Silnik podniesiony z Electrona 37 do 41.10.7.** Linia 37 miała otwarte
+  zgłoszenie bezpieczeństwa bez poprawki; wydanie 41.10.7 nie ma żadnej znanej
+  podatności. Dla Operatora nic się nie zmienia w obsłudze — to ta sama
+  przeglądarka na nowszym Chromium.
 
 - **Kłódka rozpoznaje treść mieszaną** — strona po https, która dociąga skrypt
   albo obrazek po http, nie pokazuje się już jako bezpieczna. Panel kłódki
