@@ -441,6 +441,7 @@ function aktualizujPasekAdresu(karta) {
 
   const powiekszenie = Math.round((karta.powiekszenie || 1) * 100);
   znacznikPowiekszenia.textContent = powiekszenie + '%';
+  znacznikPowiekszenia.title = 'Powiększenie ' + powiekszenie + '% — kliknięcie wraca do 100%';
   znacznikPowiekszenia.classList.toggle('ukryty', powiekszenie === 100);
 
   // Tryb czytnika ma sens wylacznie na stronach http(s).
@@ -683,6 +684,10 @@ function schowajPodpowiedzi() {
 
 // PRZYCISKI PASKA NARZEDZI
 el('przycisk-nowa-karta').addEventListener('click', () => window.lynx.nowaKarta('lynx://start'));
+// Znacznik powiekszenia jest przyciskiem: klikniecie wraca do 100%, bo tego
+// odruchowo probuje operator, gdy strona nagle jest za duza albo za mala.
+znacznikPowiekszenia.addEventListener('click', () => window.lynx.powiekszenie(0));
+
 przyciskWstecz.addEventListener('click', () => window.lynx.wstecz());
 przyciskDalej.addEventListener('click', () => window.lynx.dalej());
 

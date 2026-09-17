@@ -97,6 +97,16 @@ def main():
     sprawdz('czyszczenie oproznia bufor',
             ocen(ui, "window.lynx.konsola.lista().then(l => l.length)") == 0)
 
+    # --- Znacznik powiekszenia jako przycisk powrotu do 100% ---
+    ocen(ui, "window.lynx.powiekszenie(1)")
+    time.sleep(0.5)
+    sprawdz('znacznik powiekszenia pokazuje sie po zmianie',
+            ocen(ui, "!document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
+    ocen(ui, "document.getElementById('znacznik-powiekszenia').click()")
+    time.sleep(0.6)
+    sprawdz('klikniecie znacznika wraca do 100%',
+            ocen(ui, "document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
+
     # --- Kopiowanie i przekazanie do Danaco AI ---
     ocen(ui, "window.lynx.konsola.wyczysc()")
     ocen(ui, "window.lynx.konsola.wykonaj('1+1')")

@@ -274,7 +274,10 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   color: var(--dn-akcent-txt);
   font-size: var(--dn-fs-xs);
   font-weight: var(--dn-fw-semibold);
+  border: 1px solid transparent;
+  cursor: pointer;
 }
+#znacznik-powiekszenia:hover { border-color: var(--dn-akcent-obrys); }
 
 /* Klodka: stany bezpieczenstwa */
 #klodka {
