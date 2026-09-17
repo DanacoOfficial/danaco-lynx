@@ -10,6 +10,7 @@ const path = require('node:path');
 
 const { dziennik } = require('./dziennik');
 const grupy = require('./grupy');
+const konta = require('./konta');
 const notatki = require('./notatki');
 const przestrzenie = require('./przestrzenie');
 const ustawienia = require('./ustawienia');
@@ -17,7 +18,7 @@ const zakladki = require('./zakladki');
 
 const dz = dziennik('dane');
 
-const WERSJA_PLIKU = 1;
+const WERSJA_PLIKU = 2;
 
 /** Ustawienia, ktore wolno przeniesc - bez adresow rdzenia i bez tokenow. */
 const USTAWIENIA_PRZENOSNE = [
@@ -43,6 +44,7 @@ function zbierz() {
     doPrzeczytania: notatki.listaCzytania(),
     przestrzenie: przestrzenie.lista().map((p) => przestrzenie.pobierz(p.id)),
     grupy: grupy.lista(),
+    konta: konta.spisZPersonalizacja(),
     ustawienia: przenosne,
   };
 }
@@ -65,6 +67,7 @@ function eksportuj(sciezka) {
         doPrzeczytania: dane.doPrzeczytania.length,
         przestrzenie: dane.przestrzenie.length,
         grupy: dane.grupy.length,
+        konta: dane.konta.length,
       },
     };
   } catch (blad) {
@@ -92,7 +95,7 @@ function importuj(sciezka) {
     return { ok: false, blad: 'Plik pochodzi z nowszego wydania przegladarki.' };
   }
 
-  const dodane = { zakladki: 0, notatki: 0, doPrzeczytania: 0, przestrzenie: 0, grupy: 0 };
+  const dodane = { zakladki: 0, notatki: 0, doPrzeczytania: 0, przestrzenie: 0, grupy: 0, konta: 0 };
 
   for (const z of Array.isArray(dane.zakladki) ? dane.zakladki : []) {
     if (zakladki.dodaj(z.url, z.tytul)) dodane.zakladki += 1;
@@ -113,6 +116,19 @@ function importuj(sciezka) {
     grupy.dodaj(g.nazwa, g.barwa);
     dodane.grupy += 1;
   }
+  // Konta: istniejace dostaja personalizacje z pliku, brakujace sa zakladane.
+  // Sesji Chromium ani hasel plik nie niesie - tworzy sie puste konto z wygladem.
+  for (const k of Array.isArray(dane.konta) ? dane.konta : []) {
+    if (!k || typeof k.nazwa !== 'string' || !k.nazwa.trim()) continue;
+    const istnieje = konta.poNazwie(k.nazwa);
+    const id = istnieje ? istnieje.id : (konta.dodaj(k.nazwa, k.barwa) || {}).id;
+    if (!id) continue;
+    if (k.personalizacja && typeof k.personalizacja === 'object') {
+      konta.zmien(id, { personalizacja: k.personalizacja });
+    }
+    dodane.konta += 1;
+  }
+
   if (dane.ustawienia && typeof dane.ustawienia === 'object') {
     const czesc = {};
     for (const klucz of USTAWIENIA_PRZENOSNE) {

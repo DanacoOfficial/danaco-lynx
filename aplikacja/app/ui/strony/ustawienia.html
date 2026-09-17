@@ -204,7 +204,8 @@
         <div class="karta-tresci">
           <h3 style="margin-top:0">Przeniesienie na inny komputer</h3>
           <p>Plik zawiera zakładki, notatki, listę do przeczytania, przestrzenie robocze,
-            grupy kart i ustawienia wyglądu. <strong>Nie zawiera haseł</strong> (szyfruje
+            grupy kart, konta wraz z personalizacją (barwy, wstążka, kafle i widżety
+            pulpitu) oraz ustawienia wyglądu. <strong>Nie zawiera haseł</strong> (szyfruje
             je klucz systemowy tej stacji) <strong>ani tokenów dostępu</strong>.
             Import dokłada dane do bieżących — niczego nie kasuje.</p>
           <div class="naglowek-akcje">
@@ -346,7 +347,8 @@
     const w = await most.daneEksportuj();
     opisz(w, (x) => 'Zapisano ' + x.sciezka + ' — zakładek: ' + x.podsumowanie.zakladki
       + ', notatek: ' + x.podsumowanie.notatki
-      + ', przestrzeni: ' + x.podsumowanie.przestrzenie + '.');
+      + ', przestrzeni: ' + x.podsumowanie.przestrzenie
+      + ', kont: ' + (x.podsumowanie.konta != null ? x.podsumowanie.konta : 0) + '.');
   });
 
   el('importuj').addEventListener('click', async () => {
@@ -354,7 +356,8 @@
     opisz(w, (x) => 'Wczytano — zakładek: ' + x.dodane.zakladki
       + ', notatek: ' + x.dodane.notatki
       + ', pozycji do przeczytania: ' + x.dodane.doPrzeczytania
-      + ', przestrzeni: ' + x.dodane.przestrzenie + '.');
+      + ', przestrzeni: ' + x.dodane.przestrzenie
+      + ', kont: ' + (x.dodane.konta || 0) + '.');
     if (w.ok) wczytaj();
   });
 

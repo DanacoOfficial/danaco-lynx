@@ -129,6 +129,25 @@ function aktywne() {
   return { ...k, personalizacja: { ...domyslnaPersonalizacja(), ...(k.personalizacja || {}) } };
 }
 
+/**
+ * Pelny spis kont z personalizacja - do przeniesienia profilu na inna stacje.
+ * Nie niesie zadnych sekretow: tokeny leza w plikach katalogu konta, nie tutaj.
+ */
+function spisZPersonalizacja() {
+  return magazyn.dane.pozycje.map((k) => ({
+    nazwa: k.nazwa,
+    barwa: k.barwa,
+    personalizacja: { ...domyslnaPersonalizacja(), ...(k.personalizacja || {}) },
+  }));
+}
+
+/** Konto po nazwie (bez rozrozniania wielkosci liter) albo null. */
+function poNazwie(nazwa) {
+  const czysta = String(nazwa || '').trim().toLowerCase();
+  const k = magazyn.dane.pozycje.find((x) => x.nazwa.toLowerCase() === czysta);
+  return k ? { id: k.id, nazwa: k.nazwa, barwa: k.barwa } : null;
+}
+
 function dodaj(nazwa, barwa) {
   const czysta = String(nazwa || '').trim().slice(0, 40);
   if (!czysta) return { ok: false, blad: 'Konto musi mieć nazwę.' };
@@ -194,4 +213,5 @@ function przelacz(id) {
 }
 
 module.exports = { inicjuj, lista, aktywne, dodaj, zmien, usun, przelacz, katalogKonta,
+  spisZPersonalizacja, poNazwie,
   BARWY, BARWY_ELEMENTOW };

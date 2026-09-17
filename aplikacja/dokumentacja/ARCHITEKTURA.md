@@ -297,14 +297,19 @@ twardo odrzucane w `serwer.py`. Ruch nie opuszcza pętli zwrotnej ani tunelu.
 ### Przeniesienie pracy na inny komputer
 
 `dane.js` zapisuje do jednego pliku JSON zakładki, notatki, listę do przeczytania,
-przestrzenie robocze, grupy kart i ustawienia wyglądu. **Plik nie zawiera haseł**
+przestrzenie robocze, grupy kart, **konta wraz z personalizacją** (barwy elementów,
+wstążka narzędzi, układ kart, kafle i widżety pulpitu wraz z adresami źródeł)
+oraz ustawienia wyglądu. **Plik nie zawiera haseł**
 (szyfruje je klucz systemowy konkretnej stacji) **ani tokenów dostępu** — lista
 przenoszonych ustawień jest jawną białą listą w module, a test pilnuje, żeby
 w pliku nie było `aiToken`, `rdzenToken` ani hasła.
 
 Import **dokłada** dane do bieżących i niczego nie kasuje: zakładki i pozycje
 listy do przeczytania są odsiewane po adresie, notatki, przestrzenie i grupy
-dopisywane jako nowe wpisy. Plik obcego produktu albo z nowszego wydania jest
+dopisywane jako nowe wpisy. Konto z pliku trafia do konta o tej samej nazwie
+(bez rozróżniania wielkości liter), a gdy takiego nie ma — zakładane jest nowe,
+puste konto z samym wyglądem; sesji Chromium ani haseł plik nie niesie.
+Wersja pliku podskoczyła do `2`. Plik obcego produktu albo z nowszego wydania jest
 odrzucany. Obsługa w `lynx://ustawienia`, sekcja „Dane przeglądania".
 
 ### Notatnik, lista do przeczytania, zrzuty
@@ -972,6 +977,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
+| `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
 | `app/test/przeglad-narzedzi.py` | 94 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu | przeglądarka z portem CDP |
