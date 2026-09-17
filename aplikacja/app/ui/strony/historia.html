@@ -135,6 +135,14 @@
 
         const usun = document.createElement('button'); usun.className = 'usun'; usun.textContent = '✕';
         usun.title = 'Usuń wpis';
+        const wNowej = document.createElement('button');
+        wNowej.textContent = '⧉+';
+        wNowej.title = 'Otwórz w nowej karcie';
+        wNowej.className = 'kopiuj-wpis';
+        wNowej.setAttribute('aria-label', 'Otwórz w nowej karcie: ' + (w.tytul || w.url));
+        wNowej.addEventListener('click', () => api.nowaKarta && api.nowaKarta(w.url));
+        wpis.appendChild(wNowej);
+
         const kopiuj = document.createElement('button');
         kopiuj.textContent = '⧉';
         kopiuj.title = 'Kopiuj adres';

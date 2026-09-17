@@ -494,6 +494,28 @@ function zbudujMenu() {
         { type: 'separator' },
         { label: 'Dodaj/usuń zakładkę', accelerator: 'CmdOrCtrl+D', click: () => przelaczZakladkeAktywnej() },
         {
+          label: 'Następne konto',
+          accelerator: 'CmdOrCtrl+Shift+M',
+          click: () => {
+            const spis = konta.lista();
+            if (spis.length < 2) {
+              doUI('ui:powiadomienie', { rodzaj: 'zwykle', tekst: 'Jest tylko jedno konto.' });
+              return;
+            }
+            const teraz = spis.findIndex((k) => k.aktywne);
+            const nastepne = spis[(teraz + 1) % spis.length];
+            const wynik = konta.przelacz(nastepne.id);
+            if (!wynik.ok) return;
+            // Ta sama droga, co przelaczenie ze strony kont: dane konta od nowa,
+            // powloka odswieza zakladki i personalizacje, karta wraca na start.
+            wczytajDaneKonta();
+            rozglos('ui:konto', konta.aktywne());
+            rozglosZakladki();
+            if (karty) karty.nowaKarta(ustawienia.pobierz('stronaStartowa') || 'lynx://start');
+            doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst: 'Konto: ' + nastepne.nazwa });
+          },
+        },
+        {
           label: 'Pasek zakładek',
           accelerator: 'CmdOrCtrl+Shift+B',
           click: () => {
