@@ -51,7 +51,9 @@ button {
 button:hover { background: var(--dn-hover); }
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
 textarea:focus-visible,
+a:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--dn-focus);
   outline-offset: 1px;
