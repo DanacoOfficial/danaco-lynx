@@ -47,7 +47,7 @@ if [ -n "$DEB" ] && [ -f "$DEB" ]; then
   fi
 fi
 
-for SKRYPT in przeglad-narzedzi.py audyt-dostepnosci-powloki.py uchwyt-podzialu.py kafle-pulpitu.py \
+for SKRYPT in przeglad-narzedzi.py audyt-dostepnosci-powloki.py audyt-szerokosci-powloki.py uchwyt-podzialu.py kafle-pulpitu.py \
              poczta-pulpitu.py spis-nawigacji.py siec-menu.py menu-zakladek.py \
              zgloszenie-pobrania.py kalendarz-pulpitu.py odsylacz-strony.py \
              pasek-zakladek.py szukanie-ustawien.py kosz-na-starcie.py \
