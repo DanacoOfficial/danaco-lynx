@@ -105,13 +105,34 @@ function lista(opcje = {}) {
   return wynik.slice(0, limit);
 }
 
-/** Usuwa pojedynczy wpis po identyfikatorze. */
+/**
+ * Usuwa pojedynczy wpis po identyfikatorze. Zwraca usuniety wpis (albo null),
+ * zeby strona historii mogla zaproponowac cofniecie - inaczej jedno klikniecie
+ * w krzyzyk kasowalo wpis bezpowrotnie.
+ */
 function usun(id) {
   id = Number(id);
-  const przed = wpisy.length;
+  const wpis = wpisy.find((w) => w.id === id) || null;
+  if (!wpis) return null;
   wpisy = wpisy.filter((w) => w.id !== id);
-  if (wpisy.length !== przed) { _utrwal(); return true; }
-  return false;
+  _utrwal();
+  return { ...wpis };
+}
+
+/** Wstawia wpis z powrotem (cofniecie usuniecia), zachowujac jego czas. */
+function wstaw(wpis) {
+  if (!wpis || !wpis.url) return false;
+  if (wpisy.some((w) => w.id === wpis.id)) return true;
+  wpisy.push({
+    id: Number(wpis.id) || ++licznikId,
+    url: String(wpis.url),
+    tytul: String(wpis.tytul || wpis.url),
+    czas: String(wpis.czas || new Date().toISOString()),
+  });
+  wpisy.sort((a, b) => new Date(a.czas).getTime() - new Date(b.czas).getTime());
+  if (Number(wpis.id) > licznikId) licznikId = Number(wpis.id);
+  _utrwal();
+  return true;
 }
 
 /** Czysci cala historie. */
@@ -132,4 +153,4 @@ function wyczysc(odKiedy) {
 }
 
 module.exports = {
-  utrwalTeraz, inicjuj, dodaj, lista, usun, wyczysc };
+  utrwalTeraz, inicjuj, dodaj, lista, usun, wstaw, wyczysc };

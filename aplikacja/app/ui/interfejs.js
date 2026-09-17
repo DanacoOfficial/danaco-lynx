@@ -977,6 +977,30 @@ function zastosujKonto(konto) {
   }
 }
 
+// Przyciski akcji rozszerzen na pasku narzedzi. Rozszerzenie z oknem akcji
+// dostaje wlasny guzik - bez tego dalo sie je tylko wlaczyc na lynx://rozszerzenia.
+async function odswiezAkcjeRozszerzen() {
+  const pojemnik = el('akcje-rozszerzen');
+  if (!pojemnik || !window.lynx.rozszerzenia) return;
+  let lista = [];
+  try { lista = await window.lynx.rozszerzenia.lista(); } catch { return; }
+  pojemnik.textContent = '';
+  for (const w of lista) {
+    if (!w.zaladowane || !w.akcja || !w.akcja.okno) continue;
+    const guzik = document.createElement('button');
+    guzik.className = 'ikona';
+    guzik.title = (w.akcja.tytul || w.nazwa) + ' — rozszerzenie';
+    guzik.setAttribute('aria-label', w.akcja.tytul || w.nazwa);
+    guzik.textContent = (w.nazwa || '?').trim().charAt(0).toUpperCase() || '⧉';
+    guzik.addEventListener('click', async () => {
+      const wynik = await window.lynx.rozszerzenia.otworz(w.sciezka, 'akcja');
+      if (wynik && wynik.ok === false) powiadom(wynik.blad, 'blad');
+    });
+    pojemnik.appendChild(guzik);
+  }
+}
+odswiezAkcjeRozszerzen();
+
 window.lynx.konta.aktywne().then(zastosujKonto);
 window.lynx.konta.naZmiane(zastosujKonto);
 el('przycisk-konto').addEventListener('click', () => window.lynx.nowaKarta('lynx://konta'));
@@ -1114,6 +1138,11 @@ function zapytajWPowiadomieniu(tekst, akcje) {
   const wezel = document.createElement('div');
   wezel.className = 'powiadomienie';
   wezel.style.pointerEvents = 'auto';
+  // Trwale: zostaje do rozstrzygniecia. Rola dialogu i fokus na przycisku
+  // glownym - pytanie musi byc dostepne takze z klawiatury i dla czytnika.
+  wezel.dataset.trwale = '1';
+  wezel.setAttribute('role', 'alertdialog');
+  wezel.setAttribute('aria-label', tekst);
 
   const tresc = document.createElement('div');
   tresc.textContent = tekst;
@@ -1130,8 +1159,19 @@ function zapytajWPowiadomieniu(tekst, akcje) {
   }
   wezel.appendChild(rzad);
   el('powiadomienia').appendChild(wezel);
+  // Fokus na przycisk glowny, ale nie wyrywamy go z pola tekstowego, w ktorym
+  // uzytkownik wlasnie pisze (pasek adresu, szukanie na stronie).
+  const glowny = rzad.querySelector('button.glowny') || rzad.querySelector('button');
+  const akt = document.activeElement;
+  const pisze = akt && (akt.tagName === 'INPUT' || akt.tagName === 'TEXTAREA');
+  if (glowny && !pisze) glowny.focus();
   return wezel;
 }
+
+// Powierzchnia powloki dla przegladu maszynowego: te same funkcje, ktorych
+// uzywaja pytania o uprawnienia i o zapis hasla. Nie daje zadnych uprawnien
+// ponad to, co ma juz kod powloki.
+window.lynxPowloka = { pytanie: zapytajWPowiadomieniu, powiadom };
 
 // Propozycja zapisu danych logowania. Strona wyslala je po formularzu, ale NIC
 // nie jest zapisane, dopoki nie padnie zgoda tutaj - baner w samej stronie ginal
@@ -1307,8 +1347,18 @@ async function rysujMagazyn() {
     ...spis.lokalny.map((w) => ({ rodzaj: 'lokalny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'localStorage' })),
     ...spis.sesyjny.map((w) => ({ rodzaj: 'sesyjny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'sessionStorage' })),
   ];
+  // Obciecie listy musi byc widoczne - inaczej 200 kluczy udaje caly magazyn.
+  const obciete = [];
+  if ((spis.lokalnyOgolem || 0) > spis.lokalny.length) {
+    obciete.push(`localStorage ${spis.lokalny.length}/${spis.lokalnyOgolem}`);
+  }
+  if ((spis.sesyjnyOgolem || 0) > spis.sesyjny.length) {
+    obciete.push(`sessionStorage ${spis.sesyjny.length}/${spis.sesyjnyOgolem}`);
+  }
   el('magazyn-podsumowanie').textContent = wiersze.length
-    ? `${spis.ciastka.length} ciasteczek · ${spis.lokalny.length} kluczy localStorage · ${spis.sesyjny.length} sessionStorage`
+    ? `${spis.ciastka.length} ciasteczek · ${spis.lokalny.length} kluczy localStorage · `
+      + `${spis.sesyjny.length} sessionStorage`
+      + (obciete.length ? ` · pokazano część: ${obciete.join(', ')}` : '')
     : 'ta strona nic nie trzyma w przeglądarce';
   magazynLista.textContent = '';
   const fraza = konsolaFiltr.value.trim().toLowerCase();

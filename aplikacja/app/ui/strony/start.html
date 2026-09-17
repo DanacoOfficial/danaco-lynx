@@ -103,19 +103,37 @@
     }
     .widzet {
       text-align: left;
+      display: block;
       border: 1px solid var(--dn-obrys);
       border-radius: 12px;
       padding: 12px 14px;
       background: var(--dn-panel);
-      cursor: pointer;
       color: inherit;
       font: inherit;
     }
     .widzet:hover { border-color: var(--dn-zloto-500); }
-    .widzet:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }
+    .widzet:focus-within { border-color: var(--dn-zloto-500); }
+    .wejscie-widzetu { display: block; width: 100%; text-align: left; padding: 0;
+      background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+    .wejscie-widzetu:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }
     .widzet .tytul { display: block; font-weight: 600; margin-bottom: 4px; }
     .widzet .glowna { display: block; font-size: 22px; line-height: 1.2; }
     .widzet .drobne { display: block; color: var(--dn-tekst-3); font-size: 12px; margin-top: 4px; }
+    /* Podglad skrzynki: naglowki ostatnich wiadomosci pod licznikiem. */
+    .widzet .wiadomosci { display: block; margin-top: 8px; border-top: 1px solid var(--dn-obrys); }
+    .widzet .wiadomosc { display: block; padding-top: 6px; font-size: 12px; line-height: 1.35; }
+    .widzet .wiadomosc .kto { color: var(--dn-tekst-2); }
+    .widzet .wiadomosc.nowa .kto { font-weight: 600; color: var(--dn-tekst); }
+    .widzet .pole-widzetu { display: block; width: 100%; margin-top: 8px; padding: 6px 8px;
+      background: var(--dn-tlo); border: 1px solid var(--dn-obrys); border-radius: 8px;
+      color: var(--dn-tekst); font: inherit; font-size: 12px; }
+    .widzet .pole-widzetu:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 1px; }
+    .widzet .odsylacz-widzetu { display: block; width: 100%; text-align: left; padding: 6px 0 0;
+      background: none; border: 0; color: var(--dn-tekst-2); font: inherit; font-size: 12px;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .widzet .odsylacz-widzetu:hover { color: var(--dn-zloto-500); }
+    .widzet .wiadomosc .temat { display: block; color: var(--dn-tekst-3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
@@ -208,9 +226,13 @@
   }
 
   // --- Widzety i wlasne kafle pulpitu (personalizacja konta) ---
+  // Kafel widzetu to pojemnik, a nie przycisk: w srodku moga stac wlasne
+  // formanty (pole szukania, odsylacze), a przycisk w przycisku nie dziala.
   function widzet(tytul, glowna, drobne, akcja) {
+    const box = document.createElement('div');
+    box.className = 'widzet';
     const b = document.createElement('button');
-    b.className = 'widzet';
+    b.className = 'wejscie-widzetu';
     const t = document.createElement('span');
     t.className = 'tytul';
     t.textContent = tytul;
@@ -222,7 +244,8 @@
     d.textContent = drobne;
     b.append(t, g, d);
     if (akcja) b.addEventListener('click', akcja);
-    return b;
+    box.appendChild(b);
+    return box;
   }
 
   async function rysujPulpit() {
@@ -255,17 +278,81 @@
       pojemnik.appendChild(kafelek);
       if (p.zrodloPoczty) {
         most.pulpitPoczta(p.zrodloPoczty).then((w) => {
-          if (w && w.ok) {
-            kafelek.querySelector('.glowna').textContent = w.nieprzeczytane + ' nieprzeczytanych';
-            kafelek.querySelector('.drobne').textContent = w.tytul || adres;
+          if (!w) return;
+          if (!w.ok) {
+            if (!w.brakZrodla) kafelek.querySelector('.drobne').textContent = w.blad || 'skrzynka nie odpowiada';
+            return;
+          }
+          kafelek.querySelector('.glowna').textContent = w.nieprzeczytane + ' nieprzeczytanych';
+          kafelek.querySelector('.drobne').textContent = w.tytul || adres;
+          // Podglad naglowkow: nadawca i temat ostatnich wiadomosci.
+          const lista = Array.isArray(w.wiadomosci) ? w.wiadomosci : [];
+          if (!lista.length) return;
+          const box = document.createElement('span');
+          box.className = 'wiadomosci';
+          for (const m of lista) {
+            const wiersz = document.createElement('span');
+            wiersz.className = 'wiadomosc' + (m.nieprzeczytana ? ' nowa' : '');
+            const kto = document.createElement('span');
+            kto.className = 'kto';
+            kto.textContent = (m.nadawca || 'nieznany nadawca') + (m.data ? ' · ' + m.data : '');
+            const temat = document.createElement('span');
+            temat.className = 'temat';
+            temat.textContent = m.temat;
+            wiersz.appendChild(kto); wiersz.appendChild(temat);
+            box.appendChild(wiersz);
+          }
+          kafelek.appendChild(box);
+          if (w.adresSkrzynki) {
+            kafelek.querySelector('.wejscie-widzetu').onclick = () => most.nawiguj(w.adresSkrzynki);
           }
         });
       }
     }
 
     if (widoczne.youtube !== false) {
-      pojemnik.appendChild(widzet('YouTube', 'Otwórz', 'szybkie wejście',
-        () => most.nawiguj('https://www.youtube.com/')));
+      // Szybkie wybieranie: pole szukania od razu w kaflu i ostatnio
+      // odwiedzone filmy z historii tego konta.
+      const kafelek = widzet('YouTube', 'Szukaj', 'szybkie wybieranie',
+        () => most.nawiguj('https://www.youtube.com/'));
+      const pole = document.createElement('input');
+      pole.type = 'search';
+      pole.className = 'pole-widzetu';
+      pole.placeholder = 'Szukaj na YouTube…';
+      pole.addEventListener('click', (z) => z.stopPropagation());
+      pole.addEventListener('keydown', (z) => {
+        z.stopPropagation();
+        if (z.key !== 'Enter') return;
+        const fraza = pole.value.trim();
+        if (!fraza) return;
+        most.nawiguj('https://www.youtube.com/results?search_query='
+          + encodeURIComponent(fraza));
+      });
+      kafelek.appendChild(pole);
+      pojemnik.appendChild(kafelek);
+      if (most.historiaLista) {
+        most.historiaLista({ fraza: 'youtube.com/watch', limit: 40 }).then((wpisy) => {
+          const widziane = new Set();
+          const filmy = [];
+          for (const w of wpisy || []) {
+            if (widziane.has(w.url) || filmy.length >= 3) continue;
+            widziane.add(w.url);
+            filmy.push(w);
+          }
+          if (!filmy.length) return;
+          const box = document.createElement('span');
+          box.className = 'wiadomosci';
+          for (const f of filmy) {
+            const wiersz = document.createElement('button');
+            wiersz.className = 'odsylacz-widzetu';
+            wiersz.textContent = f.tytul || f.url;
+            wiersz.title = f.url;
+            wiersz.addEventListener('click', (z) => { z.stopPropagation(); most.nawiguj(f.url); });
+            box.appendChild(wiersz);
+          }
+          kafelek.appendChild(box);
+        });
+      }
     }
 
     if (widoczne.uslugi !== false) {

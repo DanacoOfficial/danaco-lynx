@@ -5,7 +5,16 @@
 
 'use strict';
 
+const { net } = require('electron');
+
 const { Magazyn } = require('./magazyn');
+const { dziennik } = require('./dziennik');
+
+const dz = dziennik('tarcza');
+
+/** Gorny limit domen z jednej subskrypcji - zapora na zle zrodlo. */
+const LIMIT_SUBSKRYPCJI = 200000;
+const LIMIT_POBIERANIA_MS = 20000;
 
 /** Wbudowana lista domen sledzacych i reklamowych (dopasowanie po sufiksie). */
 const DOMENY_WBUDOWANE = [
@@ -38,6 +47,11 @@ const magazyn = new Magazyn('tarcza.json', {
   zablokowaneRazem: 0,
   zablokowaneOd: 0,
   domenyLacznie: {},
+  // Subskrypcja listy domen: adres zrodla, domeny z ostatniego pobrania i czas.
+  // Sama lista wbudowana starzeje sie razem z wydaniem (audyt 16.09.2026).
+  zrodloListy: '',
+  domenyZrodla: [],
+  zrodloCzas: 0,
 });
 
 /** Licznik zablokowanych zadan per host strony (pamiec procesu, nie plik). */
@@ -50,7 +64,8 @@ function inicjuj(katalogUserData) {
 }
 
 function _przelicz() {
-  zbiorDomen = new Set([...DOMENY_WBUDOWANE, ...magazyn.dane.domenyWlasne]);
+  zbiorDomen = new Set([...DOMENY_WBUDOWANE, ...(magazyn.dane.domenyZrodla || []),
+    ...magazyn.dane.domenyWlasne]);
 }
 
 /** Host zadania pasuje do listy, gdy jest rowny domenie albo jej poddomena. */
@@ -176,6 +191,94 @@ function usunDomene(domena) {
   return true;
 }
 
+/**
+ * Domeny z tekstu listy. Rozpoznaje format hosts (`0.0.0.0 domena`), goly spis
+ * po jednej domenie w wierszu i reguly Adblocka postaci `||domena^`. Komentarze
+ * (`#`, `!`) i wpisy, ktore nie wygladaja na nazwe domeny, sa pomijane.
+ */
+function _domenyZTekstu(tekst) {
+  const wynik = new Set();
+  for (const surowy of String(tekst || '').split(/\r?\n/)) {
+    let linia = surowy.trim();
+    if (!linia || linia.startsWith('#') || linia.startsWith('!')) continue;
+    const regula = linia.match(/^\|\|([^\^/$]+)\^?/);
+    if (regula) linia = regula[1];
+    else {
+      const czesci = linia.split(/\s+/);
+      linia = czesci.length > 1 ? czesci[1] : czesci[0];
+    }
+    linia = linia.toLowerCase().replace(/^\.+|\.+$/g, '');
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(linia)) continue;
+    if (linia === 'localhost' || linia === 'local') continue;
+    wynik.add(linia);
+    if (wynik.size >= LIMIT_SUBSKRYPCJI) break;
+  }
+  return [...wynik];
+}
+
+function _pobierzTekst(url) {
+  return new Promise((rozwiaz, odrzuc) => {
+    let gotowe = false;
+    const budzik = setTimeout(() => {
+      if (!gotowe) { gotowe = true; odrzuc(new Error('przekroczony czas')); }
+    }, LIMIT_POBIERANIA_MS);
+    try {
+      const zadanie = net.request({ method: 'GET', url });
+      zadanie.on('response', (odp) => {
+        const czesci = [];
+        odp.on('data', (c) => czesci.push(c));
+        odp.on('end', () => {
+          clearTimeout(budzik);
+          if (gotowe) return;
+          gotowe = true;
+          if (odp.statusCode >= 400) { odrzuc(new Error('HTTP ' + odp.statusCode)); return; }
+          rozwiaz(Buffer.concat(czesci).toString('utf8'));
+        });
+      });
+      zadanie.on('error', (b) => {
+        clearTimeout(budzik);
+        if (!gotowe) { gotowe = true; odrzuc(b); }
+      });
+      zadanie.end();
+    } catch (b) {
+      clearTimeout(budzik);
+      if (!gotowe) { gotowe = true; odrzuc(b); }
+    }
+  });
+}
+
+/**
+ * Pobiera liste domen z adresu Operatora i podmienia nia poprzednie pobranie.
+ * Lista wbudowana i domeny wlasne zostaja - subskrypcja tylko je uzupelnia.
+ */
+async function aktualizujZeZrodla(url, terazMs) {
+  const adres = String(url || magazyn.dane.zrodloListy || '').trim();
+  if (!adres) return { ok: false, blad: 'Nie podano adresu listy.' };
+  if (!/^https?:\/\//i.test(adres)) return { ok: false, blad: 'Adres listy musi być http(s).' };
+  let tekst;
+  try { tekst = await _pobierzTekst(adres); }
+  catch (blad) { return { ok: false, blad: 'Nie udało się pobrać listy: ' + blad.message }; }
+  const domeny = _domenyZTekstu(tekst);
+  if (!domeny.length) return { ok: false, blad: 'Źródło nie zawiera domen w znanym formacie.' };
+  magazyn.dane.zrodloListy = adres;
+  magazyn.dane.domenyZrodla = domeny;
+  magazyn.dane.zrodloCzas = Number(terazMs) || Date.now();
+  magazyn.utrwal();
+  _przelicz();
+  dz.informacja('lista domen zaktualizowana:', domeny.length, 'domen z', adres);
+  return { ok: true, domen: domeny.length, zrodlo: adres, czas: magazyn.dane.zrodloCzas };
+}
+
+/** Usuwa subskrypcje: zostaje lista wbudowana i domeny wlasne. */
+function usunZrodlo() {
+  magazyn.dane.zrodloListy = '';
+  magazyn.dane.domenyZrodla = [];
+  magazyn.dane.zrodloCzas = 0;
+  magazyn.utrwal();
+  _przelicz();
+  return { ok: true };
+}
+
 function stan() {
   const lacznie = magazyn.dane.domenyLacznie || {};
   return {
@@ -186,6 +289,9 @@ function stan() {
     // Bilans od instalacji: przezywa restart programu.
     zablokowaneRazem: magazyn.dane.zablokowaneRazem || 0,
     zablokowaneOd: magazyn.dane.zablokowaneOd || 0,
+    zrodloListy: magazyn.dane.zrodloListy || '',
+    domenZeZrodla: (magazyn.dane.domenyZrodla || []).length,
+    zrodloCzas: magazyn.dane.zrodloCzas || 0,
     najczestsze: Object.entries(lacznie)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
@@ -196,4 +302,7 @@ function stan() {
 module.exports = {
   inicjuj, podepnijSesje, podsumowanie, przelaczWitryne, przelaczGlobalnie,
   dodajDomene, usunDomene, stan, czyAktywna, utrwalTeraz,
+  aktualizujZeZrodla, usunZrodlo,
+  // Wystawione do testu: rozbior listy domen nie wymaga sieci.
+  domenyZTekstu: _domenyZTekstu,
 };

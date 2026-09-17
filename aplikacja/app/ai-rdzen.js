@@ -10,6 +10,26 @@ const path = require('node:path');
 const { dziennik } = require('./dziennik');
 const dz = dziennik('ai-rdzen');
 
+/** Gdzie usluga AI trzyma token domyslny, gdy dziala na tej samej maszynie. */
+const PLIK_TOKENU = path.join(__dirname, '..', '..', 'ai', 'konfiguracja', 'token');
+
+/**
+ * Token rdzenia AI. Kolejnosc: ustawienie Operatora, zmienna srodowiskowa,
+ * plik uslugi na tej samej maszynie. W pakiecie NIE ma zadnego tokenu wpisanego
+ * na sztywno - sekret w kodzie wyciekal razem z kazdym wydaniem (audyt 16.09.2026).
+ */
+function _token(u) {
+  if (typeof u.aiToken === 'string' && u.aiToken.trim()) return u.aiToken.trim();
+  if (typeof u.rdzenToken === 'string' && u.rdzenToken.trim()) return u.rdzenToken.trim();
+  const zmienna = String(process.env.LYNX_AI_TOKEN || '').trim();
+  if (zmienna) return zmienna;
+  try {
+    const zPliku = fs.readFileSync(PLIK_TOKENU, 'utf8').trim();
+    if (zPliku) return zPliku;
+  } catch { /* usluga na innej maszynie albo brak praw do pliku */ }
+  return '';
+}
+
 const MIN_BACKOFF_MS = 1000;
 const MAX_BACKOFF_MS = 15000;
 const PING_MS = 25000;
@@ -220,7 +240,11 @@ class KlientAI {
 
   _naOtwarcie() {
     const u = this._pobierzUstawienia() || {};
-    const token = typeof u.aiToken === 'string' && u.aiToken ? u.aiToken : (u.rdzenToken || '');
+    const token = _token(u);
+    if (!token) {
+      dz.ostrzezenie('brak tokenu rdzenia AI - ustaw go na lynx://ustawienia'
+        + ' albo w zmiennej LYNX_AI_TOKEN');
+    }
     this._wyslijRamke({ typ: 'uwierzytelnij', token, klient: 'danaco-lynx' });
     this._uruchomPing();
   }

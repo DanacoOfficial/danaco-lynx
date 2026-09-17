@@ -142,6 +142,22 @@
       }
 
       const akcje = document.createElement('div'); akcje.className = 'akcje';
+
+      // Okno akcji i strona opcji rozszerzenia - otwierane w karcie przegladarki.
+      if (w.zaladowane && w.akcja && w.akcja.okno) {
+        const b = document.createElement('button');
+        b.textContent = 'Otwórz panel';
+        b.title = w.akcja.tytul || w.nazwa;
+        b.addEventListener('click', () => api.rozszOtworz(w.sciezka, 'akcja'));
+        akcje.appendChild(b);
+      }
+      if (w.zaladowane && w.stronaOpcji) {
+        const b = document.createElement('button');
+        b.textContent = 'Opcje';
+        b.addEventListener('click', () => api.rozszOtworz(w.sciezka, 'opcje'));
+        akcje.appendChild(b);
+      }
+
       const usun = document.createElement('button'); usun.className = 'usun';
       usun.textContent = w.wbudowane ? 'Wyłącz trwale' : 'Usuń';
       usun.addEventListener('click', async () => {

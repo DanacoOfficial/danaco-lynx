@@ -45,6 +45,11 @@ contextBridge.exposeInMainWorld('lynx', {
     stan: () => ipcRenderer.invoke('narzedzia:stan'),
     inspekcja: (x, y) => ipcRenderer.invoke('narzedzia:inspekcja', x, y),
   },
+  // Rozszerzenia: powloka pokazuje ich przyciski akcji na pasku narzedzi.
+  rozszerzenia: {
+    lista: () => ipcRenderer.invoke('rozsz:lista'),
+    otworz: (sciezka, rodzaj) => ipcRenderer.invoke('rozsz:otworz', sciezka, rodzaj),
+  },
   konta: {
     lista: () => ipcRenderer.invoke('konta:lista'),
     aktywne: () => ipcRenderer.invoke('konta:aktywne'),
@@ -158,6 +163,8 @@ contextBridge.exposeInMainWorld('lynx', {
     przelaczWitryne: () => ipcRenderer.invoke('tarcza:przelacz-witryne'),
     przelaczGlobalnie: () => ipcRenderer.invoke('tarcza:przelacz-globalnie'),
     stan: () => ipcRenderer.invoke('tarcza:stan'),
+    aktualizujListe: (url) => ipcRenderer.invoke('tarcza:aktualizuj-liste', url),
+    usunZrodlo: () => ipcRenderer.invoke('tarcza:usun-zrodlo'),
   },
 
   mieszanaTresc: () => ipcRenderer.invoke('strona:mieszana-tresc'),

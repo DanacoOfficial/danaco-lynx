@@ -109,11 +109,41 @@ async function poczta(adresJson) {
   try {
     const dane = await _pobierzJson(url);
     const liczba = Number(dane.nieprzeczytane != null ? dane.nieprzeczytane : dane.unread);
-    if (!Number.isFinite(liczba)) return { ok: false, blad: 'Źródło nie podało pola „nieprzeczytane”.' };
-    return { ok: true, nieprzeczytane: liczba, tytul: String(dane.tytul || dane.title || '') };
+    const wiadomosci = _wiadomosci(dane);
+    if (!Number.isFinite(liczba) && !wiadomosci.length) {
+      return { ok: false, blad: 'Źródło nie podało pola „nieprzeczytane” ani listy wiadomości.' };
+    }
+    return {
+      ok: true,
+      nieprzeczytane: Number.isFinite(liczba) ? liczba : wiadomosci.length,
+      tytul: String(dane.tytul || dane.title || ''),
+      wiadomosci,
+      adresSkrzynki: /^https?:\/\//i.test(String(dane.skrzynka || dane.mailbox || ''))
+        ? String(dane.skrzynka || dane.mailbox) : '',
+    };
   } catch (blad) {
     return { ok: false, blad: 'Skrzynka nie odpowiada: ' + blad.message };
   }
+}
+
+/** Ile wiadomosci pokazuje podglad skrzynki na pulpicie. */
+const LIMIT_WIADOMOSCI = 5;
+
+/**
+ * Lista wiadomosci ze zrodla: `wiadomosci` albo `messages`, kazda z nadawca,
+ * tematem i data. Tresci nie bierzemy - podglad ma byc naglowkiem, nie klientem
+ * poczty. Pola skracamy, zeby zle zrodlo nie wysypalo kafla dluga linia.
+ */
+function _wiadomosci(dane) {
+  const zrodlo = Array.isArray(dane.wiadomosci) ? dane.wiadomosci
+    : (Array.isArray(dane.messages) ? dane.messages : []);
+  return zrodlo.slice(0, LIMIT_WIADOMOSCI).map((w) => ({
+    nadawca: String(w.nadawca || w.from || '').slice(0, 120),
+    temat: String(w.temat || w.subject || '(bez tematu)').slice(0, 160),
+    data: String(w.data || w.date || '').slice(0, 40),
+    nieprzeczytana: w.nieprzeczytana != null ? Boolean(w.nieprzeczytana)
+      : (w.unread != null ? Boolean(w.unread) : true),
+  }));
 }
 
 module.exports = { pogoda, poczta };

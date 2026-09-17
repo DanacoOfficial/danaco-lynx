@@ -37,6 +37,9 @@ function swiezyModul(nazwa) {
 
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-test-'));
 
+// Sprawdzenia, ktore konczą się obietnicą - podsumowanie czeka na nie.
+const zadania = [];
+
 // --- magazyn -----------------------------------------------------------------
 console.log('magazyn.js');
 {
@@ -263,6 +266,37 @@ console.log('blokada.js');
     blokada.przelaczWitryne('https://przyklad.test/'); // przywrocenie stanu
   });
 
+  test('lista domen z formatu hosts, spisu i regul Adblocka', () => {
+    const domeny = blokada.domenyZTekstu([
+      '# komentarz',
+      '! komentarz Adblocka',
+      '0.0.0.0 sledzacy-jeden.test',
+      'sledzacy-dwa.test',
+      '||sledzacy-trzy.test^',
+      '127.0.0.1 localhost',
+      'to nie jest domena',
+      'sledzacy-dwa.test',
+    ].join('\n'));
+    assert.deepEqual(domeny.sort(),
+      ['sledzacy-dwa.test', 'sledzacy-jeden.test', 'sledzacy-trzy.test']);
+  });
+
+  // Adres innego protokolu jest odrzucany przed jakimkolwiek pobraniem, wiec
+  // sprawdzenie nie potrzebuje sieci ani atrapy `net`.
+  zadania.push(blokada.aktualizujZeZrodla('ftp://przyklad.test/lista.txt')
+    .then((w) => {
+      test('subskrypcja odrzuca adres bez http(s)', () => {
+        assert.equal(w.ok, false);
+        assert.match(w.blad, /http/);
+      });
+    }));
+
+  test('usuniecie subskrypcji zostawia liste wbudowana', () => {
+    assert.equal(blokada.usunZrodlo().ok, true);
+    assert.ok(blokada.stan().liczbaDomen > 0);
+    assert.equal(blokada.stan().zrodloListy, '');
+  });
+
   test('wlasna domena jest walidowana i dopisywana do listy', () => {
     assert.equal(blokada.dodajDomene('nie jest domena'), false);
     assert.equal(blokada.dodajDomene('sledzacy.przyklad.pl'), true);
@@ -406,7 +440,9 @@ console.log('dane.js');
   });
 }
 
-console.log('\nZaliczone sprawdzenia: ' + zaliczone);
-console.log('Katalog danych testowych: ' + katalog);
-if (process.exitCode) console.log('SA BLEDY');
-else console.log('WSZYSTKO PRZESZLO');
+Promise.all(zadania).then(() => {
+  console.log('\nZaliczone sprawdzenia: ' + zaliczone);
+  console.log('Katalog danych testowych: ' + katalog);
+  if (process.exitCode) console.log('SA BLEDY');
+  else console.log('WSZYSTKO PRZESZLO');
+});

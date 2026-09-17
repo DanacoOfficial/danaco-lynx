@@ -28,6 +28,20 @@
       color: var(--dn-tekst-3); border-bottom: 1px solid var(--dn-obrys); padding-bottom: 6px; margin-bottom: 6px; }
     .wpis { display: flex; align-items: center; gap: 14px; padding: 9px 12px; border-radius: 8px; }
     .wpis:hover { background: var(--dn-powierzchnia); }
+    .wpis:focus-within { background: var(--dn-powierzchnia); }
+    .wpis .tresc:focus-visible { outline: 2px solid var(--dn-akcent-txt); outline-offset: 2px; }
+    .wpis:focus-within .usun { opacity: 1; }
+    .uwaga { margin-top: 16px; padding: 10px 14px; border: 1px dashed var(--dn-obrys);
+      border-radius: 8px; color: var(--dn-tekst-3); font-size: 13px; }
+    #pasek-cofniecia { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+      background: var(--dn-powierzchnia-2); border: 1px solid var(--dn-obrys); border-radius: 10px;
+      padding: 10px 14px; display: none; align-items: center; gap: 12px; z-index: 9; }
+    #pasek-cofniecia[data-widoczny] { display: flex; }
+    dialog { background: var(--dn-powierzchnia); color: var(--dn-tekst); border: 1px solid var(--dn-obrys);
+      border-radius: 12px; padding: 20px 22px; max-width: 420px; }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    dialog p { margin-bottom: 16px; }
+    .rzad-akcji { display: flex; justify-content: flex-end; gap: 10px; }
     .wpis .czas { color: var(--dn-tekst-3); font-size: 12px; width: 52px; flex: none; }
     .wpis .tresc { flex: 1; overflow: hidden; cursor: pointer; }
     .wpis .tytul { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -50,6 +64,19 @@
     <button id="wyczysc" class="niebezpieczny">Wyczyść</button>
   </header>
   <main id="lista"><div class="pusto">Wczytywanie…</div></main>
+
+  <div id="pasek-cofniecia" role="status">
+    <span id="tekst-cofniecia"></span>
+    <button id="cofnij">Przywróć</button>
+  </div>
+
+  <dialog id="okno-czyszczenia" aria-labelledby="tytul-czyszczenia">
+    <p id="tytul-czyszczenia"></p>
+    <div class="rzad-akcji">
+      <button id="anuluj-czyszczenie">Anuluj</button>
+      <button id="potwierdz-czyszczenie" class="niebezpieczny">Wyczyść</button>
+    </div>
+  </dialog>
 
   <script>
     const api = window.lynxWewnetrzne || {};
@@ -87,26 +114,78 @@
         wpis.appendChild(czas);
 
         const tresc = document.createElement('div'); tresc.className = 'tresc'; tresc.title = w.url;
+        tresc.tabIndex = 0;
+        tresc.setAttribute('role', 'link');
         const tytul = document.createElement('div'); tytul.className = 'tytul'; tytul.textContent = w.tytul || w.url;
         const adres = document.createElement('div'); adres.className = 'adres'; adres.textContent = w.url;
         tresc.appendChild(tytul); tresc.appendChild(adres);
-        tresc.addEventListener('click', () => api.nawiguj && api.nawiguj(w.url));
+        // Ctrl/Shift/srodkowy przycisk otwieraja w nowej karcie - tak jak w kazdej
+        // przegladarce; Enter otwiera, Delete usuwa wpis bez uzycia myszy.
+        const otworz = (nowa) => {
+          if (nowa && api.nowaKarta) api.nowaKarta(w.url);
+          else if (api.nawiguj) api.nawiguj(w.url);
+        };
+        tresc.addEventListener('click', (e) => otworz(e.ctrlKey || e.metaKey || e.shiftKey));
+        tresc.addEventListener('auxclick', (e) => { if (e.button === 1) otworz(true); });
+        tresc.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); otworz(e.ctrlKey || e.shiftKey); }
+          else if (e.key === 'Delete') { e.preventDefault(); usunWpis(w); }
+        });
         wpis.appendChild(tresc);
 
         const usun = document.createElement('button'); usun.className = 'usun'; usun.textContent = '✕';
         usun.title = 'Usuń wpis';
-        usun.addEventListener('click', async () => { await api.historiaUsun(w.id); odswiez(); });
+        usun.setAttribute('aria-label', 'Usuń wpis: ' + (w.tytul || w.url));
+        usun.addEventListener('click', () => usunWpis(w));
         wpis.appendChild(usun);
 
         listaEl.appendChild(wpis);
       }
     }
 
+    const LIMIT = 1000;
+
     async function odswiez() {
       if (!api.historiaLista) return;
-      const wpisy = await api.historiaLista({ fraza: szukajEl.value.trim(), limit: 1000 });
+      const wpisy = await api.historiaLista({ fraza: szukajEl.value.trim(), limit: LIMIT });
       renderuj(wpisy);
+      // Lista jest obcinana - bez tej notki wyglada jak cala historia.
+      if (wpisy && wpisy.length >= LIMIT) {
+        const u = document.createElement('div');
+        u.className = 'uwaga';
+        u.textContent = 'Pokazano ' + LIMIT + ' najnowszych wpisów. Starsze są w historii, '
+          + 'ale trafią na listę dopiero po zawężeniu wyszukiwaniem.';
+        listaEl.appendChild(u);
+      }
     }
+
+    // Usuniecie pojedynczego wpisu z mozliwoscia cofniecia: proces glowny oddaje
+    // usuniety wpis, a pasek na dole pozwala go wstawic z powrotem.
+    const pasek = document.getElementById('pasek-cofniecia');
+    const tekstCofniecia = document.getElementById('tekst-cofniecia');
+    let doPrzywrocenia = null;
+    let znikaniePaska = null;
+
+    async function usunWpis(w) {
+      const usuniety = await api.historiaUsun(w.id);
+      doPrzywrocenia = usuniety && usuniety.url ? usuniety : { ...w };
+      tekstCofniecia.textContent = 'Usunięto: ' + (w.tytul || w.url);
+      pasek.dataset.widoczny = '1';
+      clearTimeout(znikaniePaska);
+      znikaniePaska = setTimeout(() => { delete pasek.dataset.widoczny; doPrzywrocenia = null; }, 12000);
+      await odswiez();
+      // Fokus nie moze przepasc razem z usunietym wierszem.
+      const cel = listaEl.querySelector('.wpis .tresc') || document.getElementById('cofnij');
+      if (cel) cel.focus();
+    }
+
+    document.getElementById('cofnij').addEventListener('click', async () => {
+      if (!doPrzywrocenia || !api.historiaPrzywroc) return;
+      await api.historiaPrzywroc(doPrzywrocenia);
+      doPrzywrocenia = null;
+      delete pasek.dataset.widoczny;
+      odswiez();
+    });
 
     let czasownik = null;
     szukajEl.addEventListener('input', () => { clearTimeout(czasownik); czasownik = setTimeout(odswiez, 150); });
@@ -124,9 +203,35 @@
       return null;
     }
 
-    document.getElementById('wyczysc').addEventListener('click', async () => {
+    // Czyszczenie historii jest nieodwracalne, wiec wymaga potwierdzenia w oknie
+    // dialogowym (wczesniej jedno klikniecie kasowalo cala historie).
+    const okno = document.getElementById('okno-czyszczenia');
+    const opisZakresu = {
+      godzina: 'wpisy z ostatniej godziny', dzis: 'wpisy z dzisiaj',
+      tydzien: 'wpisy z ostatniego tygodnia', wszystko: 'CAŁĄ historię przeglądania',
+    };
+
+    document.getElementById('wyczysc').addEventListener('click', () => {
       const zakres = document.getElementById('zakres').value;
-      await api.historiaWyczysc(odKiedy(zakres));
+      document.getElementById('tytul-czyszczenia').textContent =
+        'Usunąć ' + (opisZakresu[zakres] || zakres) + '? Tego nie można cofnąć.';
+      okno.showModal();
+      document.getElementById('potwierdz-czyszczenie').focus();
+    });
+
+    document.getElementById('anuluj-czyszczenie').addEventListener('click', () => okno.close());
+    document.getElementById('potwierdz-czyszczenie').addEventListener('click', async () => {
+      okno.close();
+      const zakres = document.getElementById('zakres').value;
+      const w = await api.historiaWyczysc(odKiedy(zakres));
+      tekstCofniecia.textContent = 'Usunięto wpisów: ' + ((w && w.usuniete) || 0)
+        + ' — czyszczenia nie da się cofnąć.';
+      document.getElementById('cofnij').style.display = 'none';
+      pasek.dataset.widoczny = '1';
+      setTimeout(() => {
+        delete pasek.dataset.widoczny;
+        document.getElementById('cofnij').style.display = '';
+      }, 6000);
       odswiez();
     });
     odswiez();

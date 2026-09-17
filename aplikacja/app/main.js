@@ -346,6 +346,10 @@ function utworzOkno() {
       doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
       konsola: () => przelaczKonsole(true),
+      podzial: (id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null),
+      zakladka: () => przelaczZakladkeAktywnej(),
+      zrzut: () => zrzuty.zrzut(karty && karty.aktywnaTresc(), {}),
+      pdf: () => zrzuty.doPdf(karty && karty.aktywnaTresc()),
     }),
     // Zamkniecie karty zwalnia jej bufor podgladu sieci.
     zwolnijBufory: (idTresci) => siec.wyczysc(idTresci),
@@ -710,13 +714,19 @@ function zarejestrujIpc() {
     }
     // Wartosci skracamy: panel ma pokazac, co lezy w magazynie, a nie
     // przeciagac przez IPC kilku megabajtow stanu aplikacji webowej.
-    const odczyt = `(() => { const zbierz = (m) => { try { return Object.keys(m)
-        .slice(0, 200).map((k) => ({ nazwa: k, wartosc: String(m.getItem(k)).slice(0, 300) })); }
-      catch (e) { return []; } };
+    // Liczba wszystkich kluczy wraca osobno, zeby panel mogl napisac, ze lista
+    // jest obcieta - inaczej 200 pozycji wyglada jak caly magazyn strony.
+    const odczyt = `(() => { const zbierz = (m) => { try { const k = Object.keys(m);
+        return { ile: k.length, wpisy: k.slice(0, 200)
+          .map((n) => ({ nazwa: n, wartosc: String(m.getItem(n)).slice(0, 300) })) }; }
+      catch (e) { return { ile: 0, wpisy: [] }; } };
       return { lokalny: zbierz(localStorage), sesyjny: zbierz(sessionStorage) }; })()`;
-    let magazyny = { lokalny: [], sesyjny: [] };
+    let magazyny = { lokalny: { ile: 0, wpisy: [] }, sesyjny: { ile: 0, wpisy: [] } };
     try { magazyny = await wc.executeJavaScript(odczyt, true); } catch { /* strona bez magazynu */ }
-    return { url, ciastka, lokalny: magazyny.lokalny || [], sesyjny: magazyny.sesyjny || [] };
+    const l = magazyny.lokalny || { ile: 0, wpisy: [] };
+    const se = magazyny.sesyjny || { ile: 0, wpisy: [] };
+    return { url, ciastka, lokalny: l.wpisy || [], sesyjny: se.wpisy || [],
+      lokalnyOgolem: l.ile || 0, sesyjnyOgolem: se.ile || 0, limitKluczy: 200 };
   });
   ipcMain.handle('magazyn-strony:usun', async (_zd, rodzaj, nazwa) => {
     const wc = karty && karty.aktywnaTresc();
@@ -830,7 +840,9 @@ function zarejestrujIpc() {
 
   // Historia przegladania
   ipcMain.handle('historia:lista', (_zd, opcje) => historia.lista(opcje || {}));
+  // Zwraca usuniety wpis, zeby strona mogla zaproponowac cofniecie.
   ipcMain.handle('historia:usun', (_zd, id) => historia.usun(id));
+  ipcMain.handle('historia:przywroc', (_zd, wpis) => historia.wstaw(wpis));
   ipcMain.handle('historia:wyczysc', (_zd, odKiedy) => historia.wyczysc(odKiedy));
 
   // Zakladki
@@ -884,6 +896,19 @@ function zarejestrujIpc() {
   ipcMain.handle('rozsz:stan-warstwy', () => rozszerzenia.stanWarstwy());
   ipcMain.handle('rozsz:wlacz', (_zd, sciezka) => rozszerzenia.wlacz(String(sciezka || '')));
   ipcMain.handle('rozsz:wylacz', (_zd, sciezka) => rozszerzenia.wylacz(String(sciezka || '')));
+  // Otwarcie strony rozszerzenia: okna akcji albo strony opcji. Bez tego
+  // rozszerzenia dawalo sie tylko wlaczyc, nie dawalo sie ich uzyc.
+  ipcMain.handle('rozsz:otworz', async (_zd, sciezka, rodzaj) => {
+    const adres = rozszerzenia.adresStrony(String(sciezka || ''),
+      rodzaj === 'opcje' ? 'opcje' : 'akcja');
+    if (!adres) {
+      return { ok: false, blad: rodzaj === 'opcje'
+        ? 'To rozszerzenie nie ma strony opcji.'
+        : 'To rozszerzenie nie ma okna akcji.' };
+    }
+    if (karty) karty.nowaKarta(adres);
+    return { ok: true, adres };
+  });
   ipcMain.handle('rozsz:usun', (_zd, sciezka) => rozszerzenia.usun(String(sciezka || '')));
   ipcMain.handle('rozsz:zaladuj-rozpakowane', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
@@ -1011,6 +1036,10 @@ function zarejestrujIpc() {
   });
   ipcMain.handle('tarcza:dodaj-domene', (_zd, domena) => blokada.dodajDomene(domena));
   ipcMain.handle('tarcza:usun-domene', (_zd, domena) => blokada.usunDomene(domena));
+  // Subskrypcja listy domen: lista wbudowana starzeje sie razem z wydaniem.
+  ipcMain.handle('tarcza:aktualizuj-liste', (_zd, url) =>
+    blokada.aktualizujZeZrodla(String(url || ''), Date.now()));
+  ipcMain.handle('tarcza:usun-zrodlo', () => blokada.usunZrodlo());
 
   // Uprawnienia stron
   ipcMain.handle('uprawnienia:lista', () => uprawnienia.lista());

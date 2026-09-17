@@ -8,8 +8,12 @@ export function inicjuj(wezel) { pojemnik = wezel; }
 
 export function pokaz(tekst, rodzaj) {
   if (!pojemnik || !tekst) return;
-  while (pojemnik.children.length >= MAKS_JEDNOCZESNIE) {
-    pojemnik.removeChild(pojemnik.firstChild);
+  // Pytania wymagajace decyzji (uprawnienie strony, zapis hasla) sa oznaczone
+  // jako trwale i NIE licza sie do limitu: wczesniej cztery kolejne zwykle
+  // powiadomienia wypychaly nierozstrzygniete pytanie z ekranu (audyt 16.09.2026).
+  const usuwalne = () => Array.from(pojemnik.children).filter((w) => !w.dataset.trwale);
+  while (usuwalne().length >= MAKS_JEDNOCZESNIE) {
+    pojemnik.removeChild(usuwalne()[0]);
   }
   const wezel = document.createElement('div');
   wezel.className = 'powiadomienie' + (rodzaj && rodzaj !== 'zwykle' ? ' ' + rodzaj : '');

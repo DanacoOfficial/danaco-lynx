@@ -38,6 +38,12 @@ function podepnij(wc, akcje) {
         label: 'Otwórz w nowej karcie',
         click: () => akcje.nowaKarta(dane.linkURL),
       });
+      if (typeof akcje.podzial === 'function') {
+        dodaj({
+          label: 'Otwórz w widoku dzielonym',
+          click: () => akcje.podzial(akcje.nowaKarta(dane.linkURL, { wTle: true })),
+        });
+      }
       dodaj({
         label: 'Otwórz w karcie prywatnej',
         click: () => akcje.nowaKarta(dane.linkURL, { prywatna: true }),
@@ -127,6 +133,32 @@ function podepnij(wc, akcje) {
     dodaj({ label: 'Odśwież', click: () => wc.reload() });
     rozdzielnik();
     dodaj({ label: 'Kopiuj adres strony', click: () => clipboard.writeText(wc.getURL()) });
+    // Zakladka, zrzut i wydruk sa w menu glownym i na skrotach - prawy przycisk
+    // to najkrotsza droga do nich przy samej stronie.
+    // Okno witryny-aplikacji nie ma paska zakladek ani modulu zrzutow karty,
+    // wiec te pozycje pojawiaja sie tylko tam, gdzie dzialaja.
+    if (typeof akcje.zakladka === 'function') {
+      dodaj({ label: 'Dodaj/usuń zakładkę', click: () => akcje.zakladka() });
+    }
+    if (typeof akcje.zrzut === 'function') {
+      dodaj({
+        label: 'Zrzut strony',
+        click: async () => {
+          const w = await akcje.zrzut();
+          akcje.powiadom(w && w.ok ? 'Zapisano zrzut strony.' : 'Zrzut się nie udał.');
+        },
+      });
+    }
+    if (typeof akcje.pdf === 'function') {
+      dodaj({
+        label: 'Zapisz stronę jako PDF',
+        click: async () => {
+          const w = await akcje.pdf();
+          akcje.powiadom(w && w.ok ? 'Zapisano wydruk PDF.' : 'Wydruk się nie udał.');
+        },
+      });
+    }
+    dodaj({ label: 'Drukuj…', click: () => wc.print({}) });
     dodaj({ label: 'Streść w Danaco AI', click: () => akcje.doAI(null, wc) });
     rozdzielnik();
     dodaj({

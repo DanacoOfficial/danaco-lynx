@@ -186,10 +186,16 @@ i zamykanie na prawo.
 ### Menu podręczne strony
 
 `menu-strony.js` buduje menu z tego, w co Operator kliknął. Odsyłacz: otwarcie
-w nowej karcie, w karcie prywatnej, skopiowanie adresu, otwarcie w domyślnej
-przeglądarce. Obraz: otwarcie, skopiowanie adresu, zapis. Pole edycyjne:
-komplet operacji schowka. Zawsze: nawigacja, odświeżenie, skopiowanie adresu
-strony i zbadanie elementu.
+w nowej karcie, **w widoku dzielonym**, w karcie prywatnej, skopiowanie adresu,
+otwarcie w domyślnej przeglądarce. Obraz: otwarcie, skopiowanie adresu, zapis.
+Pole edycyjne: komplet operacji schowka. Zawsze: nawigacja, odświeżenie,
+skopiowanie adresu strony, **dodanie lub zdjęcie zakładki**, **zrzut strony**,
+**wydruk do PDF**, **drukowanie**, podejrzenie źródła, zbadanie elementu
+i konsola strony.
+
+Pozycje zależne od kontekstu okna pojawiają się tylko tam, gdzie działają:
+okno witryny-aplikacji nie ma paska zakładek ani widoku dzielonego, więc nie
+dostaje tych trzech pozycji — menu sprawdza obecność akcji, a nie nazwę okna.
 
 Przy **zaznaczonym tekście** dochodzą pozycje Danaco: wyszukanie frazy w wybranej
 wyszukiwarce, **wyszukanie w Danaco LEX**, **wyjaśnienie w panelu Danaco AI**
@@ -235,6 +241,20 @@ Strona przestrzeni ma dwa przyciski: **Dołóż karty** (dawne zachowanie) oraz
 **Przełącz na tę przestrzeń**, które po odtworzeniu zestawu zamyka pozostałe
 karty (przypięte zostają). Bez tego przestrzeń tylko dosypywała karty do stosu
 i nie była zmianą kontekstu (audyt 16.09.2026).
+
+### Token rdzenia AI nie jest wpisany w pakiet
+
+Do wydania nie trafia żaden sekret. `ai-rdzen.js` rozstrzyga token w tej
+kolejności: ustawienie Operatora (`aiToken` z `lynx://ustawienia`, pole hasłowe),
+zmienna środowiskowa `LYNX_AI_TOKEN`, a na maszynie z usługą — plik
+`ai/konfiguracja/token` (prawa 0600/0640, właściciel usługi). Brak tokenu jest
+zapisywany w dzienniku jako ostrzeżenie z instrukcją, a nie cichą odmową
+połączenia. Wcześniej `ustawienia.js` miał token operatora jako wartość
+domyślną, więc każde wydanie rozdawało działający sekret (audyt 16.09.2026).
+
+Kanał do rdzenia idzie po `ws://` bez TLS **świadomie**: usługa nasłuchuje
+wyłącznie na `127.0.0.1` i na adresie WireGuard `10.66.0.1`, a `0.0.0.0` jest
+twardo odrzucane w `serwer.py`. Ruch nie opuszcza pętli zwrotnej ani tunelu.
 
 ### Przeniesienie pracy na inny komputer
 
@@ -323,9 +343,19 @@ w powłoce), motyw, widoczność przycisków wstążki oraz układ pulpitu
 Strona startowa czyta personalizację konta i pokazuje widżety: **pogodę**
 (open-meteo, bez klucza; zapytanie zawiera wyłącznie nazwę miasta, odpowiedź
 trzymana 15 minut), **skrzynkę** (kafel wejścia, a przy podanym własnym źródle
-JSON `{"nieprzeczytane": N}` także licznik), **YouTube** i **usługi Danaco**.
+JSON także licznik i podgląd nagłówków), **YouTube** i **usługi Danaco**.
 Po dane z sieci chodzi proces główny (`pulpit.js`) — strony `lynx://` mają CSP
 bez połączeń wychodzących.
+
+Źródło poczty to adres http(s) zwracający JSON. Rozpoznawane pola (polskie
+i angielskie nazwy równoważne): `nieprzeczytane`/`unread` — licznik,
+`tytul`/`title` — podpis kafla, `skrzynka`/`mailbox` — adres do otwarcia po
+kliknięciu, `wiadomosci`/`messages` — lista, z której kafel bierze **pięć**
+pierwszych pozycji i pokazuje `nadawca`/`from`, `temat`/`subject`,
+`data`/`date` oraz `nieprzeczytana`/`unread`. Treści wiadomości podglądem nie
+są pobierane; pola są skracane (nadawca 120, temat 160, data 40 znaków), żeby
+błędne źródło nie rozsadziło kafla. Brak obu pól — licznika i listy — jest
+raportowany na kaflu jako błąd źródła, nie milczeniem.
 
 ### Naprawy po audycie wielomodułowym (16.09.2026)
 
@@ -437,8 +467,20 @@ dałoby się tego cofnąć. Licznik per witryna zasila odznakę na pasku i stron
 `lynx://tarcza`. Tarczę można wyłączyć na pojedynczej witrynie.
 
 Świadome ograniczenie: to blokada po nazwie domeny, nie pełny silnik reguł
-EasyList. Odcina najczęstsze moduły śledzące i nie wymaga pobierania ani
-utrzymywania zewnętrznych list.
+EasyList. Odcina najczęstsze moduły śledzące i **domyślnie** nie wymaga
+pobierania niczego z sieci.
+
+**Subskrypcja listy (opcjonalna).** Lista wbudowana starzeje się razem
+z wydaniem, więc Operator może podać w `lynx://tarcza` adres http(s) listy
+domen. Rozbiór rozpoznaje trzy formaty w jednym pliku: hosts
+(`0.0.0.0 domena`), goły spis po jednej domenie w wierszu i reguły Adblocka
+`||domena^`; komentarze `#` i `!`, `localhost` oraz wpisy niebędące nazwą domeny
+są pomijane, a jedno źródło wnosi najwyżej 200 000 domen. Pobranie zastępuje
+**tylko** poprzednie pobranie — lista wbudowana i domeny własne zostają;
+`tarcza.json` trzyma adres, domeny i czas pobrania, a strona pokazuje wszystkie
+trzy. Usunięcie subskrypcji zostawia sam stan wyjściowy. Źródło bez ani jednej
+rozpoznanej domeny jest odrzucane z komunikatem, żeby błędny adres nie wyglądał
+jak pusta, ale skuteczna lista.
 
 **Bilans trwały.** Licznik zablokowanych żądań per witryna zostaje w pamięci
 procesu (jest chwilowy), ale sumaryczny dorobek tarczy — liczba żądań, data
@@ -625,6 +667,36 @@ zmiennej) nie. Badany jest tekst HTML, atrybuty `title`, `aria-label`
 i `placeholder` oraz napisy w skryptach zawierające spację — pojedyncze słowo
 bez spacji to zwykle identyfikator, nie zdanie.
 
+### Pytania o decyzję nie znikają
+
+Warstwa powiadomień trzyma maksymalnie cztery komunikaty i najstarszy wypada,
+gdy przychodzi piąty. Pytania wymagające rozstrzygnięcia — zgoda na uprawnienie
+strony i propozycja zapisu hasła — dostają `data-trwale="1"`, nie liczą się do
+tego limitu i nie mają wyłącznika czasowego: zostają, dopóki człowiek nie
+kliknie jednej z odpowiedzi. Wcześniej cztery kolejne zwykłe powiadomienia
+wypychały nierozstrzygnięte pytanie z ekranu i decyzja przepadała po cichu
+(audyt 16.09.2026). Węzeł pytania ma `role="alertdialog"` z etykietą z treści,
+a fokus wchodzi na przycisk główny — ale tylko wtedy, gdy człowiek nie pisze
+właśnie w polu tekstowym. `window.lynxPowloka` udostępnia te same dwie funkcje
+(`pytanie`, `powiadom`) przeglądowi maszynowemu.
+
+### Pierścień fokusu paska adresu
+
+Samo `#pole-adresu` ma `outline: none`, więc cały wskaźnik fokusu niesie
+`#omnibox:focus-within`: obramowanie akcentem, cień i **dodatkowo** `outline`
+2 px, a przy `forced-colors: active` obrys w barwie `Highlight`. Bez tego
+wskaźnik ginął przy wymuszonych barwach systemowych.
+
+### Rozszerzenia da się użyć, nie tylko włączyć
+
+`rozszerzenia.js` czyta z manifestu przycisk akcji (`action`, `browser_action`,
+`page_action` — tytuł, ikona, `default_popup`) oraz stronę opcji i podaje je
+w `lista()`. `adresStrony(sciezka, rodzaj)` składa z tego adres
+`chrome-extension://<id>/<plik>`, a `rozsz:otworz` otwiera go w karcie. Powłoka
+rysuje po jednym przycisku na pasku narzędzi w `#akcje-rozszerzen` dla każdego
+załadowanego rozszerzenia z oknem akcji. Wcześniej rozszerzenie dawało się
+wyłącznie włączyć i wyłączyć (audyt 16.09.2026).
+
 ## 6. Strony wewnętrzne
 
 **Most jest zawężany per strona.** `preload-karta.js` trzyma spis `ZAKRESY`:
@@ -640,6 +712,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 
 | Adres | Zawartość |
 |---|---|
+| `lynx://historia` | historia z wyszukiwaniem; wiersze w kolejności Tab (`role="link"`), Enter/Ctrl+Enter/Ctrl+klik/środkowy przycisk otwierają w nowej karcie, Delete usuwa wpis z paskiem „Przywróć" (12 s), czyszczenie tylko po potwierdzeniu w oknie dialogowym, notka gdy lista obcięta do 1000 wpisów |
 | `lynx://start` | nazwa produktu, wyszukiwarka, zegar, kafle zakładek, najczęstszych i listy do przeczytania |
 | `lynx://czytnik` | tryb czytnika: skalowanie tekstu, zapis do notatek i listy |
 | `lynx://notatki` | notatnik z etykietami + lista do przeczytania |
@@ -654,7 +727,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://danaco` | usługi Grupy Danaco z bieżącą dostępnością (Hub, LEX, Mail, witryna, rdzenie AI i Pilota) |
 | `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
 | `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge |
-| `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery |
+| `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery; strona rozszerzeń daje „Otwórz panel" (okno akcji z manifestu) i „Opcje" (`options_ui.page`/`options_page`) |
 | `lynx://ustawienia` | ustawienia w sześciu sekcjach ze spisem bocznym |
 | `lynx://skroty` | pełen wykaz skrótów klawiszowych |
 | `lynx://informacje` | o programie, wersje, prywatność |

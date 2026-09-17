@@ -218,6 +218,10 @@ function lista() {
       uprawnienia: Array.isArray(m.permissions) ? m.permissions : [],
       uprawnieniaHostow: Array.isArray(m.host_permissions) ? m.host_permissions : [],
       uprawnieniaOpcjonalne: Array.isArray(m.optional_permissions) ? m.optional_permissions : [],
+      // Przycisk akcji i strona opcji z manifestu - bez tego rozszerzenie
+      // dawalo sie wlaczyc, ale nie dawalo sie go uzyc ani skonfigurowac.
+      akcja: _akcja(m),
+      stronaOpcji: _stronaOpcji(m),
       wlaczone: w.wlaczone !== false,
       zaladowane: w.zaladowane,
       wbudowane: w.wbudowane,
@@ -227,6 +231,44 @@ function lista() {
   // Wbudowane najpierw, potem alfabetycznie.
   out.sort((a, b) => (Number(b.wbudowane) - Number(a.wbudowane)) || a.nazwa.localeCompare(b.nazwa, 'pl'));
   return out;
+}
+
+/** Przycisk akcji z manifestu (MV3 `action`, MV2 `browser_action`/`page_action`). */
+function _akcja(m) {
+  const a = m.action || m.browser_action || m.page_action;
+  if (!a) return null;
+  const ikony = a.default_icon;
+  let ikona = null;
+  if (typeof ikony === 'string') ikona = ikony;
+  else if (ikony && typeof ikony === 'object') {
+    const klucze = Object.keys(ikony).sort((x, y) => Number(y) - Number(x));
+    if (klucze.length) ikona = ikony[klucze[0]];
+  }
+  return {
+    tytul: a.default_title || m.name || '',
+    okno: a.default_popup || null,
+    ikona,
+  };
+}
+
+/** Strona opcji z manifestu (`options_ui.page` albo stare `options_page`). */
+function _stronaOpcji(m) {
+  if (m.options_ui && m.options_ui.page) return String(m.options_ui.page);
+  if (m.options_page) return String(m.options_page);
+  return null;
+}
+
+/**
+ * Adres strony rozszerzenia (okno akcji albo opcje) gotowy do otwarcia w karcie.
+ * Zwraca null, gdy rozszerzenie nie jest zaladowane albo nie ma takiej strony.
+ */
+function adresStrony(sciezka, rodzaj) {
+  const w = wpisy.get(String(sciezka));
+  if (!w || !w.zaladowane || !w.id) return null;
+  const m = w.manifest || _czytajManifest(w.sciezka) || {};
+  const wzgledna = rodzaj === 'opcje' ? _stronaOpcji(m) : (_akcja(m) || {}).okno;
+  if (!wzgledna) return null;
+  return 'chrome-extension://' + w.id + '/' + String(wzgledna).replace(/^\/+/, '');
 }
 
 /** Metadane warstwy chrome.* i toru natywnego (do naglowka strony). */
@@ -311,6 +353,7 @@ module.exports = {
   inicjuj,
   zaladujStartowe,
   lista,
+  adresStrony,
   stanWarstwy,
   wlacz,
   wylacz,

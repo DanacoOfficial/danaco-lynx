@@ -243,6 +243,13 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 #omnibox:focus-within {
   border-color: var(--dn-akcent-obrys);
   box-shadow: 0 0 0 3px var(--dn-focus-cień);
+  /* Widoczny pierscien takze przy wymuszonych barwach i wysokim kontrascie:
+     samo pole ma outline: none, wiec caly wskaznik fokusu niesie omnibox. */
+  outline: 2px solid var(--dn-akcent-txt);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  #omnibox:focus-within { outline: 2px solid Highlight; }
 }
 #pole-adresu {
   flex: 1 1 auto;
@@ -252,6 +259,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   padding: 0;
   user-select: text;
 }
+/* Pole nie rysuje wlasnego pierscienia - robi to #omnibox:focus-within powyzej. */
 #pole-adresu:focus-visible { outline: none; }
 .ikona.w-omniboksie { width: 26px; height: 26px; font-size: var(--dn-fs-base); }
 #przycisk-gwiazdka::before { content: '\2606'; }

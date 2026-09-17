@@ -40,7 +40,9 @@ const DOMYSLNE = {
   aiUrl: 'ws://10.66.0.1:8791',
   aiUrlZapasowy: 'ws://127.0.0.1:8791',
   // Token operator-lynx wbudowany w pakiet (instalacja bezobslugowa).
-  aiToken: '***USUNIETO-P11***',
+  // Bez wartosci domyslnej: token to sekret, a pakiet wydania jest publiczny.
+  // Zrodla tokenu opisuje `_token()` w ai-rdzen.js.
+  aiToken: '',
   torDomyslny: 'core',
   aiKontekstDomyslnie: false,   // czy dolaczac tresc strony bez pytania
 

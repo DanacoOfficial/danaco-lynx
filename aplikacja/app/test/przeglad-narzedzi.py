@@ -432,6 +432,65 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Subskrypcja listy tarczy ---
+    wbudowane = ocen(ui, "window.lynx.tarcza.stan().then(s => s.liczbaDomen)")
+    zly = ocen(ui, "window.lynx.tarcza.aktualizujListe('ftp://przyklad.test/l.txt')"
+                   ".then(w => JSON.stringify(w))")
+    sprawdz('tarcza odrzuca adres listy bez http', '"ok":false' in str(zly), zly)
+    pusty = ocen(ui, "window.lynx.tarcza.aktualizujListe("
+                     "'http://127.0.0.1:%s/json/version').then(w => JSON.stringify(w))" % PORT)
+    sprawdz('zrodlo bez domen nie podmienia listy',
+            '"ok":false' in str(pusty)
+            and ocen(ui, "window.lynx.tarcza.stan().then(s => s.liczbaDomen)") == wbudowane,
+            pusty)
+    sprawdz('usuniecie subskrypcji zostawia liste wbudowana',
+            ocen(ui, "window.lynx.tarcza.usunZrodlo()"
+                     ".then(() => window.lynx.tarcza.stan()).then(s => s.zrodloListy)") == '')
+
+    # --- Strona historii: klawiatura, cofniecie usuniecia, potwierdzenie ---
+    ocen(ui, "window.lynx.nowaKarta('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2)
+    ocen(ui, "window.lynx.nowaKarta('lynx://historia')")
+    time.sleep(3)
+    hist = polacz(cel('lynx://historia'))
+    sprawdz('wiersze historii sa w kolejnosci Tab',
+            ocen(hist, "document.querySelector('.wpis .tresc').tabIndex") == 0)
+    sprawdz('wiersz historii ma role odsylacza',
+            ocen(hist, "document.querySelector('.wpis .tresc').getAttribute('role')") == 'link')
+    przed_h = ocen(hist, "document.querySelectorAll('.wpis').length")
+    ocen(hist, "document.querySelector('.wpis .usun').click()")
+    time.sleep(1.2)
+    sprawdz('usuniecie wpisu proponuje cofniecie',
+            ocen(hist, "document.getElementById('pasek-cofniecia').hasAttribute('data-widoczny')") is True)
+    ocen(hist, "document.getElementById('cofnij').click()")
+    time.sleep(1.2)
+    sprawdz('cofniecie przywraca wpis historii',
+            ocen(hist, "document.querySelectorAll('.wpis').length") == przed_h,
+            (przed_h, ocen(hist, "document.querySelectorAll('.wpis').length")))
+    ocen(hist, "document.getElementById('wyczysc').click()")
+    time.sleep(0.6)
+    sprawdz('czyszczenie historii pyta o potwierdzenie',
+            ocen(hist, "document.getElementById('okno-czyszczenia').open") is True)
+    ocen(hist, "document.getElementById('anuluj-czyszczenie').click()")
+    time.sleep(0.8)
+    sprawdz('anulowanie zostawia historie nietknieta',
+            ocen(hist, "document.querySelectorAll('.wpis').length") == przed_h)
+
+    # --- Pytanie o decyzje nie moze zniknac pod naporem powiadomien ---
+    ocen(ui, "window.lynxPowloka.pytanie('Pytanie kontrolne',"
+             " [{tekst:'Nie'},{tekst:'Tak', glowny:true}])")
+    ocen(ui, "for (let i = 0; i < 8; i++) window.lynxPowloka.powiadom('szum ' + i)")
+    time.sleep(0.4)
+    sprawdz('pytanie o decyzje przezywa nawal powiadomien',
+            ocen(ui, "document.querySelectorAll('#powiadomienia [data-trwale]').length") == 1)
+    sprawdz('pytanie ma role okna dialogowego',
+            ocen(ui, "document.querySelector('#powiadomienia [data-trwale]')"
+                     ".getAttribute('role')") == 'alertdialog')
+    sprawdz('fokus stoi na przycisku glownym pytania',
+            ocen(ui, "String(document.activeElement && document.activeElement.className)")
+            == 'glowny')
+    ocen(ui, "document.querySelector('#powiadomienia [data-trwale]').remove()")
+
     print('\nZaliczone: %d, bledy: %d' % (zaliczone, len(bledy)))
     for b in bledy:
         print('  - ' + b)

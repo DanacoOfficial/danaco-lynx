@@ -16,7 +16,7 @@ const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje'];
 const ZAKRESY = {
   start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
     'pulpitPogoda', 'pulpitPoczta', 'naZakladki'],
-  historia: ['historiaLista', 'historiaUsun', 'historiaWyczysc'],
+  historia: ['historiaLista', 'historiaUsun', 'historiaPrzywroc', 'historiaWyczysc'],
   zakladki: ['zakladkiLista', 'zakladkiDodaj', 'zakladkiUsun', 'zakladkiZmienTytul',
     'zakladkiZmien', 'zakladkiFoldery', 'zakladkiZmienFolder',
     'zakladkiImportujPlik', 'zakladkiEksportujPlik', 'naZakladki'],
@@ -25,7 +25,7 @@ const ZAKRESY = {
     'naPobierania'],
   hasla: ['haslaStan', 'haslaLista', 'haslaPobierz', 'haslaGeneruj', 'haslaUsun', 'haslaZapisz'],
   rozszerzenia: ['rozszLista', 'rozszStanWarstwy', 'rozszWlacz', 'rozszWylacz', 'rozszUsun',
-    'rozszZaladujRozpakowane'],
+    'rozszZaladujRozpakowane', 'rozszOtworz'],
   certyfikaty: ['dodajWyjatekCert', 'certLista', 'certUsun'],
   'ostrzezenie-cert': ['dodajWyjatekCert'],
   ustawienia: ['ustawieniaPobierz', 'ustawieniaZapisz', 'daneEksportuj', 'daneImportuj',
@@ -39,7 +39,7 @@ const ZAKRESY = {
     'przestrzenieUsun', 'przestrzeniePoprzedniaSesja', 'przestrzeniePrzywrocPoprzednia'],
   uprawnienia: ['uprawnieniaLista', 'uprawnieniaUstaw', 'uprawnieniaUsun'],
   tarcza: ['tarczaStan', 'tarczaPodsumowanie', 'tarczaPrzelaczGlobalnie',
-    'tarczaDodajDomene', 'tarczaUsunDomene'],
+    'tarczaDodajDomene', 'tarczaUsunDomene', 'tarczaAktualizujListe', 'tarczaUsunZrodlo'],
   'dane-witryn': ['daneWitrynSpis', 'daneWitrynWyczysc', 'wyczyscDaneWitryny', 'wyczyscWszystko'],
   zadania: ['zadaniaSpis', 'zadaniaUspijKarte'],
   ai: ['aiStanPolaczenia', 'aiOdswiezStan', 'aiKonta', 'aiPolacz', 'ustawieniaPobierz'],
@@ -85,6 +85,7 @@ if (window.location.protocol === 'lynx:') {
     // Historia
     historiaLista: (opcje) => ipcRenderer.invoke('historia:lista', opcje),
     historiaUsun: (id) => ipcRenderer.invoke('historia:usun', id),
+    historiaPrzywroc: (wpis) => ipcRenderer.invoke('historia:przywroc', wpis),
     historiaWyczysc: (odKiedy) => ipcRenderer.invoke('historia:wyczysc', odKiedy),
 
     // Zakladki
@@ -158,6 +159,7 @@ if (window.location.protocol === 'lynx:') {
     rozszStanWarstwy: () => ipcRenderer.invoke('rozsz:stan-warstwy'),
     rozszWlacz: (sciezka) => ipcRenderer.invoke('rozsz:wlacz', sciezka),
     rozszWylacz: (sciezka) => ipcRenderer.invoke('rozsz:wylacz', sciezka),
+    rozszOtworz: (sciezka, rodzaj) => ipcRenderer.invoke('rozsz:otworz', sciezka, rodzaj),
     rozszUsun: (sciezka) => ipcRenderer.invoke('rozsz:usun', sciezka),
     rozszZaladujRozpakowane: () => ipcRenderer.invoke('rozsz:zaladuj-rozpakowane'),
 
@@ -204,6 +206,8 @@ if (window.location.protocol === 'lynx:') {
     tarczaPodsumowanie: () => ipcRenderer.invoke('tarcza:podsumowanie'),
     tarczaPrzelaczGlobalnie: () => ipcRenderer.invoke('tarcza:przelacz-globalnie'),
     tarczaDodajDomene: (domena) => ipcRenderer.invoke('tarcza:dodaj-domene', domena),
+    tarczaAktualizujListe: (url) => ipcRenderer.invoke('tarcza:aktualizuj-liste', url),
+    tarczaUsunZrodlo: () => ipcRenderer.invoke('tarcza:usun-zrodlo'),
     tarczaUsunDomene: (domena) => ipcRenderer.invoke('tarcza:usun-domene', domena),
 
     // Uprawnienia stron

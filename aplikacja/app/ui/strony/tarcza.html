@@ -47,6 +47,19 @@
     <ul id="lista-najczestszych" class="lista-zwiezla"></ul>
   </div>
 
+  <h2>Subskrypcja listy domen</h2>
+  <div class="karta-tresci">
+    <div class="dodaj">
+      <label class="pole">
+        <span>Adres listy <span class="wskazowka">(format hosts, goły spis domen albo reguły ||domena^)</span></span>
+        <input id="zrodlo" type="url" placeholder="https://przyklad.pl/lista-domen.txt">
+      </label>
+      <button id="aktualizuj" class="glowny">Pobierz i zastosuj</button>
+      <button id="usun-zrodlo" class="niebezpieczny">Usuń subskrypcję</button>
+    </div>
+    <p class="wskazowka" id="stan-zrodla" style="margin-top: var(--dn-od-3)"></p>
+  </div>
+
   <h2>Własne domeny</h2>
   <div class="karta-tresci">
     <div class="dodaj">
@@ -66,6 +79,8 @@
 <script>
   const most = window.lynxWewnetrzne;
   const el = (id) => document.getElementById(id);
+
+  function powiedz(tekst) { el('stan-zrodla').textContent = tekst; }
 
   function pustaPozycja(tekst) {
     const li = document.createElement('li');
@@ -101,6 +116,13 @@
       }
     }
     el('globalna').checked = stan.wlaczona;
+
+    // Subskrypcja: adres, liczba domen z ostatniego pobrania i jego data.
+    el('zrodlo').value = stan.zrodloListy || '';
+    el('stan-zrodla').textContent = stan.zrodloListy
+      ? 'Z subskrypcji: ' + (stan.domenZeZrodla || 0) + ' domen, pobrano '
+        + (stan.zrodloCzas ? new Date(stan.zrodloCzas).toLocaleString('pl-PL') : 'nieznana data')
+      : 'Brak subskrypcji — działa lista wbudowana i domeny własne.';
 
     const wlasne = el('lista-wlasnych');
     wlasne.textContent = '';
@@ -149,6 +171,22 @@
   });
   el('domena').addEventListener('keydown', (zd) => {
     if (zd.key === 'Enter') el('dodaj').click();
+  });
+
+  el('aktualizuj').addEventListener('click', async () => {
+    const adres = el('zrodlo').value.trim();
+    if (!adres) { powiedz('Podaj adres listy.'); return; }
+    powiedz('Pobieranie listy…');
+    const w = await most.tarczaAktualizujListe(adres);
+    if (w && w.ok) wczytaj();
+    else powiedz((w && w.blad) || 'Nie udało się pobrać listy.');
+  });
+  el('zrodlo').addEventListener('keydown', (zd) => {
+    if (zd.key === 'Enter') el('aktualizuj').click();
+  });
+  el('usun-zrodlo').addEventListener('click', async () => {
+    await most.tarczaUsunZrodlo();
+    wczytaj();
   });
 
   wczytaj();
