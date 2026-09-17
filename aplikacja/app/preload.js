@@ -136,6 +136,8 @@ contextBridge.exposeInMainWorld('lynx', {
 
   // Pobierania (odznaka i lista podreczna)
   listaPobieran: () => ipcRenderer.invoke('pobierania:lista'),
+  otworzPobranyPlik: (id) => ipcRenderer.invoke('pobierania:otworz-plik', id),
+  otworzFolderPobrania: (id) => ipcRenderer.invoke('pobierania:otworz-folder', id),
 
   // Grupy kart
   grupy: {

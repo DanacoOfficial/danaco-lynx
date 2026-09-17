@@ -899,7 +899,22 @@ function rysujPobierania(lista) {
   }
 }
 
+// Ukonczone pobrania, o ktorych juz powiedzielismy - inaczej kazde odswiezenie
+// listy zglaszalo te same pliki od nowa.
+const zgloszonePobrania = new Set();
+
 window.lynx.naPobierania((lista) => {
+  // Ukonczony plik zglaszamy raz, z wejsciem w plik i w katalog: bez tego
+  // jedynym sladem konca pobierania bylo zgasniecie odznaki.
+  for (const p of lista || []) {
+    if (p.stan !== 'ukonczone' || zgloszonePobrania.has(p.id)) continue;
+    zgloszonePobrania.add(p.id);
+    zapytajWPowiadomieniu('Pobrano: ' + (p.nazwa || p.url || 'plik'), [
+      { tekst: 'Otwórz', glowny: true, akcja: () => window.lynx.otworzPobranyPlik(p.id) },
+      { tekst: 'Katalog', akcja: () => window.lynx.otworzFolderPobrania(p.id) },
+      { tekst: 'Zamknij', akcja: () => {} },
+    ]);
+  }
   // Stany pochodza z pobierania.js: 'w-toku' | 'wstrzymane' | 'ukonczone' |
   // 'anulowane' | 'przerwane' | 'blad'. Odznaka liczyla nieistniejace 'trwa'
   // i nigdy sie nie zapalala (audyt 16.09.2026).
