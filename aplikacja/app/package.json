@@ -39,6 +39,13 @@
     ],
     "extraResources": [
       {
+        "from": "konfiguracja-wydania",
+        "to": "konfiguracja-wydania",
+        "filter": [
+          "token"
+        ]
+      },
+      {
         "from": "rozszerzenia",
         "to": "rozszerzenia",
         "filter": [

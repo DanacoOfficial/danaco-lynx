@@ -257,8 +257,14 @@ z listy. Wcześniej sesja prywatna nie miała żadnej obsługi pobierania
 
 Do wydania nie trafia żaden sekret. `ai-rdzen.js` rozstrzyga token w tej
 kolejności: ustawienie Operatora (`aiToken` z `lynx://ustawienia`, pole hasłowe),
-zmienna środowiskowa `LYNX_AI_TOKEN`, a na maszynie z usługą — plik
-`ai/konfiguracja/token` (prawa 0600/0640, właściciel usługi). Brak tokenu jest
+zmienna środowiskowa `LYNX_AI_TOKEN`, a potem pliki — po kolei:
+`<userData>/ai-token` (zakłada Operator na stacji),
+`konfiguracja-wydania/token` w katalogu programu lub w zasobach pakietu
+(**wstrzykiwany przy budowie wydania**, katalog jest w `.gitignore`, więc sekret
+nigdy nie wchodzi do repozytorium) i wreszcie `ai/konfiguracja/token` na
+maszynie z usługą (prawa 0600/0640, właściciel usługi). Instalacja
+bezobsługowa z decyzji Operatora zostaje: pakiet nadal niesie token, tylko jego
+źródłem jest plik wstrzykiwany przy budowie, a nie stała w kodzie. Brak tokenu jest
 zapisywany w dzienniku jako ostrzeżenie z instrukcją, a nie cichą odmową
 połączenia. Wcześniej `ustawienia.js` miał token operatora jako wartość
 domyślną, więc każde wydanie rozdawało działający sekret (audyt 16.09.2026).
@@ -354,6 +360,34 @@ sesji domyślnej, żeby zalogowania sprzed wprowadzenia kont nie przepadły.
 Personalizacja konta: barwa akcentu (nadpisuje token `--dn-zloto-500`
 w powłoce), motyw, widoczność przycisków wstążki oraz układ pulpitu
 (widżety, własne kafle, miasto pogody, adres skrzynki).
+
+### Kolejność zakładek
+
+`zakladki.przesun(id, krok)` przesuwa wpis o jedną pozycję w liście, a pasek
+zakładek i menedżer czytają tę samą kolejność — więc uporządkowanie w menedżerze
+(`↑`/`↓` w wierszu, z nazwą zakładki w `aria-label`) porządkuje też pasek. Bez
+tego jedyną kolejnością była kolejność dodawania, a przeciąganie myszą i tak nie
+działa w liście budowanej bez HTML5 drag-and-drop.
+
+### Wyszukiwarki własne
+
+Obok sześciu wbudowanych (`WYSZUKIWARKI` w `ustawienia.js`) Operator może dodać
+własne na `lynx://ustawienia`: `wyszukiwarkiWlasne` to lista
+`{klucz, nazwa, adres}` — do 20 pozycji. **Klucz jest zarazem skrótem
+omniboksu**, więc jest obcinany do liter i najwyżej 10 znaków i nie może pokryć
+skrótu wbudowanego (`g`, `dd`, `lex`…) ani klucza wbudowanej wyszukiwarki.
+Adres musi być `http(s)`. Wpisy niespełniające tych warunków są odsiewane przy
+zapisie, a nie przy użyciu. `wyszukiwarki()` zwraca listę pełną i po niej idzie
+zarówno wybór domyślnej, jak i rozpoznanie skrótu w omniboksie.
+
+### Karty per konto
+
+`personalizacja.karty` trzyma dwie decyzje konta: układ paska kart
+(`pionowo`) i usypianie nieaktywnych kart (`uspianie`). Każda ma trzy wartości:
+puste („jak w ustawieniach"), `tak`, `nie` — inne są odsiewane w `konta.js`.
+Przełączenie konta zapisuje wartość konta do ustawień globalnych i od razu
+rozmieszcza okno, więc kolumna kart pojawia się bez restartu; puste zostawia
+ustawienie globalne nietknięte.
 
 ### Barwy poszczególnych elementów konta
 

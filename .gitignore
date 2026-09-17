@@ -68,3 +68,6 @@ ai/konfiguracja/
 # kopie robocze z ręcznego wersjonowania — historię prowadzi git
 *.bak-*
 _backups/
+
+# Sekret wstrzykiwany przy budowie pakietu wydania - nigdy w repozytorium.
+aplikacja/app/konfiguracja-wydania/

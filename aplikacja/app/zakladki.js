@@ -117,6 +117,22 @@ function zmien(id, czesc) {
 }
 
 /** Spis folderow (bez pustego) posortowany alfabetycznie. */
+/**
+ * Przesuwa zakladke w kolejnosci o `krok` pozycji (w obrebie calej listy).
+ * Pasek zakladek i menedzer czytaja te kolejnosc, wiec to jedyny sposob
+ * uporzadkowania wpisow bez przeciagania mysza.
+ */
+function przesun(id, krok) {
+  const i = pozycje.findIndex((z) => z.id === id);
+  if (i < 0) return false;
+  const cel = Math.max(0, Math.min(pozycje.length - 1, i + (Number(krok) || 0)));
+  if (cel === i) return false;
+  const [wpis] = pozycje.splice(i, 1);
+  pozycje.splice(cel, 0, wpis);
+  _utrwal();
+  return true;
+}
+
 function foldery() {
   const zbior = new Set(pozycje.map((p) => String(p.folder || '').trim()).filter(Boolean));
   return [...zbior].sort((a, b) => a.localeCompare(b, 'pl'));
@@ -137,5 +153,6 @@ function zmienFolder(stara, nowa) {
 }
 
 module.exports = {
+  przesun,
   zmienTytul, zmien, foldery, zmienFolder,
   inicjuj, dodaj, usun, usunPoUrl, przelacz, czyZakladka, lista };

@@ -181,6 +181,23 @@ function wczytajDaneKonta() {
   hasla.inicjuj(katalog);
   aplikacje.inicjuj(katalog);
   MenedzerKart.inicjujPowiekszenia(katalog);
+
+  // Zarzadzanie kartami per konto: wartosc konta nadpisuje ustawienie globalne,
+  // a pusta zostawia je nietkniete. Przelaczenie konta wchodzi natychmiast,
+  // bo uklad okna czyta ustawienia przy kazdym rozmieszczeniu.
+  const kartyKonta = (aktywne && aktywne.personalizacja && aktywne.personalizacja.karty) || {};
+  const zmiany = {};
+  if (kartyKonta.pionowo === 'tak' || kartyKonta.pionowo === 'nie') {
+    zmiany.kartyPionowo = kartyKonta.pionowo === 'tak';
+  }
+  if (kartyKonta.uspianie === 'tak' || kartyKonta.uspianie === 'nie') {
+    zmiany.uspianieKart = kartyKonta.uspianie === 'tak';
+  }
+  if (Object.keys(zmiany).length) {
+    ustawienia.zapisz(zmiany);
+    doUI('ui:ustawienia-zmiana', ustawienia.pobierzWszystkie());
+    rozmiesc();
+  }
 }
 
 function przelaczPanel(wymus) {
@@ -912,6 +929,11 @@ function zarejestrujIpc() {
     return jest;
   });
   ipcMain.handle('zakladki:przelacz-aktywna', () => { przelaczZakladkeAktywnej(); });
+  ipcMain.handle('zakladki:przesun', (_zd, id, krok) => {
+    const ok = zakladki.przesun(Number(id), Number(krok));
+    if (ok) rozglosZakladki();
+    return ok;
+  });
   ipcMain.handle('zakladki:foldery', () => zakladki.foldery());
   ipcMain.handle('zakladki:zmien', (_zd, id, czesc) => {
     const wynik = zakladki.zmien(id, czesc || {});

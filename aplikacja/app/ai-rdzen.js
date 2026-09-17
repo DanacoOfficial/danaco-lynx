@@ -10,8 +10,27 @@ const path = require('node:path');
 const { dziennik } = require('./dziennik');
 const dz = dziennik('ai-rdzen');
 
-/** Gdzie usluga AI trzyma token domyslny, gdy dziala na tej samej maszynie. */
-const PLIK_TOKENU = path.join(__dirname, '..', '..', 'ai', 'konfiguracja', 'token');
+/**
+ * Miejsca, w ktorych szukamy tokenu rdzenia AI - po kolei. Zaden z nich nie
+ * lezy w repozytorium: plik wydania powstaje przy budowie pakietu (decyzja
+ * Operatora o instalacji bezobslugowej), plik profilu zaklada Operator na
+ * stacji, plik uslugi istnieje tylko na maszynie z rdzeniem.
+ */
+function _plikiTokenu() {
+  const kandydaci = [];
+  try {
+    const { app } = require('electron');
+    if (app && typeof app.getPath === 'function') {
+      kandydaci.push(path.join(app.getPath('userData'), 'ai-token'));
+    }
+  } catch { /* poza procesem glownym */ }
+  kandydaci.push(path.join(__dirname, 'konfiguracja-wydania', 'token'));
+  if (process.resourcesPath) {
+    kandydaci.push(path.join(process.resourcesPath, 'konfiguracja-wydania', 'token'));
+  }
+  kandydaci.push(path.join(__dirname, '..', '..', 'ai', 'konfiguracja', 'token'));
+  return kandydaci;
+}
 
 /**
  * Token rdzenia AI. Kolejnosc: ustawienie Operatora, zmienna srodowiskowa,
@@ -24,10 +43,12 @@ function _token(u) {
   if (typeof u.aiToken === 'string' && u.aiToken.trim()) return u.aiToken.trim();
   const zmienna = String(process.env.LYNX_AI_TOKEN || '').trim();
   if (zmienna) return zmienna;
-  try {
-    const zPliku = fs.readFileSync(PLIK_TOKENU, 'utf8').trim();
-    if (zPliku) return zPliku;
-  } catch { /* usluga na innej maszynie albo brak praw do pliku */ }
+  for (const plik of _plikiTokenu()) {
+    try {
+      const zPliku = fs.readFileSync(plik, 'utf8').trim();
+      if (zPliku) return zPliku;
+    } catch { /* brak pliku albo brak praw - probujemy kolejny */ }
+  }
   return '';
 }
 

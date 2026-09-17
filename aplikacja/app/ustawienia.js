@@ -26,13 +26,38 @@ const SKROTY_WYSZUKIWAREK = {
   lex: 'lex', l: 'lex',
 };
 
+/**
+ * Wyszukiwarki wlasne Operatora: `[{klucz, nazwa, adres}]` w ustawieniach.
+ * Klucz sluzy tez za skrot omniboksu, wiec musi byc krotki i literowy.
+ * Adres musi konczyc sie miejscem na fraze (`?q=`) albo zawierac `%s`.
+ */
+function _wlasne() {
+  const lista = Array.isArray(dane.wyszukiwarkiWlasne) ? dane.wyszukiwarkiWlasne : [];
+  const wynik = {};
+  for (const w of lista) {
+    if (!w || typeof w.klucz !== 'string' || typeof w.adres !== 'string') continue;
+    const klucz = w.klucz.toLowerCase().replace(/[^a-z]/g, '').slice(0, 10);
+    if (!klucz || WYSZUKIWARKI[klucz]) continue;
+    if (!/^https?:\/\//i.test(w.adres)) continue;
+    wynik[klucz] = { nazwa: String(w.nazwa || klucz).slice(0, 40), adres: w.adres, wlasna: true };
+  }
+  return wynik;
+}
+
+/** Wszystkie wyszukiwarki: wbudowane plus wlasne Operatora. */
+function wyszukiwarki() { return { ...WYSZUKIWARKI, ..._wlasne() }; }
+
 /** Rozbija "lex fraza"; null, gdy to nie skrot. */
 function rozpoznajSkrot(tekst) {
   const dopasowanie = /^([a-z]{1,10})\s+(\S.*)$/i.exec(String(tekst || ''));
   if (!dopasowanie) return null;
-  const klucz = SKROTY_WYSZUKIWAREK[dopasowanie[1].toLowerCase()];
-  if (!klucz) return null;
-  return { klucz, nazwa: WYSZUKIWARKI[klucz].nazwa, adres: WYSZUKIWARKI[klucz].adres, fraza: dopasowanie[2] };
+  const wprost = dopasowanie[1].toLowerCase();
+  const wszystkie = wyszukiwarki();
+  // Skrot wbudowany (dd, g, lex) albo klucz wyszukiwarki wlasnej.
+  const klucz = SKROTY_WYSZUKIWAREK[wprost] || (wszystkie[wprost] ? wprost : null);
+  if (!klucz || !wszystkie[klucz]) return null;
+  return { klucz, nazwa: wszystkie[klucz].nazwa, adres: wszystkie[klucz].adres,
+    fraza: dopasowanie[2] };
 }
 
 const DOMYSLNE = {
@@ -62,6 +87,8 @@ const DOMYSLNE = {
   // Omnibox i strona startowa
   wyszukiwarka: 'https://duckduckgo.com/?q=',
   wyszukiwarkaKlucz: 'duckduckgo',
+  // Wyszukiwarki wlasne Operatora: [{klucz, nazwa, adres}].
+  wyszukiwarkiWlasne: [],
   stronaStartowa: 'lynx://start',
 
   // Wyglad
@@ -92,7 +119,7 @@ const KLUCZE_LOGICZNE = new Set([
 const KLUCZE_WYLICZENIOWE = {
   motyw: ['ciemny', 'jasny', 'systemowy'],
   gestoscInterfejsu: ['zwykla', 'zwarta'],
-  wyszukiwarkaKlucz: Object.keys(WYSZUKIWARKI),
+  wyszukiwarkaKlucz: null, // sprawdzane dynamicznie: wbudowane + wlasne
 };
 
 let sciezkaPliku = null;
@@ -124,7 +151,7 @@ function _utrwal() {
 }
 
 function pobierz(klucz) { return dane[klucz]; }
-function pobierzWszystkie() { return { ...dane, _wyszukiwarki: WYSZUKIWARKI }; }
+function pobierzWszystkie() { return { ...dane, _wyszukiwarki: wyszukiwarki() }; }
 
 /** Zapisuje czesciowa aktualizacje - tylko znane klucze. */
 function zapisz(czesc) {
@@ -133,19 +160,39 @@ function zapisz(czesc) {
     if (!(klucz in czesc)) continue;
     if (KLUCZE_LOGICZNE.has(klucz)) {
       dane[klucz] = Boolean(czesc[klucz]);
+    } else if (klucz === 'wyszukiwarkiWlasne') {
+      if (Array.isArray(czesc[klucz])) {
+        dane[klucz] = czesc[klucz]
+          .filter((w) => w && typeof w.adres === 'string' && /^https?:\/\//i.test(w.adres))
+          .map((w) => ({
+            klucz: String(w.klucz || '').toLowerCase().replace(/[^a-z]/g, '').slice(0, 10),
+            nazwa: String(w.nazwa || '').slice(0, 40),
+            adres: String(w.adres).slice(0, 500),
+          }))
+          .filter((w) => w.klucz && !WYSZUKIWARKI[w.klucz])
+          .slice(0, 20);
+      }
     } else if (KLUCZE_WYLICZENIOWE[klucz]) {
-      if (KLUCZE_WYLICZENIOWE[klucz].includes(czesc[klucz])) dane[klucz] = czesc[klucz];
+      if (KLUCZE_WYLICZENIOWE[klucz] && KLUCZE_WYLICZENIOWE[klucz].includes(czesc[klucz])) {
+        dane[klucz] = czesc[klucz];
+      }
     } else if (typeof czesc[klucz] === 'string') {
       dane[klucz] = czesc[klucz];
     }
   }
   // Wybor z listy nadpisuje adres; wlasny adres zostaje przy tym samym kluczu.
-  if (typeof czesc.wyszukiwarkaKlucz === 'string' && WYSZUKIWARKI[czesc.wyszukiwarkaKlucz]) {
-    dane.wyszukiwarka = WYSZUKIWARKI[czesc.wyszukiwarkaKlucz].adres;
+  // Sprawdzenie idzie po liscie pelnej, zeby dalo sie wybrac wyszukiwarke wlasna.
+  if (typeof czesc.wyszukiwarkaKlucz === 'string') {
+    const wszystkie = wyszukiwarki();
+    if (wszystkie[czesc.wyszukiwarkaKlucz]) {
+      dane.wyszukiwarkaKlucz = czesc.wyszukiwarkaKlucz;
+      dane.wyszukiwarka = wszystkie[czesc.wyszukiwarkaKlucz].adres;
+    }
   }
   _utrwal();
   return pobierzWszystkie();
 }
 
 module.exports = { inicjuj, pobierz, pobierzWszystkie, zapisz, DOMYSLNE, WYSZUKIWARKI,
+  wyszukiwarki,
   SKROTY_WYSZUKIWAREK, rozpoznajSkrot };

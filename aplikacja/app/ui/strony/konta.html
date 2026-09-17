@@ -56,6 +56,26 @@
   </fieldset>
 
   <fieldset>
+    <legend>Karty konta</legend>
+    <p class="podtytul" style="margin-top:0">„Jak w ustawieniach" zostawia wartość
+      globalną; wybór konta wchodzi natychmiast po przełączeniu.</p>
+    <label style="display:block">Pasek kart
+      <select id="karty-pionowo">
+        <option value="">jak w ustawieniach</option>
+        <option value="tak">kolumna z lewej</option>
+        <option value="nie">poziomy u góry</option>
+      </select>
+    </label>
+    <label style="display:block;margin-top:12px">Usypianie nieaktywnych kart
+      <select id="karty-uspianie">
+        <option value="">jak w ustawieniach</option>
+        <option value="tak">włączone</option>
+        <option value="nie">wyłączone</option>
+      </select>
+    </label>
+  </fieldset>
+
+  <fieldset>
     <legend>Barwy poszczególnych elementów</legend>
     <p class="podtytul" style="margin-top:0">Puste pole znaczy „barwa z motywu".
       Zmiana obowiązuje natychmiast w całej powłoce.</p>
@@ -237,6 +257,8 @@
     await rysujKonta();
     rysujBarwy(barwy);
     rysujBarwyElementow();
+    el('karty-pionowo').value = (konto.personalizacja.karty || {}).pionowo || '';
+    el('karty-uspianie').value = (konto.personalizacja.karty || {}).uspianie || '';
     rysujPrzelaczniki('wstazka', konto.personalizacja.wstazka, ETYKIETY_WSTAZKI, 'wstazka');
     rysujPrzelaczniki('widzety', konto.personalizacja.pulpit.widzety, ETYKIETY_WIDZETOW, 'widzety');
     el('motyw-konta').value = konto.personalizacja.motyw || '';
@@ -295,6 +317,10 @@
     rysujBarwyElementow();
   });
 
+  el('karty-pionowo').addEventListener('change', (z) =>
+    zapisz({ personalizacja: { karty: { pionowo: z.target.value } } }));
+  el('karty-uspianie').addEventListener('change', (z) =>
+    zapisz({ personalizacja: { karty: { uspianie: z.target.value } } }));
   el('motyw-konta').addEventListener('change', (z) => zapisz({ personalizacja: { motyw: z.target.value } }));
   el('miasto').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { miasto: z.target.value.trim() } } }));
   el('poczta').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { poczta: z.target.value.trim() } } }));

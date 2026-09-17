@@ -87,6 +87,20 @@
     wNowej.textContent = 'Nowa karta';
     wNowej.addEventListener('click', () => most.nowaKarta(z.url));
 
+    // Kolejnosc: pasek zakladek i ta lista czytaja te sama kolejnosc, wiec
+    // przesuniecie tutaj porzadkuje tez pasek.
+    const wGore = document.createElement('button');
+    wGore.textContent = '↑';
+    wGore.title = 'Przesuń wyżej';
+    wGore.setAttribute('aria-label', 'Przesuń wyżej: ' + (z.tytul || z.url));
+    wGore.addEventListener('click', async () => { await most.zakladkiPrzesun(z.id, -1); odswiez(); });
+
+    const wDol = document.createElement('button');
+    wDol.textContent = '↓';
+    wDol.title = 'Przesuń niżej';
+    wDol.setAttribute('aria-label', 'Przesuń niżej: ' + (z.tytul || z.url));
+    wDol.addEventListener('click', async () => { await most.zakladkiPrzesun(z.id, 1); odswiez(); });
+
     const usun = document.createElement('button');
     usun.className = 'niebezpieczny';
     usun.textContent = 'Usuń';
@@ -113,7 +127,7 @@
       odswiez();
     });
 
-    akcje.append(otworz, wNowej, zmienFolder, zmienAdres, usun);
+    akcje.append(otworz, wNowej, wGore, wDol, zmienFolder, zmienAdres, usun);
     li.appendChild(akcje);
     return li;
   }

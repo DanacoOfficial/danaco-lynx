@@ -432,6 +432,45 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Kolejnosc zakladek ---
+    ocen(ui, "window.lynx.dodajZakladke('https://kolejnosc-jeden.test', 'Jeden')")
+    ocen(ui, "window.lynx.dodajZakladke('https://kolejnosc-dwa.test', 'Dwa')")
+    time.sleep(0.8)
+    spis_z = ocen(ui, "window.lynx.listaZakladek().then(l => JSON.stringify("
+                      "l.slice(-2).map(z => z.url)))")
+    id_ostatniej = ocen(ui, "window.lynx.listaZakladek().then(l => l[l.length - 1].id)")
+    ocen(ui, "window.lynx.przesunZakladke(%s, -1)" % id_ostatniej)
+    time.sleep(0.6)
+    po_zamianie = ocen(ui, "window.lynx.listaZakladek().then(l => JSON.stringify("
+                           "l.slice(-2).map(z => z.url)))")
+    sprawdz('przesuniecie zmienia kolejnosc zakladek',
+            str(spis_z) != str(po_zamianie) and 'kolejnosc-dwa' in str(po_zamianie),
+            (spis_z, po_zamianie))
+    ocen(ui, "window.lynx.listaZakladek().then(l => Promise.all(l"
+             ".filter(z => z.url.includes('kolejnosc-')).map(z => window.lynx.usunZakladke(z.id))))")
+
+    # --- Wyszukiwarki wlasne Operatora ---
+    ocen(ui, "window.lynx.zapiszUstawienia({wyszukiwarkiWlasne: ["
+             "{klucz:'probna', nazwa:'Probna', adres:'http://127.0.0.1:%s/szukaj?q='},"
+             "{klucz:'zla', nazwa:'Zla', adres:'ftp://przyklad.test/?q='},"
+             "{klucz:'google', nazwa:'Podszywka', adres:'http://127.0.0.1/?q='}]})" % PORT)
+    time.sleep(0.8)
+    wlasne = ocen(ui, "window.lynx.pobierzUstawienia()"
+                      ".then(u => JSON.stringify(u.wyszukiwarkiWlasne))")
+    sprawdz('zapisana jest tylko poprawna wyszukiwarka wlasna',
+            str(wlasne).count('"klucz"') == 1 and 'probna' in str(wlasne), wlasne)
+    sprawdz('wyszukiwarka wlasna jest na liscie do wyboru',
+            ocen(ui, "window.lynx.pobierzUstawienia()"
+                     ".then(u => String(Boolean(u._wyszukiwarki.probna)))") == 'true')
+    # Skrot z klucza wlasnego: po nawigacji pasek adresu pokazuje adres
+    # zlozony z wyszukiwarki wlasnej, a nie zapytanie do wyszukiwarki domyslnej.
+    ocen(ui, "window.lynx.nawiguj('probna podatek')")
+    time.sleep(2.5)
+    adres_wlasny = ocen(ui, "document.getElementById('pole-adresu').value")
+    sprawdz('klucz wlasnej dziala jako skrot omniboksu',
+            'szukaj?q=podatek' in str(adres_wlasny), adres_wlasny)
+    ocen(ui, "window.lynx.zapiszUstawienia({wyszukiwarkiWlasne: []})")
+
     # --- Barwy poszczegolnych elementow konta ---
     ocen(ui, "window.lynx.konta.zmien('domyslne',"
              " {personalizacja: {barwy: {tlo: '#123456', nieznane: '#000000'}}})")

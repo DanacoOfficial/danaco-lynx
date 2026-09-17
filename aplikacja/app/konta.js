@@ -43,6 +43,17 @@ function _barwyElementow(zrodlo) {
   return wynik;
 }
 
+/** Odsiewa ustawienia kart konta: tylko znane klucze i trzy dozwolone wartosci. */
+function _karty(zrodlo) {
+  const wynik = {};
+  for (const klucz of ['pionowo', 'uspianie']) {
+    if (!zrodlo || !(klucz in zrodlo)) continue;
+    const w = String(zrodlo[klucz] || '');
+    if (w === '' || w === 'tak' || w === 'nie') wynik[klucz] = w;
+  }
+  return wynik;
+}
+
 /** Domyslna personalizacja nowego konta. */
 function domyslnaPersonalizacja() {
   return {
@@ -54,6 +65,8 @@ function domyslnaPersonalizacja() {
       czytnik: true, gwiazdka: true, znajdz: true, podzial: true, zrzut: true,
       notatki: true, pobierania: true, tarcza: true, ai: true,
     },
+    // Zarzadzanie kartami per konto: pusty ciag = ustawienie globalne.
+    karty: { pionowo: '', uspianie: '' },   // '' | 'tak' | 'nie'
     pulpit: {
       kafle: [],            // wlasne skroty: {nazwa, adres}
       widzety: { pogoda: true, poczta: true, youtube: true, uslugi: true },
@@ -144,6 +157,7 @@ function zmien(id, czesc) {
       ...czesc.personalizacja,
       wstazka: { ...teraz.wstazka, ...(czesc.personalizacja.wstazka || {}) },
       barwy: { ...teraz.barwy, ..._barwyElementow(czesc.personalizacja.barwy) },
+      karty: { ...teraz.karty, ..._karty(czesc.personalizacja.karty) },
       pulpit: {
         ...teraz.pulpit,
         ...(czesc.personalizacja.pulpit || {}),

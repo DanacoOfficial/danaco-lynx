@@ -123,6 +123,8 @@ contextBridge.exposeInMainWorld('lynx', {
   listaZakladek: () => ipcRenderer.invoke('zakladki:lista'),
   przelaczZakladke: () => ipcRenderer.invoke('zakladki:przelacz-aktywna'),
   usunZakladke: (id) => ipcRenderer.invoke('zakladki:usun', id),
+  dodajZakladke: (url, tytul) => ipcRenderer.invoke('zakladki:dodaj', url, tytul),
+  przesunZakladke: (id, krok) => ipcRenderer.invoke('zakladki:przesun', id, krok),
 
   // Certyfikaty
   listaWyjatkowCert: () => ipcRenderer.invoke('cert:lista-wyjatkow'),

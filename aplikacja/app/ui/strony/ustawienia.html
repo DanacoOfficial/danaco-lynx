@@ -88,7 +88,21 @@
           <p class="drobne" style="margin:0">Niezależnie od wyboru omnibox rozumie
             skróty: <code>lex</code>, <code>g</code>, <code>dd</code>, <code>b</code>,
             <code>br</code>, <code>sp</code> — wpisanie <code>lex podatek VAT</code>
-            idzie prosto do Danaco LEX.</p>
+            idzie prosto do Danaco LEX. Wyszukiwarka własna działa pod swoim kluczem
+            jako skrót.</p>
+          <div class="pole">
+            <span>Wyszukiwarki własne</span>
+            <ul class="lista" id="lista-wyszukiwarek"></ul>
+            <div class="dodaj" style="margin-top:8px">
+              <input id="wsz-klucz" type="text" placeholder="klucz (np. nfz)"
+                aria-label="Klucz wyszukiwarki" style="width:140px">
+              <input id="wsz-nazwa" type="text" placeholder="Nazwa"
+                aria-label="Nazwa wyszukiwarki" style="width:180px">
+              <input id="wsz-adres" type="text" placeholder="https://…/szukaj?q="
+                aria-label="Adres wyszukiwania" spellcheck="false" style="width:min(320px,100%)">
+              <button id="wsz-dodaj" class="drugorzedny">Dodaj</button>
+            </div>
+          </div>
           <label class="pole">
             <span>Strona startowa</span>
             <input id="stronaStartowa" type="text" spellcheck="false" placeholder="lynx://start">
@@ -241,6 +255,7 @@
       wybor.appendChild(opcja);
     }
 
+    rysujWyszukiwarki(u);
     for (const p of POLA_TEKST) el(p).value = u[p] || '';
     for (const p of POLA_LISTA) el(p).value = u[p] || '';
     for (const p of POLA_LOGICZNE) el(p).checked = u[p] !== false;
@@ -249,6 +264,52 @@
     el('tylkoHttps').checked = u.tylkoHttps === true;
     el('aiKontekstDomyslnie').checked = u.aiKontekstDomyslnie === true;
   }
+
+  // Wyszukiwarki wlasne: klucz jest tez skrotem omniboksu, wiec musi byc
+  // literowy i nie moze pokrywac sie z wbudowanym.
+  function rysujWyszukiwarki(u) {
+    const spis = el('lista-wyszukiwarek');
+    spis.textContent = '';
+    const wlasne = Array.isArray(u.wyszukiwarkiWlasne) ? u.wyszukiwarkiWlasne : [];
+    if (!wlasne.length) {
+      const li = document.createElement('li');
+      li.className = 'pusto';
+      li.textContent = 'Brak własnych wyszukiwarek.';
+      spis.appendChild(li);
+    }
+    for (const w of wlasne) {
+      const li = document.createElement('li');
+      const tresc = document.createElement('div');
+      tresc.className = 'tresc';
+      tresc.textContent = w.klucz + ' — ' + (w.nazwa || w.klucz) + ' · ' + w.adres;
+      const usun = document.createElement('button');
+      usun.className = 'niebezpieczny';
+      usun.textContent = 'Usuń';
+      usun.addEventListener('click', async () => {
+        const teraz = await most.ustawieniaPobierz();
+        const bez = (teraz.wyszukiwarkiWlasne || []).filter((x) => x.klucz !== w.klucz);
+        await most.ustawieniaZapisz({ wyszukiwarkiWlasne: bez });
+        wczytaj();
+      });
+      li.append(tresc, usun);
+      spis.appendChild(li);
+    }
+  }
+
+  el('wsz-dodaj').addEventListener('click', async () => {
+    const klucz = el('wsz-klucz').value.trim().toLowerCase();
+    const adres = el('wsz-adres').value.trim();
+    if (!klucz || !/^https?:\/\//i.test(adres)) {
+      el('stan-zapisu').textContent = 'Podaj klucz i adres http(s).';
+      return;
+    }
+    const u = await most.ustawieniaPobierz();
+    const wlasne = (u.wyszukiwarkiWlasne || []).filter((x) => x.klucz !== klucz);
+    wlasne.push({ klucz, nazwa: el('wsz-nazwa').value.trim() || klucz, adres });
+    await most.ustawieniaZapisz({ wyszukiwarkiWlasne: wlasne });
+    el('wsz-klucz').value = ''; el('wsz-nazwa').value = ''; el('wsz-adres').value = '';
+    wczytaj();
+  });
 
   el('wyszukiwarkaKlucz').addEventListener('change', async () => {
     const u = await most.ustawieniaPobierz();
