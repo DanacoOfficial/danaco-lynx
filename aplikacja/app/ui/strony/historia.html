@@ -49,12 +49,18 @@
     .wpis .usun, .wpis .kopiuj-wpis { flex: none; width: 28px; height: 28px; padding: 0; opacity: 0; }
     .wpis:hover .usun, .wpis:hover .kopiuj-wpis { opacity: 1; }
     .pusto { color: var(--dn-tekst-3); font-style: italic; padding: 40px 0; text-align: center; }
+    .zakres-dat { display: inline-flex; align-items: center; gap: 4px;
+      color: var(--dn-tekst-2); font-size: 12px; }
+    .zakres-dat input { font: inherit; color: var(--dn-tekst); background: var(--dn-powierzchnia);
+      border: 1px solid var(--dn-obrys); border-radius: var(--dn-promien-1); padding: 2px 6px; }
   </style>
 </head>
 <body>
   <header>
     <h1><strong>Danaco</strong> Lynx — Historia</h1>
     <input id="szukaj" type="text" spellcheck="false" placeholder="Szukaj w historii…">
+    <label class="zakres-dat">od <input id="od" type="date" aria-label="Historia od dnia"></label>
+    <label class="zakres-dat">do <input id="do" type="date" aria-label="Historia do dnia"></label>
     <select id="zakres" aria-label="Zakres czyszczenia">
       <option value="godzina">ostatnia godzina</option>
       <option value="dzis">dzisiaj</option>
@@ -161,9 +167,19 @@
 
     const LIMIT = 1000;
 
+    // Filtr widoku: fraza i zakres dat. Ten sam filtr dostaje zapis do arkusza,
+    // zeby plik odpowiadal temu, co Operator widzi na ekranie.
+    function filtr() {
+      return {
+        fraza: szukajEl.value.trim(),
+        od: document.getElementById('od').value,
+        do: document.getElementById('do').value,
+      };
+    }
+
     async function odswiez() {
       if (!api.historiaLista) return;
-      const wpisy = await api.historiaLista({ fraza: szukajEl.value.trim(), limit: LIMIT });
+      const wpisy = await api.historiaLista({ ...filtr(), limit: LIMIT });
       renderuj(wpisy);
       // Lista jest obcinana - bez tej notki wyglada jak cala historia.
       if (wpisy && wpisy.length >= LIMIT) {
@@ -196,7 +212,7 @@
     if (doCsv) {
       doCsv.addEventListener('click', async () => {
         if (!api.historiaCsv) { komunikat('Ta powłoka nie umie zapisać pliku.'); return; }
-        const wynik = await api.historiaCsv({ fraza: szukajEl.value.trim() });
+        const wynik = await api.historiaCsv(filtr());
         if (!wynik || wynik.anulowano) return;
         komunikat(wynik.ok
           ? 'Zapisano wpisów: ' + wynik.wpisow + ' → ' + wynik.sciezka
@@ -227,6 +243,8 @@
 
     let czasownik = null;
     szukajEl.addEventListener('input', () => { clearTimeout(czasownik); czasownik = setTimeout(odswiez, 150); });
+    document.getElementById('od').addEventListener('change', odswiez);
+    document.getElementById('do').addEventListener('change', odswiez);
     function odKiedy(zakres) {
       const teraz = new Date();
       if (zakres === 'godzina') return new Date(teraz.getTime() - 3600 * 1000).toISOString();

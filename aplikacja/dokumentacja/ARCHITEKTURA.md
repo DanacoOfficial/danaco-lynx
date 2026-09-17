@@ -323,8 +323,10 @@ twardo odrzucane w `serwer.py`. Ruch nie opuszcza pętli zwrotnej ani tunelu.
 
 ### Historia do arkusza
 
-Strona `lynx://historia` zapisuje to, co widać na ekranie (razem z filtrem
-szukania), do pliku CSV: separator średnik, UTF-8 z BOM, wiersze CRLF,
+Strona `lynx://historia` filtruje wpisy frazą i **zakresem dat** (pola „od"
+i „do", dzień końcowy liczy się cały; datę spoza formatu `RRRR-MM-DD` moduł
+pomija, zamiast pokazywać pustą listę). Zapisuje przy tym to, co widać
+na ekranie — razem z obu filtrami — do pliku CSV: separator średnik, UTF-8 z BOM, wiersze CRLF,
 cudzysłów podwojony wg RFC 4180. Arkusz otwiera taki plik bez kreatora
 importu — kancelaria rozlicza z niego czas pracy. Nazwę pliku wybiera
 `dialog.showSaveDialog`, a wpisy składa `historia.csv`.
@@ -1033,7 +1035,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/historia.test.js` | 6 sprawdzeń zapisu historii do CSV: nagłówek po średniku, BOM, podwojony cudzysłów, wiersze CRLF, filtr frazy, czas w ISO 8601 | sam Node |
+| `app/test/historia.test.js` | 9 sprawdzeń zapisu historii do CSV: nagłówek po średniku, BOM, podwojony cudzysłów, wiersze CRLF, filtr frazy, czas w ISO 8601, zakres dat od i do oraz odsiew błędnie wpisanej daty | sam Node |
 | `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |

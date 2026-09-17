@@ -56,4 +56,20 @@ test('czas zapisany jest w ISO 8601', () => {
   assert.match(pole, /^"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
 });
 
+test('zakres dat obcina wpisy sprzed dnia poczatkowego', () => {
+  const wszystkie = historia.lista({});
+  const dzien = String(wszystkie[0].czas).slice(0, 10);
+  assert.equal(historia.lista({ od: '2999-01-01' }).length, 0);
+  assert.ok(historia.lista({ od: dzien }).length > 0);
+});
+
+test('zakres dat obcina wpisy po dniu koncowym', () => {
+  assert.equal(historia.lista({ do: '1999-12-31' }).length, 0);
+});
+
+test('bledna data nie filtruje niczego', () => {
+  assert.equal(historia.lista({ od: 'wczoraj', do: '17-09-2026' }).length,
+    historia.lista({}).length);
+});
+
 console.log('historia.test.js: ' + zaliczone + ' sprawdzen OK');

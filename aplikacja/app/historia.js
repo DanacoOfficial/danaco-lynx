@@ -93,10 +93,22 @@ function dodaj(url, tytul) {
 }
 
 /** Lista wpisow, najnowsze pierwsze; opcjonalny filtr fraza. */
+/** Data RRRR-MM-DD albo pusty ciag - byle co z formularza nie ma prawa filtrowac. */
+function _dzien(wartosc) {
+  const d = String(wartosc || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+}
+
 function lista(opcje = {}) {
   const fraza = String(opcje.fraza || '').toLowerCase().trim();
   const limit = Number.isFinite(opcje.limit) ? Number(opcje.limit) : 500;
   let wynik = [...wpisy].reverse();
+  // Zakres dat podaje strona jako RRRR-MM-DD. Dzien "do" liczy sie caly,
+  // wiec porownujemy sama date wpisu, nie znacznik z godzina.
+  const od = _dzien(opcje.od);
+  const doDnia = _dzien(opcje.do);
+  if (od) wynik = wynik.filter((w) => String(w.czas).slice(0, 10) >= od);
+  if (doDnia) wynik = wynik.filter((w) => String(w.czas).slice(0, 10) <= doDnia);
   if (fraza) {
     wynik = wynik.filter(
       (w) => w.url.toLowerCase().includes(fraza) || (w.tytul || '').toLowerCase().includes(fraza),
