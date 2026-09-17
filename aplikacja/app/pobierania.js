@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, shell } = require('electron');
+const ustawienia = require('./ustawienia');
 const { dziennik } = require('./dziennik');
 const dz = dziennik('pobierania');
 
@@ -63,8 +64,16 @@ function lista() {
 
 function _powiadom() { rozglosZmiane(lista()); }
 
-/** Katalog pobran; gdy system go nie zna, wybieramy `Pobrane` albo `Downloads`. */
+/**
+ * Katalog pobran. Pierwszenstwo ma katalog wskazany przez Operatora
+ * w ustawieniach; gdy go nie ma albo zniknal z dysku, wracamy do katalogu
+ * systemowego, a gdy i tego system nie zna - do `Pobrane`/`Downloads`.
+ */
 function _katalogPobran() {
+  const wlasny = String(ustawienia.pobierz('katalogPobran') || '').trim();
+  if (wlasny) {
+    try { if (fs.statSync(wlasny).isDirectory()) return wlasny; } catch { /* wracamy nizej */ }
+  }
   const dom = app.getPath('home');
   const wskazany = app.getPath('downloads');
   if (path.resolve(wskazany) !== path.resolve(dom)) return wskazany;
@@ -101,11 +110,15 @@ function podepnijSesje(ses, opcje = {}) {
   ses.on('will-download', (_zdarzenie, item) => {
     const id = ++licznikId;
     // Zapis bez okna dialogowego, kolizje nazw rozwiazuje przyrostek liczbowy.
-    try {
-      const cel = _wolnaSciezka(_katalogPobran(), item.getFilename());
-      item.setSavePath(cel);
-    } catch (blad) {
-      dz.ostrzezenie('nie moge ustalic sciezki zapisu:', blad.message);
+    // Operator moze jednak chciec decydowac za kazdym razem - wtedy nie
+    // ustawiamy sciezki i Electron sam pokazuje okno zapisu systemu.
+    if (!ustawienia.pobierz('pytajGdzieZapisac')) {
+      try {
+        const cel = _wolnaSciezka(_katalogPobran(), item.getFilename());
+        item.setSavePath(cel);
+      } catch (blad) {
+        dz.ostrzezenie('nie moge ustalic sciezki zapisu:', blad.message);
+      }
     }
     const stan = {
       id,

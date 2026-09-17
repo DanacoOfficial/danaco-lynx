@@ -270,6 +270,17 @@ Strona przestrzeni ma dwa przyciski: **Dołóż karty** (dawne zachowanie) oraz
 karty (przypięte zostają). Bez tego przestrzeń tylko dosypywała karty do stosu
 i nie była zmianą kontekstu (audyt 16.09.2026).
 
+### Gdzie lądują pobrane pliki
+
+Domyślnie pobranie idzie bez okna dialogowego do katalogu systemowego,
+a kolizje nazw rozwiązuje przyrostek `(2)`. Operator może w ustawieniach
+wskazać **własny katalog** (przycisk „Wskaż katalog…" otwiera okno systemowe —
+ręcznie wpisana ścieżka to droga do literówki, która ujawnia się dopiero przy
+pierwszym pobraniu) albo włączyć **pytanie o miejsce zapisu** przy każdym
+pobraniu; wtedy moduł nie ustawia ścieżki i okno zapisu pokazuje Chromium.
+Wskazany katalog, którego nie ma na dysku, jest pomijany — plik trafia wtedy
+do katalogu systemowego, zamiast przepaść.
+
 ### Pobieranie z karty prywatnej
 
 Sesja kart prywatnych (`lynx-prywatna`) ma teraz własną obsługę
@@ -1029,7 +1040,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rdzen.test.js` | 44 sprawdzenia: magazyn, ustawienia, grupy, przestrzenie, notatki, tarcza (atrapa sesji), uprawnienia (atrapa handlerów), kolejka klienta AI | sam Node |
 | `app/test/hasla.test.js` | 7 sprawdzeń: szyfrowanie, CRUD, generator, dopasowanie domen, odmowa zapisu bez szyfrowania | atrapa Electrona |
 | `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
-| `app/test/pobierania.test.js` | 8 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu, pobranie z karty prywatnej bez śladu w historii | atrapy `DownloadItem` i sesji |
+| `app/test/pobierania.test.js` | 12 sprawdzeń: automatyczna ścieżka zapisu, katalog wskazany w ustawieniach, powrót do katalogu systemowego przy ścieżce spoza dysku, brak ścieżki przy pytaniu o miejsce zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu, pobranie z karty prywatnej bez śladu w historii | atrapy `DownloadItem` i sesji |
 | `app/test/mieszana-tresc.test.js` | 11 sprawdzeń: filtr nasłuchu, dokument główny po http pomijany, treść bierna i aktywna, pierwszeństwo aktywnej, brak duplikatów hostów, rozdział kart, czyszczenie przy nawigacji, zdarzenie bez karty, adres nie do rozebrania | atrapa sesji |
 | `app/test/karty.test.js` | 8 sprawdzeń menedżera kart na atrapie `WebContentsView`: kolejność paska i przypinanie, kosz, układ podziału (proporcja, poziomy, zamiana), panel narzędzi dzielący obszar, zamykanie duplikatów adresu (bez kart przypiętych i prywatnych), bufor konsoli w obu kształtach zdarzenia, blokada wiersza poleceń na `lynx://`, odtworzenie sesji i przełączenie kontekstu | atrapa Electrona |
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |

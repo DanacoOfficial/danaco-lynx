@@ -98,6 +98,10 @@ const DOMYSLNE = {
   tylkoHttps: false,            // wymuszanie https:// przy wejsciu na http
   czyscPrzyZamknieciu: false,   // kasowanie ciasteczek i pamieci przy wyjsciu
 
+  // Pobieranie
+  katalogPobran: '',            // pusty = katalog systemowy
+  pytajGdzieZapisac: false,     // okno zapisu przy kazdym pobraniu
+
   // Karty
   kartyPionowo: false,          // pasek kart jako kolumna z lewej
   przywracajSesje: true,        // odtworzenie kart po starcie
@@ -109,6 +113,7 @@ const DOMYSLNE = {
 const KLUCZE_LOGICZNE = new Set([
   'historiaWlaczona', 'paskaZakladek', 'tarczaWlaczona', 'tylkoHttps',
   'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart', 'kartyPionowo',
+  'pytajGdzieZapisac',
   'aiKontekstDomyslnie',
 ]);
 

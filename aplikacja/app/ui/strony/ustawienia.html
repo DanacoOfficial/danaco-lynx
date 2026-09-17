@@ -156,6 +156,29 @@
         </div>
       </section>
 
+      <section id="pobieranie">
+        <h2>Pobieranie</h2>
+        <div class="karta-tresci">
+          <label class="pole">
+            <span>Katalog pobranych plików</span>
+            <input type="text" id="katalogPobran" spellcheck="false"
+                   placeholder="katalog systemowy">
+          </label>
+          <div class="naglowek-akcje">
+            <button id="wskaz-katalog">Wskaż katalog…</button>
+            <button id="katalog-systemowy">Katalog systemowy</button>
+          </div>
+          <label class="przelacznik">
+            <input type="checkbox" id="pytajGdzieZapisac">
+            <span>Pytaj o miejsce zapisu przy każdym pobraniu</span>
+          </label>
+          <p class="drobne" style="margin:0">Bez pytania pliki lądują w katalogu
+            powyżej, a kolizje nazw rozwiązuje przyrostek „(2)". Wskazany katalog,
+            którego nie ma na dysku, jest pomijany — pobranie trafia wtedy
+            do katalogu systemowego.</p>
+        </div>
+      </section>
+
       <section id="prywatnosc">
         <h2>Prywatność</h2>
         <div class="karta-tresci">
@@ -262,7 +285,7 @@
   const el = (id) => document.getElementById(id);
 
   const POLA_TEKST = ['wyszukiwarka', 'stronaStartowa', 'aiUrl', 'aiUrlZapasowy',
-                      'aiToken', 'jezykRozpoznawania'];
+                      'aiToken', 'jezykRozpoznawania', 'katalogPobran'];
   const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'uspianieMinuty', 'wyszukiwarkaKlucz', 'torDomyslny'];
   const POLA_LOGICZNE = ['paskaZakladek', 'kartyPionowo', 'przywracajSesje', 'uspianieKart',
                          'historiaWlaczona', 'tarczaWlaczona', 'czyscPrzyZamknieciu',
@@ -289,6 +312,7 @@
     el('czyscPrzyZamknieciu').checked = u.czyscPrzyZamknieciu === true;
     el('tylkoHttps').checked = u.tylkoHttps === true;
     el('aiKontekstDomyslnie').checked = u.aiKontekstDomyslnie === true;
+    el('pytajGdzieZapisac').checked = u.pytajGdzieZapisac === true;
   }
 
   // Wyszukiwarki wlasne: klucz jest tez skrotem omniboksu, wiec musi byc
@@ -353,11 +377,29 @@
       + new Date().toLocaleTimeString('pl-PL');
   });
 
+  // Katalog wskazuje okno systemowe - reczne wpisywanie sciezki to droga
+  // do literowki, ktora ujawnia sie dopiero przy pierwszym pobraniu.
+  el('wskaz-katalog').addEventListener('click', async () => {
+    if (!most.wskazKatalog) return;
+    const w = await most.wskazKatalog();
+    if (!w || !w.ok) return;
+    el('katalogPobran').value = w.katalog;
+    await most.ustawieniaZapisz({ katalogPobran: w.katalog });
+    el('stan-zapisu').textContent = 'Katalog pobranych: ' + w.katalog;
+  });
+
+  el('katalog-systemowy').addEventListener('click', async () => {
+    el('katalogPobran').value = '';
+    await most.ustawieniaZapisz({ katalogPobran: '' });
+    el('stan-zapisu').textContent = 'Pobrane pliki trafiają do katalogu systemowego.';
+  });
+
   el('zapisz').addEventListener('click', async () => {
     const czesc = {};
     for (const p of POLA_TEKST) czesc[p] = el(p).value.trim();
     for (const p of POLA_LISTA) czesc[p] = el(p).value;
     for (const p of POLA_LOGICZNE) czesc[p] = el(p).checked;
+    czesc.pytajGdzieZapisac = el('pytajGdzieZapisac').checked;
     await most.ustawieniaZapisz(czesc);
     el('stan-zapisu').textContent = 'Zapisano ' + new Date().toLocaleTimeString('pl-PL')
       + '. Zmiana adresu rdzenia AI uruchamia ponowne łączenie.';

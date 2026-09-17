@@ -142,5 +142,36 @@ assert.equal(m.lista().length, 0, 'po zakonczeniu nie ma wpisu w historii');
 assert.equal(fs.readFileSync(path.join(katalog, 'pobierania.json'), 'utf8'), '[]',
   'plik historii nietkniety');
 
+// --- Katalog pobran z ustawien i pytanie o miejsce zapisu -------------------
+const ustawienia = require('../ustawienia');
+const wlasny = path.join(katalog, 'Sprawy');
+fs.mkdirSync(wlasny, { recursive: true });
+
+ustawienia.zapisz({ katalogPobran: wlasny });
+let stan = nowyMenedzer();
+const doWlasnego = atrapaItem('pismo.pdf', 100);
+stan.ses._will({}, doWlasnego);
+assert.equal(path.dirname(doWlasnego.getSavePath()), wlasny,
+  'wskazany katalog ma pierwszenstwo');
+
+ustawienia.zapisz({ katalogPobran: path.join(katalog, 'nie-ma-mnie') });
+stan = nowyMenedzer();
+const doSystemowego = atrapaItem('pismo2.pdf', 100);
+stan.ses._will({}, doSystemowego);
+// Atrapa podaje ten sam katalog jako dom i jako katalog pobran, wiec modul
+// schodzi do zapasowego `Downloads` - wazne jest to, ze wskazany katalog
+// spoza dysku nie zostal uzyty.
+assert.ok(doSystemowego.getSavePath().startsWith(katalogPobran),
+  'katalog spoza dysku wraca do systemowego: ' + doSystemowego.getSavePath());
+
+ustawienia.zapisz({ katalogPobran: '', pytajGdzieZapisac: true });
+stan = nowyMenedzer();
+const zPytaniem = atrapaItem('pismo3.pdf', 100);
+stan.ses._will({}, zPytaniem);
+assert.equal(zPytaniem.getSavePath(), '',
+  'przy pytaniu o miejsce zapisu sciezki nie ustawiamy');
+assert.equal(stan.m.lista()[0].stan, 'w-toku', 'pobranie i tak jest w menedzerze');
+ustawienia.zapisz({ pytajGdzieZapisac: false });
+
 fs.rmSync(katalog, { recursive: true, force: true });
-console.log('pobierania.test.js: 8 sprawdzen OK');
+console.log('pobierania.test.js: 12 sprawdzen OK');

@@ -1161,6 +1161,18 @@ function zarejestrujIpc() {
 
   // Notatka do pliku .md - notatka ma dawac sie wyniesc z przegladarki,
   // a Markdown czyta sie i bez niej.
+  // Katalog pobran wskazuje okno systemowe - strona ustawien dostaje gotowa
+  // sciezke, wiec literowka nie ma jak trafic do konfiguracji.
+  ipcMain.handle('ustawienia:wskaz-katalog', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const wybor = await dialog.showOpenDialog(okno, {
+      title: 'Katalog pobranych plików',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (wybor.canceled || !wybor.filePaths.length) return { ok: false, anulowano: true };
+    return { ok: true, katalog: wybor.filePaths[0] };
+  });
+
   ipcMain.handle('notatki:do-pliku', async (_zd, id) => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const dokument = notatki.doMarkdown(String(id || ''));
