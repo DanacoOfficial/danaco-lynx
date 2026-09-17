@@ -1277,6 +1277,9 @@ window.lynx.naUstawienia(zastosujUstawieniaPowloki);
 // PANEL DANACO AI
 const panel = new PanelAI();
 panel.start();
+// Panel wystawiony do przegladu maszynowego - te same metody, ktorych uzywaja
+// przyciski naglowka panelu. Nie daje zadnych uprawnien ponad powloke.
+window.lynxPanelAI = panel;
 
 function pokazPanel(otwarty) {
   panelAI.classList.toggle('ukryty', !otwarty);

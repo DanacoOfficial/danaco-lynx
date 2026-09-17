@@ -51,7 +51,7 @@ for SKRYPT in przeglad-narzedzi.py uchwyt-podzialu.py kafle-pulpitu.py \
              poczta-pulpitu.py spis-nawigacji.py siec-menu.py menu-zakladek.py \
              zgloszenie-pobrania.py kalendarz-pulpitu.py odsylacz-strony.py \
              pasek-zakladek.py szukanie-ustawien.py kosz-na-starcie.py \
-             podpowiedzi-omniboksu.py zwijanie-grup.py \
+             podpowiedzi-omniboksu.py zwijanie-grup.py rozmowa-do-notatki.py \
              przeglad-stron.py audyt-konsoli-stron.py; do
   echo "== $SKRYPT"
   if ! LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/$SKRYPT" | tail -3; then

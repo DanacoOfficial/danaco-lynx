@@ -104,6 +104,8 @@ export class PanelAI {
     });
     el('ai-stop').addEventListener('click', () => window.lynx.ai.stop(this.torBiezacy));
     el('ai-nowa-rozmowa').addEventListener('click', () => this.nowaRozmowa());
+    const doNotatki = el('ai-do-notatki');
+    if (doNotatki) doNotatki.addEventListener('click', () => this.zapiszJakoNotatke());
     this.wezly.kontekst.addEventListener('click', () => {
       this.dolaczajKontekst = !this.dolaczajKontekst;
       this.wezly.kontekst.setAttribute('aria-pressed', String(this.dolaczajKontekst));
@@ -402,6 +404,32 @@ export class PanelAI {
       return;
     }
     await this.wyslij(opis.polecenie, kontekst);
+  }
+
+  /**
+   * Rozmowa jako notatka: to, co model wypracowal, zostaje w notatniku razem
+   * z resztą materiału sprawy, zamiast ginąć przy „Nowej rozmowie".
+   */
+  async zapiszJakoNotatke() {
+    const watek = this._watek(this.torBiezacy)
+      .filter((w) => w.rola === 'operator' || w.rola === 'asystent');
+    if (!watek.length) {
+      this._systemowa('Pusta rozmowa - nie ma czego zapisać.');
+      return;
+    }
+    const nazwa = { operator: 'Operator', asystent: 'Danaco AI' };
+    const tresc = watek
+      .map((w) => (nazwa[w.rola] || w.rola) + ': ' + String(w.tekst || '').trim())
+      .join('\n\n');
+    const pierwsze = String(watek[0].tekst || '').replace(/\s+/g, ' ').trim();
+    const wynik = await window.lynx.notatki.dodaj({
+      tytul: 'Danaco AI: ' + (pierwsze.slice(0, 60) || 'rozmowa'),
+      tresc,
+      etykiety: ['danaco-ai', this.torBiezacy],
+    });
+    this._systemowa(wynik && wynik.id
+      ? 'Rozmowa zapisana w notatniku (' + watek.length + ' wypowiedzi).'
+      : 'Nie udało się zapisać rozmowy w notatniku.');
   }
 
   nowaRozmowa() {
