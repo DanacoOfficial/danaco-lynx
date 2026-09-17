@@ -46,46 +46,16 @@ cd app
 npm install                    # przy pierwszym uruchomieniu
 npm test                       # 160 sprawdzeń, cały pakiet nieinteraktywny
 
-# w działającej przeglądarce (--remote-debugging-port=9222)
-python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
-python3 test/przeglad-stron.py     # 23 strony lynx://
-python3 test/uchwyt-podzialu.py    # uchwyt proporcji widoku dzielonego
-python3 test/kafle-pulpitu.py      # własne kafle strony startowej
-python3 test/poczta-pulpitu.py     # podgląd skrzynki na pulpicie
-python3 test/kalendarz-pulpitu.py   # kafel kalendarza na pulpicie
-python3 test/odsylacz-strony.py     # kopiowanie strony jako [tytuł](adres)
-python3 test/pasek-zakladek.py     # przeciąganie zakładek na pasku
-python3 test/szukanie-ustawien.py  # szukanie w ustawieniach
-python3 test/kosz-na-starcie.py    # ostatnio zamknięte na stronie startowej
-python3 test/podpowiedzi-omniboksu.py # notatki i lista do przeczytania w omniboksie
-python3 test/zwijanie-grup.py      # zwijanie grupy kart w pasku
-python3 test/rozmowa-do-notatki.py # zapis rozmowy AI do notatnika
-python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
-python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
-python3 test/otwarcie-pliku.py     # plik z dysku w karcie (Ctrl+O, upuszczenie)
-python3 test/czytnik-pdf.py        # PDF otwiera się w karcie, nie w pobraniach
-python3 test/pasek-kart.py         # kółko myszy i zamykanie kart na lewo
-python3 test/zakres-historii.py    # zakres dat na stronie historii
-python3 test/czytnik-wyglad.py     # krój i szerokość kolumny w czytniku
-python3 test/spis-powiekszen.py    # zapamiętane powiększenia witryn
-python3 test/menedzer-zadan.py     # przejście do karty i jej zamknięcie
-python3 test/paleta-przestrzeni.py # przestrzenie robocze w palecie poleceń
-python3 test/spis-kart-odsylacze.py # karty jako lista odsyłaczy Markdown
-python3 test/kafel-notatnika.py    # kafel notatnika na pulpicie
-python3 test/audyt-pustych-stron.py # stany puste 23 stron lynx://
-python3 test/audyt-szerokosci-stron.py # brak przewijania w poziomie przy 620 px
-python3 test/audyt-szerokosci-powloki.py # powłoka zwężona do 700 px
-python3 test/audyt-fokusu-powloki.py # reguła fokusu dla każdego formantu
-python3 test/audyt-fokusu-stron.py  # to samo na 23 stronach lynx://
-python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
-python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
-python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
-python3 test/audyt-dostepnosci-stron.py # dostepnosc klawiaturowa 23 stron
-python3 test/audyt-dostepnosci-powloki.py # dostępność powłoki w 7 stanach
-#   inny port niż 9222: LYNX_PORT=9444 python3 test/…  (np. zbudowany pakiet)
-
-# wszystko naraz na drzewie źródeł (sam podnosi Electrona pod Xvfb):
+# wszystko naraz na drzewie źródeł (sam podnosi Electrona pod Xvfb,
+# robi npm test, wszystkie przeglądy funkcji i audyty, po czym sprząta):
 app/test/sprawdz-drzewo.sh
+
+# pojedynczy przegląd przy działającej przeglądarce (--remote-debugging-port=9222);
+# pełna lista przeglądów i audytów: dokumentacja/ARCHITEKTURA.md, rozdział o testach
+python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji powłoki
+python3 test/przeglad-stron.py     # 23 strony lynx://
+python3 test/przeglad-narzedzi.py  # 99 sprawdzeń narzędzi, konsoli i podziału
+#   inny port niż 9222: LYNX_PORT=9444 python3 test/…  (np. zbudowany pakiet)
 #   audyt stron puszczać PO przeglądzie powłoki — na świeżym profilu część
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```
