@@ -1261,6 +1261,16 @@ function zarejestrujIpc() {
     for (const nazwa of Object.keys(protokol.STRONY)) {
       if (bezDiakrytyki(nazwa).includes(szukane)) dodaj('strona', 'lynx://' + nazwa, 'lynx://' + nazwa);
     }
+    // Otwarte karty: przejscie do karty zamiast otwierania jej drugi raz.
+    // Adres `karta:<id>` powloka rozpoznaje i przelacza fokus.
+    if (karty && typeof karty.spisKart === 'function') {
+      for (const k of karty.spisKart()) {
+        if (k.aktywna) continue;
+        if (bezDiakrytyki((k.tytul || '') + ' ' + (k.url || '')).includes(szukane)) {
+          dodaj('karta', k.tytul || k.url, 'karta:' + k.id);
+        }
+      }
+    }
     for (const z of zakladki.lista()) {
       if (bezDiakrytyki(z.tytul + ' ' + z.url).includes(szukane)) dodaj('zakladka', z.tytul, z.url);
     }

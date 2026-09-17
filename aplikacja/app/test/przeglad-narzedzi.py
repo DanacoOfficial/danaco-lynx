@@ -432,6 +432,17 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Podpowiedzi omniboksu znaja otwarte karty ---
+    ocen(ui, "window.lynx.nowaKarta('lynx://skroty')")
+    time.sleep(2.5)
+    ocen(ui, "window.lynx.nowaKarta('lynx://start')")
+    time.sleep(2)
+    podp = ocen(ui, "window.lynx.podpowiedzi('skroty').then(l => JSON.stringify(l))")
+    sprawdz('podpowiedzi zawieraja otwarta karte',
+            '"rodzaj":"karta"' in str(podp), podp)
+    sprawdz('podpowiedz karty niesie identyfikator karty',
+            '"adres":"karta:' in str(podp), podp)
+
     # --- Kolejnosc zakladek ---
     ocen(ui, "window.lynx.dodajZakladke('https://kolejnosc-jeden.test', 'Jeden')")
     ocen(ui, "window.lynx.dodajZakladke('https://kolejnosc-dwa.test', 'Dwa')")

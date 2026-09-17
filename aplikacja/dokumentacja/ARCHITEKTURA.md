@@ -736,6 +736,14 @@ zmiennej) nie. Badany jest tekst HTML, atrybuty `title`, `aria-label`
 i `placeholder` oraz napisy w skryptach zawierające spację — pojedyncze słowo
 bez spacji to zwykle identyfikator, nie zdanie.
 
+### Podpowiedzi omniboksu znają otwarte karty
+
+Do podpowiedzi (strony `lynx://`, zakładki, historia, skrót wyszukiwarki)
+doszły **otwarte karty**: wpis rodzaju `karta` niesie adres `karta:<id>`,
+a powłoka rozpoznaje ten kształt i **przełącza** na istniejącą kartę zamiast
+otwierać ten sam adres drugi raz. Karty prywatne nie trafiają do podpowiedzi,
+tak samo jak nie trafiają do historii.
+
 ### Widok dzielony z klawiatury
 
 `Ctrl+Alt+S` włącza i wyłącza podział, `Ctrl+Alt+U` przełącza układ (obok
@@ -859,7 +867,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 79 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 81 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

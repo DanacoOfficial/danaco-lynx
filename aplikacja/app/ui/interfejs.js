@@ -493,7 +493,7 @@ poleAdresu.addEventListener('keydown', (zd) => {
     const cel = wybor ? wybor.adres : poleAdresu.value.trim();
     if (!cel) return;
     schowajPodpowiedzi();
-    window.lynx.nawiguj(cel);
+    idzDoPodpowiedzi(cel);
     poleAdresu.blur();
   }
 });
@@ -524,11 +524,21 @@ function rysujPodpowiedzi() {
     wezel.addEventListener('mousedown', (zd) => {
       zd.preventDefault();
       schowajPodpowiedzi();
-      window.lynx.nawiguj(p.adres);
+      idzDoPodpowiedzi(p.adres);
     });
     podpowiedzi.appendChild(wezel);
   });
   podpowiedzi.classList.remove('ukryty');
+}
+
+/**
+ * Wykonuje podpowiedz: `karta:<id>` przelacza na otwarta karte, reszta jest
+ * zwyklym adresem do nawigacji.
+ */
+function idzDoPodpowiedzi(cel) {
+  const karta = /^karta:(\d+)$/.exec(String(cel));
+  if (karta) window.lynx.przelaczKarte(Number(karta[1]));
+  else window.lynx.nawiguj(cel);
 }
 
 function schowajPodpowiedzi() {

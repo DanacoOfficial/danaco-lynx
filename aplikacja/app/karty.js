@@ -874,6 +874,19 @@ class MenedzerKart {
   /** Publiczne ponowne wyslanie stanu (np. gdy widok UI skonczy sie ladowac). */
   wyslijStan() { this._wyslijStan(); }
 
+  /** Spis kart do podpowiedzi omniboksu (bez kart prywatnych). */
+  spisKart() {
+    return this.kolejnosc
+      .map((id) => this.karty.get(id))
+      .filter((k) => k && !k.prywatna)
+      .map((k) => ({
+        id: k.id,
+        tytul: (k.uspiona ? k.tytulUspiony : k.tytul) || k.url || '',
+        url: k.uspiona && k.urlUspiony ? k.urlUspiony : k.url,
+        aktywna: k.id === this.aktywnaId,
+      }));
+  }
+
   _wyslijStan() {
     const lista = this.kolejnosc
       .map((id) => this.karty.get(id))
