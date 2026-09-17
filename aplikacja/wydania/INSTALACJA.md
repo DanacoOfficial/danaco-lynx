@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-17)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260917d.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260917e.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260917d.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260917d.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260917d.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260917e.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260917e.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260917d.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260917d.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260917d.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260917e.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
@@ -82,7 +82,7 @@ Konfiguracja peera stacji roboczej jest opisana w instrukcji wydania 0.1.0
 
 **Nic nie trzeba wpisywać.** Wydanie wewnętrzne niesie token klienta
 `operator-lynx` (decyzja Operatora o instalacji bezobsługowej, jak przy wydaniu
-`20260730b`). Od wydania `20260917d` token nie jest stałą w kodzie: leży
+`20260730b`). Od wydania `20260917e` token nie jest stałą w kodzie: leży
 w pliku `konfiguracja-wydania/token`, wstrzykiwanym przy budowie pakietu, więc
 nie ma go w repozytorium. Kolejność źródeł po stronie programu: pole
 w `lynx://ustawienia` → Danaco AI, zmienna `LYNX_AI_TOKEN`, plik
