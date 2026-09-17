@@ -380,6 +380,46 @@
       }
     }
 
+    // Kalendarz: najblizsze wydarzenia z wlasnego zrodla JSON. Bez zrodla
+    // kafel sie nie pokazuje - pusty kalendarz niczego nie wnosi.
+    if (widoczne.kalendarz !== false && p.zrodloKalendarza) {
+      const kafelek = widzet('Kalendarz', '…', 'najbliższe wydarzenia', null);
+      pojemnik.appendChild(kafelek);
+      most.pulpitKalendarz(p.zrodloKalendarza).then((w) => {
+        if (!w) return;
+        if (!w.ok) {
+          kafelek.querySelector('.glowna').textContent = '—';
+          kafelek.querySelector('.drobne').textContent = w.blad || 'kalendarz nie odpowiada';
+          return;
+        }
+        kafelek.querySelector('.glowna').textContent = w.wydarzenia.length + ' wydarzeń';
+        kafelek.querySelector('.drobne').textContent = w.tytul || 'najbliższe wydarzenia';
+        const box = document.createElement('span');
+        box.className = 'wiadomosci';
+        for (const wyd of w.wydarzenia) {
+          const wiersz = document.createElement(wyd.adres ? 'button' : 'span');
+          wiersz.className = 'wiadomosc';
+          if (wyd.adres) {
+            wiersz.type = 'button';
+            wiersz.title = wyd.adres;
+            wiersz.addEventListener('click', () => most.nawiguj(wyd.adres));
+          }
+          const kiedy = document.createElement('span');
+          kiedy.className = 'kto';
+          kiedy.textContent = wyd.kiedy + (wyd.miejsce ? ' · ' + wyd.miejsce : '');
+          const tytul = document.createElement('span');
+          tytul.className = 'temat';
+          tytul.textContent = wyd.tytul;
+          wiersz.append(kiedy, tytul);
+          box.appendChild(wiersz);
+        }
+        kafelek.appendChild(box);
+        if (w.adresKalendarza) {
+          kafelek.querySelector('.wejscie-widzetu').onclick = () => most.nawiguj(w.adresKalendarza);
+        }
+      });
+    }
+
     if (widoczne.youtube !== false) {
       // Szybkie wybieranie: pole szukania od razu w kaflu i ostatnio
       // odwiedzone filmy z historii tego konta.

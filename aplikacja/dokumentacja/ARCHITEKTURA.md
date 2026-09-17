@@ -555,6 +555,14 @@ stałą (`SZEROKOSC_KART_PIONOWO`) i nie liczy już wiersza kart do wysokości
 paska górnego — obie liczby muszą pozostać zgodne, tak samo jak wysokości
 wierszy w `WYSOKOSCI`.
 
+### Kalendarz na pulpicie
+
+Kafel kalendarza czyta własne źródło JSON konta (`zrodloKalendarza`) tą samą
+drogą co skrzynka: proces główny pobiera (`pulpit.kalendarz`, nagłówek
+`Authorization` z pliku `poczta-token`, gdy jest), a strona dostaje gotowe,
+przycięte wydarzenia. Wydarzenie z adresem `http(s)` otwiera się kliknięciem;
+puste źródło chowa kafel.
+
 ### Zgłoszenie końca pobierania
 
 Ukończony plik zgłasza się raz (zbiór `zgloszonePobrania` w powłoce) jako
@@ -964,7 +972,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/pulpit.test.js` | 7 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości | sam Node |
+| `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
 | `app/test/przeglad-narzedzi.py` | 94 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 7 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zdjęcie kafla | przegladarka z portem CDP |
@@ -972,12 +980,13 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/siec-menu.py` | 5 sprawdzeń menu podręcznego wiersza podglądu sieci: cztery pozycje, kopiowanie `curl`, filtr po hoście, otwarcie żądania w nowej karcie | przeglądarka z portem CDP |
 | `app/test/menu-zakladek.py` | 6 sprawdzeń menu paska zakładek: pięć pozycji wpisu, kopiowanie adresu, osobne menu pustego miejsca, dodanie bieżącej strony, ukrycie paska | jw. |
 | `app/test/spis-nawigacji.py` | 6 sprawdzeń spisu nawigacji pod prawym przyciskiem strzałek: wpisy wstecz i w przód, menu z pozycjami, skok o kilka stron, odsiew indeksu spoza zakresu | przeglądarka z portem CDP |
+| `app/test/kalendarz-pulpitu.py` | 5 sprawdzeń kafla kalendarza na własnym źródle JSON (lokalny serwer w teście): licznik wydarzeń, tytuł, wejście w wydarzenie, odsiew adresu spoza `http(s)`, miejsce obok godziny | przeglądarka z portem CDP |
 | `app/test/poczta-pulpitu.py` | 6 sprawdzeń podglądu skrzynki na własnym źródle JSON (lokalny serwer w teście): licznik nieprzeczytanych, nagłówki wiadomości, wejście w wiadomość, odsiew adresu spoza `http(s)`, wyróżnienie nieprzeczytanej | przeglądarka z portem CDP |
 | `app/test/uchwyt-podzialu.py` | 9 sprawdzeń uchwytu widoku dzielonego: szczelina i jej szerokość, wędrówka uchwytu za proporcją, układ poziomy, obsługa klawiatury, start przeciągania, zniknięcie po zdjęciu podziału | jw. |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |

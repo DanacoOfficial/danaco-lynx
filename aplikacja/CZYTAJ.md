@@ -44,7 +44,7 @@ Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 ```bash
 cd app
 npm install                    # przy pierwszym uruchomieniu
-npm test                       # 108 sprawdzeń, cały pakiet nieinteraktywny
+npm test                       # 111 sprawdzeń, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
 python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
@@ -52,6 +52,7 @@ python3 test/przeglad-stron.py     # 23 strony lynx://
 python3 test/uchwyt-podzialu.py    # uchwyt proporcji widoku dzielonego
 python3 test/kafle-pulpitu.py      # własne kafle strony startowej
 python3 test/poczta-pulpitu.py     # podgląd skrzynki na pulpicie
+python3 test/kalendarz-pulpitu.py   # kafel kalendarza na pulpicie
 python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
 python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli

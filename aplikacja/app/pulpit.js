@@ -204,4 +204,45 @@ function _wiadomosci(dane) {
   }));
 }
 
-module.exports = { inicjuj, pogoda, poczta, godzinyZPrognozy: _godziny, wiadomosciZeZrodla: _wiadomosci };
+/** Ile wydarzen pokazuje kafel kalendarza. */
+const LIMIT_WYDARZEN = 5;
+
+/**
+ * Kalendarz: najblizsze wydarzenia z wlasnego adresu JSON, tak samo jak
+ * skrzynka. Zrodlo jest obce, wiec kazde pole jest przyciete, a adres
+ * wydarzenia przepuszczamy tylko jako http(s).
+ */
+function _wydarzenia(dane) {
+  const zrodlo = Array.isArray(dane.wydarzenia) ? dane.wydarzenia
+    : (Array.isArray(dane.events) ? dane.events : []);
+  return zrodlo.slice(0, LIMIT_WYDARZEN).map((w) => ({
+    kiedy: String(w.kiedy || w.when || w.start || '').slice(0, 40),
+    tytul: String(w.tytul || w.title || '(bez tytułu)').slice(0, 160),
+    miejsce: String(w.miejsce || w.location || '').slice(0, 120),
+    adres: /^https?:\/\//i.test(String(w.adres || w.url || '')) ? String(w.adres || w.url) : '',
+  }));
+}
+
+async function kalendarz(adresJson) {
+  const url = String(adresJson || '').trim();
+  if (!url) return { ok: false, brakZrodla: true };
+  if (!/^https?:\/\//i.test(url)) return { ok: false, blad: 'Adres źródła kalendarza musi być http(s).' };
+  const token = _tokenPoczty();
+  const naglowki = token ? { Authorization: 'Bearer ' + token } : null;
+  try {
+    const dane = await _pobierzJson(url, 0, naglowki);
+    const wydarzenia = _wydarzenia(dane);
+    if (!wydarzenia.length) return { ok: false, blad: 'Źródło nie podało listy wydarzeń.' };
+    return {
+      ok: true,
+      wydarzenia,
+      tytul: String(dane.tytul || dane.title || '').slice(0, 120),
+      adresKalendarza: /^https?:\/\//i.test(String(dane.kalendarz || dane.calendar || ''))
+        ? String(dane.kalendarz || dane.calendar) : '',
+    };
+  } catch (blad) {
+    return { ok: false, blad: 'Kalendarz nie odpowiada: ' + blad.message };
+  }
+}
+
+module.exports = { inicjuj, pogoda, poczta, kalendarz, wydarzeniaZeZrodla: _wydarzenia, godzinyZPrognozy: _godziny, wiadomosciZeZrodla: _wiadomosci };

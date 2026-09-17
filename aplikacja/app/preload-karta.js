@@ -15,7 +15,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje', 'kopiujTekst'];
 const ZAKRESY = {
   start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
-    'pulpitPogoda', 'pulpitPoczta', 'naZakladki', 'aplikacjeLista', 'aplikacjeUruchom',
+    'pulpitPogoda', 'pulpitPoczta', 'pulpitKalendarz', 'naZakladki', 'aplikacjeLista', 'aplikacjeUruchom',
     'kontaZmien'],
   historia: ['historiaLista', 'historiaUsun', 'historiaPrzywroc', 'historiaWyczysc'],
   zakladki: ['zakladkiLista', 'zakladkiDodaj', 'zakladkiUsun', 'zakladkiZmienTytul',
@@ -107,6 +107,7 @@ if (window.location.protocol === 'lynx:') {
     // Widzety pulpitu
     pulpitPogoda: (miasto) => ipcRenderer.invoke('pulpit:pogoda', miasto),
     pulpitPoczta: (adres) => ipcRenderer.invoke('pulpit:poczta', adres),
+    pulpitKalendarz: (adres) => ipcRenderer.invoke('pulpit:kalendarz', adres),
 
     // Konta uzytkownika i personalizacja
     kontaLista: () => ipcRenderer.invoke('konta:lista'),

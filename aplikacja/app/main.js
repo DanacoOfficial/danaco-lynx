@@ -816,6 +816,7 @@ function zarejestrujIpc() {
   // Widzety pulpitu: pogoda i skrzynka (strony lynx:// nie wychodza do sieci).
   ipcMain.handle('pulpit:pogoda', (_zd, miasto) => pulpit.pogoda(miasto, Date.now()));
   ipcMain.handle('pulpit:poczta', (_zd, adres) => pulpit.poczta(adres));
+  ipcMain.handle('pulpit:kalendarz', (_zd, adres) => pulpit.kalendarz(adres));
 
   // Konta uzytkownika: wlasne dane i personalizacja.
   ipcMain.handle('konta:lista', () => konta.lista());

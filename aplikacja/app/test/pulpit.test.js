@@ -72,4 +72,23 @@ test('wiadomosci: podglad bierze najwyzej piec pozycji', () => {
   assert.equal(pulpit.wiadomosciZeZrodla(zrodlo).length, 5);
 });
 
+test('kalendarz: pola sa przycinane, brak tytulu ma zastepnik', () => {
+  const w = pulpit.wydarzeniaZeZrodla({
+    wydarzenia: [{ kiedy: '2026-09-18 09:00', miejsce: 'Sala A' },
+      { title: 'Rada', when: 'jutro', url: 'https://kal.example/1' }],
+  });
+  assert.equal(w[0].tytul, '(bez tytułu)');
+  assert.equal(w[1].adres, 'https://kal.example/1');
+});
+
+test('kalendarz: adres spoza http(s) jest odsiewany', () => {
+  const w = pulpit.wydarzeniaZeZrodla({ events: [{ title: 'X', url: 'file:///etc/passwd' }] });
+  assert.equal(w[0].adres, '');
+});
+
+test('kalendarz: podglad bierze najwyzej piec wydarzen', () => {
+  const zrodlo = { wydarzenia: Array.from({ length: 12 }, (_, i) => ({ tytul: 'w' + i })) };
+  assert.equal(pulpit.wydarzeniaZeZrodla(zrodlo).length, 5);
+});
+
 console.log('pulpit.test.js: ' + zaliczone + ' sprawdzen OK');
