@@ -389,6 +389,12 @@ Przełączenie konta zapisuje wartość konta do ustawień globalnych i od razu
 rozmieszcza okno, więc kolumna kart pojawia się bez restartu; puste zostawia
 ustawienie globalne nietknięte.
 
+### Okno aplikacji witryny wraca na swoje miejsce
+
+`aplikacje.js` zapisuje rozmiar i położenie okna przy jego zamknięciu
+(`wpis.okno` w `aplikacje.json`) i odtwarza je przy następnym uruchomieniu,
+z dolnym ograniczeniem 480×360, żeby uszkodzony wpis nie dał okna bez treści.
+
 ### Barwy poszczególnych elementów konta
 
 Personalizacja konta obejmuje nie tylko barwę akcentu, ale i **barwy sześciu

@@ -73,9 +73,15 @@ function uruchom(id, opcje) {
   const juz = otwarte.get(id);
   if (juz && !juz.isDestroyed()) { juz.focus(); return { ok: true, id, ponownie: true }; }
 
+  // Okno wraca tam, gdzie je zostawiono - zapisujemy rozmiar i polozenie przy
+  // zamknieciu, bo aplikacja witryny bywa otwierana codziennie w tym samym
+  // miejscu pulpitu.
+  const zapisane = wpis.okno && Number.isFinite(wpis.okno.szerokosc) ? wpis.okno : null;
   const okno = new BrowserWindow({
-    width: 1100,
-    height: 780,
+    width: zapisane ? Math.max(480, Math.round(zapisane.szerokosc)) : 1100,
+    height: zapisane ? Math.max(360, Math.round(zapisane.wysokosc)) : 780,
+    x: zapisane && Number.isFinite(zapisane.x) ? Math.round(zapisane.x) : undefined,
+    y: zapisane && Number.isFinite(zapisane.y) ? Math.round(zapisane.y) : undefined,
     title: wpis.nazwa,
     autoHideMenuBar: true,
     webPreferences: {
@@ -86,6 +92,13 @@ function uruchom(id, opcje) {
     },
   });
   otwarte.set(id, okno);
+  okno.on('close', () => {
+    try {
+      const g = okno.getBounds();
+      wpis.okno = { szerokosc: g.width, wysokosc: g.height, x: g.x, y: g.y };
+      magazyn.utrwal();
+    } catch { /* okno moglo juz zniknac */ }
+  });
   okno.on('closed', () => otwarte.delete(id));
 
   const wc = okno.webContents;
