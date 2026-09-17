@@ -538,6 +538,31 @@
       }
     }
 
+    // Notatnik pod reka: piec ostatnich notatek wprost z pulpitu. Bez notatek
+    // kafel sie nie pokazuje - pusty kafel niczego nie wnosi.
+    if (widoczne.notatki !== false && most.notatkiLista) {
+      const spis = await most.notatkiLista('');
+      if (spis && spis.length) {
+        const kafelek = widzet('Notatnik', String(spis.length),
+          spis.length === 1 ? 'notatka' : 'notatki', () => most.nawiguj('lynx://notatki'));
+        const box = document.createElement('span');
+        box.className = 'wiadomosci';
+        for (const n of spis.slice(0, 5)) {
+          const wiersz = document.createElement('button');
+          wiersz.className = 'odsylacz-widzetu';
+          wiersz.textContent = n.tytul || 'Notatka';
+          wiersz.title = (n.etykiety || []).join(', ') || (n.url || '');
+          wiersz.addEventListener('click', (z) => {
+            z.stopPropagation();
+            most.nawiguj('lynx://notatki');
+          });
+          box.appendChild(wiersz);
+        }
+        kafelek.appendChild(box);
+        pojemnik.appendChild(kafelek);
+      }
+    }
+
     if (widoczne.uslugi !== false) {
       pojemnik.appendChild(widzet('Usługi Danaco', 'Hub · LEX · Mail', 'dostępność i wejścia',
         () => most.nawiguj('lynx://danaco')));

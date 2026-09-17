@@ -14,7 +14,7 @@ const { contextBridge, ipcRenderer } = require('electron');
  */
 const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje', 'kopiujTekst'];
 const ZAKRESY = {
-  start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
+  start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'notatkiLista', 'kontaAktywne',
     'pulpitPogoda', 'pulpitPoczta', 'pulpitKalendarz', 'koszSpis', 'koszPrzywroc', 'naZakladki', 'aplikacjeLista', 'aplikacjeUruchom',
     'kontaZmien'],
   historia: ['historiaLista', 'historiaUsun', 'historiaPrzywroc', 'historiaWyczysc', 'historiaCsv'],

@@ -69,7 +69,8 @@ function domyslnaPersonalizacja() {
     karty: { pionowo: '', uspianie: '' },   // '' | 'tak' | 'nie'
     pulpit: {
       kafle: [],            // wlasne skroty: {nazwa, adres}
-      widzety: { pogoda: true, poczta: true, kalendarz: true, youtube: true, lex: true, aplikacje: true, uslugi: true },
+      widzety: { pogoda: true, poczta: true, kalendarz: true, youtube: true, lex: true,
+        notatki: true, aplikacje: true, uslugi: true },
       miasto: 'Warszawa',
       poczta: 'https://mail.danaco-core.pl',
       // Wlasne zrodlo JSON z liczba nieprzeczytanych: {"nieprzeczytane": 7}.
