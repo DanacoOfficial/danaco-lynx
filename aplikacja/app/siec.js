@@ -10,6 +10,8 @@ const POJEMNOSC = 300;
 const wedlugKarty = new Map();
 /** @type {Map<string, number>} czas startu zadania (do pomiaru czasu odpowiedzi) */
 const starty = new Map();
+/** Naglowki wyslane, dopoki nie przyjdzie odpowiedz (klucz: id zadania). */
+const naglowkiZadania = new Map();
 
 function _bufor(idKarty) {
   if (!wedlugKarty.has(idKarty)) wedlugKarty.set(idKarty, []);
@@ -33,17 +35,36 @@ function _rozmiar(naglowki) {
   return 0;
 }
 
+/** Ile naglowkow odpowiedzi trzymamy na zadanie (podglad, nie archiwum). */
+const LIMIT_NAGLOWKOW = 24;
+
+/** Skraca naglowki do pary nazwa->wartosc i przycina ich liczbe. */
+function _skrocNaglowki(naglowki) {
+  const wynik = {};
+  let ile = 0;
+  for (const [nazwa, wartosc] of Object.entries(naglowki || {})) {
+    if (ile >= LIMIT_NAGLOWKOW) break;
+    wynik[String(nazwa).slice(0, 60)] =
+      String(Array.isArray(wartosc) ? wartosc.join(', ') : wartosc).slice(0, 300);
+    ile += 1;
+  }
+  return wynik;
+}
+
 /** Podpina zbieranie do sesji (raz na sesje). */
 function podepnijSesje(sesja) {
   const filtr = { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] };
 
   sesja.webRequest.onSendHeaders(filtr, (szczegoly) => {
     starty.set(String(szczegoly.id), Date.now());
+    naglowkiZadania.set(String(szczegoly.id), _skrocNaglowki(szczegoly.requestHeaders));
   });
 
   sesja.webRequest.onCompleted(filtr, (szczegoly) => {
     const start = starty.get(String(szczegoly.id));
     starty.delete(String(szczegoly.id));
+    const wyslane = naglowkiZadania.get(String(szczegoly.id)) || {};
+    naglowkiZadania.delete(String(szczegoly.id));
     _dopisz(szczegoly.webContentsId, {
       url: szczegoly.url,
       metoda: szczegoly.method,
@@ -53,6 +74,8 @@ function podepnijSesje(sesja) {
       rozmiar: _rozmiar(szczegoly.responseHeaders),
       czasMs: start ? Date.now() - start : 0,
       blad: '',
+      naglowkiZadania: wyslane,
+      naglowkiOdpowiedzi: _skrocNaglowki(szczegoly.responseHeaders),
       czas: Date.now(),
     });
   });
@@ -60,6 +83,8 @@ function podepnijSesje(sesja) {
   sesja.webRequest.onErrorOccurred(filtr, (szczegoly) => {
     const start = starty.get(String(szczegoly.id));
     starty.delete(String(szczegoly.id));
+    const wyslaneB = naglowkiZadania.get(String(szczegoly.id)) || {};
+    naglowkiZadania.delete(String(szczegoly.id));
     _dopisz(szczegoly.webContentsId, {
       url: szczegoly.url,
       metoda: szczegoly.method,
@@ -70,6 +95,8 @@ function podepnijSesje(sesja) {
       czasMs: start ? Date.now() - start : 0,
       // Blokada tarczy zglasza sie tu jako net::ERR_BLOCKED_BY_CLIENT.
       blad: String(szczegoly.error || 'blad'),
+      naglowkiZadania: wyslaneB,
+      naglowkiOdpowiedzi: {},
       czas: Date.now(),
     });
   });

@@ -432,6 +432,20 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Naglowki zadania w podgladzie sieci ---
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2.5)
+    ocen(ui, "document.getElementById('zakladka-siec').click()")
+    time.sleep(1.5)
+    naglowki = ocen(ui, "(() => { const w = document.querySelector('#siec-lista tr');"
+                        " if (!w) return 'brak wiersza';"
+                        " w.dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));"
+                        " const d = document.querySelector('.siec-naglowki');"
+                        " return d ? d.textContent.slice(0, 120) : 'brak naglowkow'; })()")
+    sprawdz('podglad sieci rozwija naglowki zadania',
+            'Wys' in str(naglowki) or 'Odpowied' in str(naglowki), naglowki)
+    ocen(ui, "document.getElementById('zakladka-konsola').click()")
+
     # --- Decyzje uprawnien w panelu klodki ---
     ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
     time.sleep(2)

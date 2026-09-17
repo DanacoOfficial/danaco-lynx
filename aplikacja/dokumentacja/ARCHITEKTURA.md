@@ -380,6 +380,14 @@ Adres musi być `http(s)`. Wpisy niespełniające tych warunków są odsiewane p
 zapisie, a nie przy użyciu. `wyszukiwarki()` zwraca listę pełną i po niej idzie
 zarówno wybór domyślnej, jak i rozpoznanie skrótu w omniboksie.
 
+### Nagłówki żądania w podglądzie sieci
+
+`siec.js` zapamiętuje przy każdym żądaniu nagłówki wysłane i nagłówki
+odpowiedzi — po 24 na żądanie, nazwa do 60 i wartość do 300 znaków, żeby bufor
+został podglądem, a nie archiwum. W doku podwójne kliknięcie wiersza rozwija je
+pod nim, pojedyncze nadal kopiuje polecenie `curl`. Bez tego jedyną drogą do
+nagłówków były pełne DevTools.
+
 ### Decyzje uprawnień pod kłódką
 
 Panel kłódki wymienia decyzje uprawnień **tej** witryny (kamera, mikrofon,
@@ -905,7 +913,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 85 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 86 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

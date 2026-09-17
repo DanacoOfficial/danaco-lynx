@@ -1408,6 +1408,26 @@ async function rysujSiec() {
       await window.lynx.kopiujTekst("curl -i -X " + (z.metoda || 'GET') + " '" + z.url + "'");
       powiadom('Skopiowano polecenie curl');
     });
+    // Podwojne klikniecie rozwija naglowki - bez tego jedyna droga do nich
+    // byly pelne DevTools.
+    tr.addEventListener('dblclick', () => {
+      const juz = tr.nextElementSibling;
+      if (juz && juz.classList.contains('siec-naglowki')) { juz.remove(); return; }
+      const wiersz = document.createElement('tr');
+      wiersz.className = 'siec-naglowki';
+      const kom2 = document.createElement('td');
+      kom2.colSpan = 6;
+      const opis = (tytul, mapa) => {
+        const pary = Object.entries(mapa || {});
+        if (!pary.length) return '';
+        return tytul + ':\n' + pary.map(([n, w]) => '  ' + n + ': ' + w).join('\n');
+      };
+      kom2.textContent = [opis('Wysłane', z.naglowkiZadania),
+        opis('Odpowiedź', z.naglowkiOdpowiedzi)].filter(Boolean).join('\n\n')
+        || 'Brak zapisanych nagłówków dla tego żądania.';
+      wiersz.appendChild(kom2);
+      tr.after(wiersz);
+    });
     siecLista.append(tr);
   }
 }

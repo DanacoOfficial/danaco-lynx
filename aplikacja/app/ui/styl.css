@@ -993,7 +993,15 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
   white-space: nowrap;
 }
 #siec-tabela th { position: sticky; top: 0; background: var(--dn-panel); }
-#siec-tabela .siec-adres {
+#siec-tabela .siec-naglowki td {
+  white-space: pre-wrap;
+  font-family: var(--dn-font-mono, monospace);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst-2);
+  background: var(--dn-powierzchnia-2);
+  padding: var(--dn-od-2);
+}
+.siec-adres {
   max-width: 45vw;
   overflow: hidden;
   text-overflow: ellipsis;
