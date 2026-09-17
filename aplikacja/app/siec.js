@@ -122,4 +122,6 @@ function podsumowanie(idKarty) {
   };
 }
 
-module.exports = { podepnijSesje, lista, wyczysc, podsumowanie };
+module.exports = { podepnijSesje, lista, wyczysc, podsumowanie,
+  // Wystawione do testu: przyciecie naglowkow nie wymaga sesji Electrona.
+  skrocNaglowki: _skrocNaglowki, LIMIT_NAGLOWKOW };
