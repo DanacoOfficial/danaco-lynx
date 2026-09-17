@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('lynx', {
   wstecz: () => ipcRenderer.invoke('karta:wstecz'),
   dalej: () => ipcRenderer.invoke('karta:dalej'),
   odswiez: () => ipcRenderer.invoke('karta:odswiez'),
+  spisNawigacji: () => ipcRenderer.invoke('karta:spis-nawigacji'),
+  idzDoWpisuNawigacji: (indeks) => ipcRenderer.invoke('karta:idz-do-wpisu', indeks),
   zatrzymaj: () => ipcRenderer.invoke('karta:zatrzymaj'),
   powiekszenie: (kierunek) => ipcRenderer.invoke('karta:powiekszenie', kierunek),
   podzial: (id) => ipcRenderer.invoke('karta:podzial', id),

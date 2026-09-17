@@ -569,6 +569,23 @@ function schowajPodpowiedzi() {
 el('przycisk-nowa-karta').addEventListener('click', () => window.lynx.nowaKarta('lynx://start'));
 przyciskWstecz.addEventListener('click', () => window.lynx.wstecz());
 przyciskDalej.addEventListener('click', () => window.lynx.dalej());
+
+// Prawy przycisk na strzalce otwiera spis nawigacji karty - skok o kilka stron
+// wstecz jednym ruchem zamiast serii klikniec.
+function menuNawigacji(kierunek) {
+  return async (zd) => {
+    zd.preventDefault();
+    const spis = await window.lynx.spisNawigacji();
+    const wpisy = (spis && spis[kierunek]) || [];
+    if (!wpisy.length) return;
+    pokazMenuKontekstowe(wpisy.map((w) => ({
+      nazwa: w.tytul || w.url,
+      akcja: () => window.lynx.idzDoWpisuNawigacji(w.indeks),
+    })), zd.clientX, zd.clientY);
+  };
+}
+przyciskWstecz.addEventListener('contextmenu', menuNawigacji('wstecz'));
+przyciskDalej.addEventListener('contextmenu', menuNawigacji('dalej'));
 el('przycisk-odswiez').addEventListener('click', () => window.lynx.odswiez());
 el('przycisk-start').addEventListener('click', async () => {
   const u = await window.lynx.pobierzUstawienia();

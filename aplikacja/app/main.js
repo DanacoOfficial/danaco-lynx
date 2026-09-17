@@ -784,6 +784,8 @@ function zarejestrujIpc() {
   ipcMain.handle('karta:wstecz', () => karty && karty.wstecz());
   ipcMain.handle('karta:dalej', () => karty && karty.dalej());
   ipcMain.handle('karta:odswiez', () => karty && karty.odswiez());
+  ipcMain.handle('karta:spis-nawigacji', () => (karty ? karty.historiaNawigacji() : { wstecz: [], dalej: [] }));
+  ipcMain.handle('karta:idz-do-wpisu', (_zd, indeks) => Boolean(karty && karty.idzDoWpisuNawigacji(indeks)));
   ipcMain.handle('karta:zatrzymaj', () => karty && karty.zatrzymaj());
   ipcMain.handle('karta:powiekszenie', (_zd, kierunek) => karty && karty.powiekszenie(null, Number(kierunek)));
   ipcMain.handle('karta:podzial', (_zd, id) => {

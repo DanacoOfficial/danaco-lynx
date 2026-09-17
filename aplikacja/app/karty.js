@@ -20,6 +20,8 @@ function _hostAdresu(url) {
   try { return new URL(url).host.toLowerCase(); } catch { return ''; }
 }
 
+/** Ile pozycji nawigacji pokazuje menu pod prawym przyciskiem strzalki. */
+const PAMIEC_STRZALEK = 12;
 /** Szerokosc szczeliny miedzy widokami podzialu - pole uchwytu myszy (px). */
 const SZCZELINA = 6;
 /** Ile zamknietych kart pamieta kosz (Ctrl+Shift+T). */
@@ -422,6 +424,39 @@ class MenedzerKart {
 
   wstecz() { const k = this._aktywna(); if (k && k.widok.webContents.navigationHistory.canGoBack()) k.widok.webContents.navigationHistory.goBack(); }
   dalej() { const k = this._aktywna(); if (k && k.widok.webContents.navigationHistory.canGoForward()) k.widok.webContents.navigationHistory.goForward(); }
+  /**
+   * Spis nawigacji biezacej karty - dla menu pod prawym przyciskiem strzalek.
+   * Zwraca najwyzej PAMIEC_STRZALEK pozycji w kazda strone, od najblizszej.
+   */
+  historiaNawigacji() {
+    const k = this._aktywna();
+    if (!k) return { wstecz: [], dalej: [] };
+    const spis = k.widok.webContents.navigationHistory;
+    const biezacy = spis.getActiveIndex();
+    const wszystkie = spis.getAllEntries();
+    const wpis = (indeks) => ({
+      indeks,
+      tytul: String(wszystkie[indeks].title || wszystkie[indeks].url).slice(0, 120),
+      url: String(wszystkie[indeks].url || '').slice(0, 300),
+    });
+    const wstecz = [];
+    for (let i = biezacy - 1; i >= 0 && wstecz.length < PAMIEC_STRZALEK; i -= 1) wstecz.push(wpis(i));
+    const dalej = [];
+    for (let i = biezacy + 1; i < wszystkie.length && dalej.length < PAMIEC_STRZALEK; i += 1) dalej.push(wpis(i));
+    return { wstecz, dalej };
+  }
+
+  /** Skok do pozycji ze spisu nawigacji (menu strzalek). */
+  idzDoWpisuNawigacji(indeks) {
+    const k = this._aktywna();
+    const numer = Number(indeks);
+    if (!k || !Number.isInteger(numer)) return false;
+    const spis = k.widok.webContents.navigationHistory;
+    if (numer < 0 || numer >= spis.length()) return false;
+    spis.goToIndex(numer);
+    return true;
+  }
+
   odswiez() { const k = this._aktywna(); if (k) k.widok.webContents.reload(); }
   odswiezBezPamieci() { const k = this._aktywna(); if (k) k.widok.webContents.reloadIgnoringCache(); }
   zatrzymaj() { const k = this._aktywna(); if (k) k.widok.webContents.stop(); }
