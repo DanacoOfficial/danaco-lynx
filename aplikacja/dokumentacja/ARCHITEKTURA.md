@@ -205,8 +205,11 @@ dostaje tych trzech pozycji — menu sprawdza obecność akcji, a nie nazwę okn
 
 Przy **zaznaczonym tekście** dochodzą pozycje Danaco: wyszukanie frazy w wybranej
 wyszukiwarce, **wyszukanie w Danaco LEX**, **wyjaśnienie w panelu Danaco AI**
-(panel otwiera się sam, fragment idzie jako gotowe polecenie) oraz **zapis jako
-notatka** z adresem źródła i etykietą „wycinek".
+(panel otwiera się sam, fragment idzie jako gotowe polecenie),
+**przetłumaczenie na polski** tą samą drogą, tylko z innym poleceniem,
+**skopiowanie jako cytat z odsyłaczem do źródła** (`> fragment`
+i `— [tytuł](adres)`) oraz **zapis jako notatka** z adresem źródła
+i etykietą „wycinek".
 
 ### Omnibox
 
@@ -1012,7 +1015,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
-| `app/test/menu-strony.test.js` | 7 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści | sam Node |
+| `app/test/menu-strony.test.js` | 10 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści, tłumaczenie z trybem `tlumacz`, cytat z odsyłaczem do źródła | sam Node |
 | `app/test/przeglad-narzedzi.py` | 99 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu, znacznik powiększenia jako przycisk powrotu do 100%, zamykanie duplikatów kart | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 9 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zmiana kolejności przeciąganiem, zdjęcie kafla | przegladarka z portem CDP |
 | `app/test/zgloszenie-pobrania.py` | 6 sprawdzeń zgłoszenia końca pobierania: nasłuch listy, wejścia mostu w plik i katalog, treść zgłoszenia z trzema wejściami, trwałość do rozstrzygnięcia, zamknięcie po wyborze | przeglądarka z portem CDP |

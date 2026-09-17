@@ -109,7 +109,19 @@ function podepnij(wc, akcje) {
       });
       dodaj({
         label: 'Wyjaśnij w Danaco AI',
-        click: () => akcje.doAI(fraza, wc),
+        click: () => akcje.doAI(fraza, wc, 'wyjasnij'),
+      });
+      dodaj({
+        label: 'Przetłumacz na polski w Danaco AI',
+        click: () => akcje.doAI(fraza, wc, 'tlumacz'),
+      });
+      // Cytat z adresem zrodla: to, czego wymaga notatka sluzbowa, jednym
+      // kliknieciem zamiast skladania z dwoch kopiowan.
+      dodaj({
+        label: 'Kopiuj z odsyłaczem do źródła',
+        click: () => clipboard.writeText('> ' + fraza.replace(/\n/g, '\n> ')
+          + '\n\n— [' + (wc.getTitle ? wc.getTitle() || wc.getURL() : wc.getURL())
+          + '](' + wc.getURL() + ')'),
       });
       dodaj({
         label: 'Zapisz jako notatkę',

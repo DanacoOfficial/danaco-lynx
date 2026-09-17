@@ -55,9 +55,12 @@ function atrapaKarty() {
 }
 
 const meldunki = [];
+const zleceniaAI = [];
+const schowek = [];
+require('electron').clipboard.writeText = (t) => schowek.push(t);
 const akcje = {
   nowaKarta: () => 1,
-  doAI() {},
+  doAI: (fraza, _wc, tryb) => zleceniaAI.push([fraza, tryb]),
   powiadom: (t) => meldunki.push(t),
 };
 
@@ -132,6 +135,27 @@ test('odsylacz bez tresci ma w tytule wlasny adres', () => {
   pozycjaPo({ ...PUSTE, linkURL: 'https://przyklad.pl/akt' }, 'Dodaj odsyłacz do zakładek').click();
   zakladki.dodaj = stare;
   assert.deepEqual(zapisane, ['https://przyklad.pl/akt']);
+});
+
+const ZAZNACZENIE = { ...PUSTE, selectionText: 'Wyrok SN z 2020 r.' };
+
+test('zaznaczenie daje wyjasnienie i tlumaczenie w Danaco AI', () => {
+  const e = etykiety(ZAZNACZENIE);
+  assert.ok(e.includes('Wyjaśnij w Danaco AI'));
+  assert.ok(e.includes('Przetłumacz na polski w Danaco AI'));
+});
+
+test('tlumaczenie idzie do panelu z trybem tlumacz', () => {
+  zleceniaAI.length = 0;
+  pozycjaPo(ZAZNACZENIE, 'Przetłumacz na polski w Danaco AI').click();
+  assert.deepEqual(zleceniaAI, [['Wyrok SN z 2020 r.', 'tlumacz']]);
+});
+
+test('kopiowanie z odsylaczem sklada cytat i adres zrodla', () => {
+  schowek.length = 0;
+  pozycjaPo(ZAZNACZENIE, 'Kopiuj z odsyłaczem do źródła').click();
+  assert.equal(schowek[0],
+    '> Wyrok SN z 2020 r.\n\n— [https://przyklad.pl/strona](https://przyklad.pl/strona)');
 });
 
 console.log('\nmenu-strony.test.js: ' + zaliczone + ' sprawdzen OK');

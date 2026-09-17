@@ -387,7 +387,7 @@ function bezDiakrytyki(tekst) {
  * a tresc idzie do niego jako gotowe polecenie z kontekstem - bez tego operator
  * musialby kopiowac zaznaczenie recznie.
  */
-async function zlecPanelowiAI(fraza, wc) {
+async function zlecPanelowiAI(fraza, wc, tryb) {
   przelaczPanel(true);
   const zrodlo = wc && !wc.isDestroyed() ? wc : (karty && karty.aktywnaTresc());
   if (!zrodlo) return;
@@ -401,7 +401,9 @@ async function zlecPanelowiAI(fraza, wc) {
   }
   if (fraza) {
     doUI('ui:zlecenie-ai', {
-      polecenie: 'Wyjaśnij ten fragment prostym językiem:\n\n' + fraza,
+      polecenie: (tryb === 'tlumacz'
+        ? 'Przetłumacz ten fragment na polski. Podaj samo tłumaczenie:\n\n'
+        : 'Wyjaśnij ten fragment prostym językiem:\n\n') + fraza,
       url: zrodlo.getURL(),
       tytul: zrodlo.getTitle(),
     });
@@ -461,7 +463,7 @@ function utworzOkno() {
     },
     podepnijMenuStrony: (wc) => menuStrony.podepnij(wc, {
       nowaKarta: (url, opcje) => karty && karty.nowaKarta(url, opcje || {}),
-      doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
+      doAI: (fraza, zrodlo, tryb) => zlecPanelowiAI(fraza, zrodlo, tryb),
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
       konsola: () => przelaczKonsole(true),
       podzial: (id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null),
@@ -884,7 +886,7 @@ function zarejestrujIpc() {
     preload: path.join(__dirname, 'preload-karta.js'),
     podepnijMenuStrony: (wc) => menuStrony.podepnij(wc, {
       nowaKarta: (url, opcje) => karty && karty.nowaKarta(url, opcje || {}),
-      doAI: (fraza, zrodlo) => zlecPanelowiAI(fraza, zrodlo),
+      doAI: (fraza, zrodlo, tryb) => zlecPanelowiAI(fraza, zrodlo, tryb),
       powiadom: (tekst) => doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst }),
       konsola: () => przelaczKonsole(true),
     }),
