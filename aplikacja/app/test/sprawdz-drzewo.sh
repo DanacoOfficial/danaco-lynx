@@ -1,0 +1,81 @@
+#!/bin/bash
+# Sprawdzenie DRZEWA ZRODEL Danaco Lynx jednym poleceniem.
+# Uzycie:  app/test/sprawdz-drzewo.sh [port]
+# To samo, co sprawdz-pakiet.sh, tylko zamiast zbudowanego pakietu uruchamia
+# Electrona wprost z katalogu app - do pracy nad zmiana, zanim powstanie
+# pakiet. Wydanie i tak wymaga sprawdzenia na pakiecie.
+set -u
+
+PORT="${1:-9799}"
+KATALOG="$(cd "$(dirname "$0")/../.." && pwd)"
+HOME_PROBY="$(mktemp -d /var/tmp/lynx-drzewo-XXXXXX)"
+chmod 777 "$HOME_PROBY"
+LOG="$HOME_PROBY/drzewo.log"
+BLEDY=0
+
+echo "== Drzewo: $KATALOG/app"
+echo "== Port debugowania: $PORT"
+
+HOME="$HOME_PROBY" TMPDIR=/var/tmp xvfb-run -a --server-args="-screen 0 1600x1000x24" \
+  npx --prefix "$KATALOG/app" electron "$KATALOG/app" --no-sandbox \
+  --remote-debugging-port="$PORT" > "$LOG" 2>&1 &
+
+for _ in $(seq 1 40); do
+  if curl -s --max-time 2 "http://127.0.0.1:$PORT/json/version" > /dev/null; then break; fi
+  sleep 2
+done
+
+if ! curl -s --max-time 2 "http://127.0.0.1:$PORT/json/version" > /dev/null; then
+  echo "BLAD: drzewo nie podnioslo portu debugowania; log: $LOG" >&2
+  exit 1
+fi
+
+echo "== npm test"
+if (cd "$KATALOG/app" && npm test > "$HOME_PROBY/npm-test.log" 2>&1); then
+  echo "  OK   zestawy jednostkowe"
+else
+  echo "  BLAD zestawy jednostkowe: $HOME_PROBY/npm-test.log" >&2
+  BLEDY=$((BLEDY + 1))
+fi
+
+for SKRYPT in przeglad-narzedzi.py audyt-dostepnosci-powloki.py audyt-szerokosci-powloki.py audyt-fokusu-powloki.py uchwyt-podzialu.py kafle-pulpitu.py \
+             poczta-pulpitu.py spis-nawigacji.py siec-menu.py menu-zakladek.py \
+             zgloszenie-pobrania.py kalendarz-pulpitu.py odsylacz-strony.py \
+             pasek-zakladek.py szukanie-ustawien.py kosz-na-starcie.py \
+             podpowiedzi-omniboksu.py zwijanie-grup.py rozmowa-do-notatki.py otwarcie-pliku.py pasek-kart.py zakres-historii.py czytnik-wyglad.py spis-powiekszen.py menedzer-zadan.py paleta-przestrzeni.py spis-kart-odsylacze.py kafel-notatnika.py \
+             przeglad-stron.py audyt-pustych-stron.py audyt-szerokosci-stron.py audyt-fokusu-stron.py audyt-konsoli-stron.py; do
+  echo "== $SKRYPT"
+  # Status potoku to status ostatniego polecenia, wiec liczy sie PIPESTATUS[0].
+  LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/$SKRYPT" | tail -3
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+    BLEDY=$((BLEDY + 1))
+  fi
+done
+
+# Przeglad powloki chodzi tylko tutaj: sprawdzenie pakietu ma go osobno.
+echo "== przeglad-powloki.py"
+LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/przeglad-powloki.py" | tail -3
+if [ "${PIPESTATUS[0]}" -ne 0 ]; then
+  BLEDY=$((BLEDY + 1))
+fi
+
+python3 - "$PORT" <<'PY'
+import sys, json, socket, urllib.request
+sys.path.insert(0, '/srv/danaco/danaco-lynx/ai')
+import ws_protokol
+port = sys.argv[1]
+url = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version'))['webSocketDebuggerUrl']
+s = socket.create_connection(('127.0.0.1', int(port)), timeout=10)
+st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:' + port, url.split(port, 1)[1])
+p = ws_protokol.PolaczenieWS(s, st, maskuj=True)
+p.wyslij_json({'id': 1, 'method': 'Browser.close'})
+print('== przegladarka zamknieta')
+PY
+
+rm -rf "$HOME_PROBY"
+if [ "$BLEDY" = "0" ]; then
+  echo "== DRZEWO SPRAWDZONE BEZ USTEREK"
+else
+  echo "== USTERKI: $BLEDY" >&2
+fi
+exit "$BLEDY"

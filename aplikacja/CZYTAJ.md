@@ -82,6 +82,9 @@ python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
 python3 test/audyt-dostepnosci-stron.py # dostepnosc klawiaturowa 23 stron
 python3 test/audyt-dostepnosci-powloki.py # dostępność powłoki w 7 stanach
 #   inny port niż 9222: LYNX_PORT=9444 python3 test/…  (np. zbudowany pakiet)
+
+# wszystko naraz na drzewie źródeł (sam podnosi Electrona pod Xvfb):
+app/test/sprawdz-drzewo.sh
 #   audyt stron puszczać PO przeglądzie powłoki — na świeżym profilu część
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```
