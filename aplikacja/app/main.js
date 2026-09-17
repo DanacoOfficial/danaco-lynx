@@ -660,6 +660,20 @@ function zbudujMenu() {
           accelerator: 'CmdOrCtrl+Shift+A',
           click: () => doUI('ui:otworz-karty'),
         },
+        { type: 'separator' },
+        {
+          // Odsylacz w postaci [tytul](adres) - tak wkleja sie strone do pisma
+          // i do notatki, bez recznego sklejania tytulu z adresem.
+          label: 'Kopiuj stronę jako odsyłacz',
+          accelerator: 'CmdOrCtrl+Shift+C',
+          click: () => {
+            const wc = karty && karty.aktywnaTresc();
+            if (!wc) return;
+            const tytul = String(wc.getTitle() || wc.getURL()).replace(/[[\]]/g, ' ').trim();
+            clipboard.writeText('[' + tytul + '](' + wc.getURL() + ')');
+            doUI('ui:powiadomienie', { rodzaj: 'sukces', tekst: 'Skopiowano odsyłacz do strony' });
+          },
+        },
       ],
     },
     {

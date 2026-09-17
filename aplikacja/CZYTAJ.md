@@ -53,6 +53,7 @@ python3 test/uchwyt-podzialu.py    # uchwyt proporcji widoku dzielonego
 python3 test/kafle-pulpitu.py      # własne kafle strony startowej
 python3 test/poczta-pulpitu.py     # podgląd skrzynki na pulpicie
 python3 test/kalendarz-pulpitu.py   # kafel kalendarza na pulpicie
+python3 test/odsylacz-strony.py     # kopiowanie strony jako [tytuł](adres)
 python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
 python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli

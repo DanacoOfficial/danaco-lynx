@@ -538,6 +538,13 @@ liście), a eksport zapisuje je z powrotem w tym samym formacie. Strona
 zmienić nazwę folderu (pusta rozwiązuje folder) oraz **poprawić adres** —
 zakładka z nieaktualnym URL-em nie wymaga już usunięcia i dodania od nowa.
 
+### Strona jako odsyłacz
+
+`Ctrl+Shift+C` (menu **Edycja → Kopiuj stronę jako odsyłacz**) i pozycja w menu
+karty kładą w schowku `[tytuł](adres)` — postać gotową do wklejenia w piśmie
+i w notatce. Nawiasy kwadratowe w tytule zamieniają się na odstęp, żeby nie
+rozbijały składni; strona bez tytułu daje sam adres w obu miejscach.
+
 ### Menu podręczne powłoki
 
 Prawy przycisk w pasku adresu i polach panelu daje wytnij/kopiuj/wklej,
@@ -984,6 +991,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-narzedzi.py` | 94 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 7 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zdjęcie kafla | przegladarka z portem CDP |
 | `app/test/zgloszenie-pobrania.py` | 6 sprawdzeń zgłoszenia końca pobierania: nasłuch listy, wejścia mostu w plik i katalog, treść zgłoszenia z trzema wejściami, trwałość do rozstrzygnięcia, zamknięcie po wyborze | przeglądarka z portem CDP |
+| `app/test/odsylacz-strony.py` | 5 sprawdzeń kopiowania strony jako `[tytuł](adres)`: pozycja w menu karty, meldunek, złożenie odsyłacza, nawiasy kwadratowe w tytule, brak tytułu | przeglądarka z portem CDP |
 | `app/test/siec-menu.py` | 5 sprawdzeń menu podręcznego wiersza podglądu sieci: cztery pozycje, kopiowanie `curl`, filtr po hoście, otwarcie żądania w nowej karcie | przeglądarka z portem CDP |
 | `app/test/menu-zakladek.py` | 6 sprawdzeń menu paska zakładek: pięć pozycji wpisu, kopiowanie adresu, osobne menu pustego miejsca, dodanie bieżącej strony, ukrycie paska | jw. |
 | `app/test/spis-nawigacji.py` | 6 sprawdzeń spisu nawigacji pod prawym przyciskiem strzałek: wpisy wstecz i w przód, menu z pozycjami, skok o kilka stron, odsiew indeksu spoza zakresu | przeglądarka z portem CDP |
@@ -993,7 +1001,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |

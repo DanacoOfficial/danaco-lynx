@@ -182,6 +182,15 @@ function renderujKarty(lista) {
   if (kartaAktywna) aktualizujPasekAdresu(kartaAktywna);
 }
 
+/**
+ * Strona jako odsylacz Markdown: [tytul](adres). Nawiasy kwadratowe w tytule
+ * rozbijaja skladnie, wiec zamieniamy je na odstep.
+ */
+function odsylaczMarkdown(tytul, url) {
+  const nazwa = String(tytul || url || '').replace(/[[\]]/g, ' ').trim();
+  return '[' + nazwa + '](' + String(url || '') + ')';
+}
+
 /** Menu podreczne karty (prawy przycisk myszy). */
 function menuKarty(karta, x, y) {
   const pozycje = [
@@ -191,6 +200,10 @@ function menuKarty(karta, x, y) {
     { nazwa: 'Kopiuj adres karty', akcja: async () => {
       await window.lynx.kopiujTekst(karta.url || '');
       powiadom('Skopiowano adres karty');
+    } },
+    { nazwa: 'Kopiuj kartę jako odsyłacz', akcja: async () => {
+      await window.lynx.kopiujTekst(odsylaczMarkdown(karta.tytul, karta.url));
+      powiadom('Skopiowano odsyłacz do strony');
     } },
     { nazwa: karta.wyciszona ? 'Wyłącz wyciszenie' : 'Wycisz kartę',
       akcja: () => window.lynx.wyciszKarte(karta.id) },
@@ -1347,7 +1360,7 @@ function zapytajWPowiadomieniu(tekst, akcje) {
 // Powierzchnia powloki dla przegladu maszynowego: te same funkcje, ktorych
 // uzywaja pytania o uprawnienia i o zapis hasla. Nie daje zadnych uprawnien
 // ponad to, co ma juz kod powloki.
-window.lynxPowloka = { pytanie: zapytajWPowiadomieniu, powiadom };
+window.lynxPowloka = { pytanie: zapytajWPowiadomieniu, powiadom, odsylacz: odsylaczMarkdown };
 
 // Propozycja zapisu danych logowania. Strona wyslala je po formularzu, ale NIC
 // nie jest zapisane, dopoki nie padnie zgoda tutaj - baner w samej stronie ginal
