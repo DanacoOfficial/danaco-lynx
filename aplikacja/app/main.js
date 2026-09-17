@@ -82,6 +82,11 @@ function wysokoscPaska() {
   return wierszKart + w.adresu + (paskaWlaczony && czyJakiesZakladki ? w.zakladek : 0);
 }
 
+/** Wysokosc paska znajdowania (px) - tyle powloka zabiera stronie. */
+const WYSOKOSC_ZNAJDZ = 52;
+/** Czy pasek znajdowania jest otwarty (powloka melduje to z renderera). */
+let znajdzOtwarty = false;
+
 /** @type {BaseWindow|null} */ let okno = null;
 /** @type {WebContentsView|null} */ let widokUI = null;
 /** @type {MenedzerKart|null} */ let karty = null;
@@ -125,9 +130,12 @@ function rozmiesc() {
   widokUI.setBounds({ x: 0, y: 0, width: szer, height: wys });
 
   const szerPanelu = panelOtwarty ? SZEROKOSC_PANELU : 0;
+  // Pasek znajdowania lezy pod paskiem gornym, a widoki kart sa NAD powloka -
+  // bez oddania mu wiersza chowalby sie za strona.
+  const wysZnajdz = znajdzOtwarty ? WYSOKOSC_ZNAJDZ : 0;
   const wysKonsoli = konsolaOtwarta ? Math.min(WYSOKOSC_KONSOLI, Math.floor(wys / 2)) : 0;
   const szerKart = ustawienia.pobierz('kartyPionowo') === true ? SZEROKOSC_KART_PIONOWO : 0;
-  const yGorny = wysokoscPaska();
+  const yGorny = wysokoscPaska() + wysZnajdz;
   karty.ustawObszar({
     x: szerKart,
     y: yGorny,
@@ -506,6 +514,11 @@ function utworzOkno() {
       sandbox: true,
     },
   });
+  // Powloka musi byc przezroczysta: lezy pod widokami kart, a przy otwartym
+  // menu wchodzi na wierzch - z wlasnym tlem zakrywalaby wtedy strone.
+  if (typeof widokUI.setBackgroundColor === 'function') {
+    widokUI.setBackgroundColor('#00000000');
+  }
   okno.contentView.addChildView(widokUI);
   widokUI.webContents.loadFile(path.join(__dirname, 'ui', 'index.html'));
 
@@ -890,6 +903,21 @@ function zarejestrujIpc() {
     return wynik;
   });
   ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
+  // Okno podreczne powloki (menu, paleta, wyszukiwarka kart, powiadomienie)
+  // musi byc widoczne nad strona: widoki kart leza nad powloka, wiec na czas
+  // otwarcia podnosimy powloke, a po zamknieciu karty wracaja na wierzch.
+  ipcMain.handle('ui:nakladka', (_zd, czy) => {
+    if (!okno || !widokUI || !karty) return false;
+    if (czy) okno.contentView.addChildView(widokUI);
+    else karty.podniesWidoki();
+    return true;
+  });
+  ipcMain.handle('ui:znajdz-otwarty', (_zd, czy) => {
+    znajdzOtwarty = Boolean(czy);
+    rozmiesc();
+    return znajdzOtwarty;
+  });
+
   ipcMain.handle('karta:podzial-strona', (_zd, id) => (
     karty ? karty.ustawStroneDzielona(id) : false));
   ipcMain.handle('karta:otworz-plik', () => otworzPlikZDysku());

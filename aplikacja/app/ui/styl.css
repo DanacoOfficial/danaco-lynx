@@ -31,7 +31,10 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: var(--dn-tlo);
+  /* Powloka lezy POD widokami kart i na czas otwarcia menu wchodzi na wierzch.
+     Gdyby miala wlasne tlo, przykrywalaby wtedy cala strone - stad przezrocze;
+     tlo maluja pasek gorny, panele i okna podreczne, kazde u siebie. */
+  background: transparent;
   color: var(--dn-tekst);
   font-family: var(--dn-ff-bazowa);
   font-size: var(--dn-fs-base);
@@ -49,6 +52,25 @@ button {
   transition: background var(--dn-czas-1) var(--dn-ease), color var(--dn-czas-1) var(--dn-ease);
 }
 button:hover { background: var(--dn-hover); }
+
+/* Ikony powloki: jeden rysunek, jeden rozmiar, barwa z tekstu przycisku. */
+.ik {
+  width: 18px; height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+[data-gestosc="zwarta"] .ik { width: 16px; height: 16px; }
+/* Gwiazdka zakladki zaznaczonej wypelnia sie barwa akcentu. */
+#przycisk-gwiazdka.aktywna .ik { fill: var(--dn-zloto-500); stroke: var(--dn-zloto-500); }
+/* Barwa klodki niesie stan polaczenia - rysunek jest wspolny dla wszystkich. */
+.klodka-ostrzezenie { color: var(--dn-ostrz-fg); }
+.klodka-niebezpieczna { color: var(--dn-blad-fg); }
+.klodka-lokalna { color: var(--dn-akcent-txt); }
+.klodka-nieznana { color: var(--dn-tekst-3); }
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -120,6 +142,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 }
 
 /* ============================ PASEK GORNY ============================ */
+/* Pasek gorny maluje sobie tlo sam - powloka jest przezroczysta. */
 #pasek-gorny {
   position: fixed;
   inset: 0 0 auto 0;
@@ -264,8 +287,6 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Pole nie rysuje wlasnego pierscienia - robi to #omnibox:focus-within powyzej. */
 #pole-adresu:focus-visible { outline: none; }
 .ikona.w-omniboksie { width: 26px; height: 26px; font-size: var(--dn-fs-base); }
-#przycisk-gwiazdka::before { content: '\2606'; }
-#przycisk-gwiazdka.aktywna::before { content: '\2605'; }
 #przycisk-gwiazdka.aktywna { color: var(--dn-akcent); background: transparent; }
 
 #znacznik-powiekszenia {
@@ -292,11 +313,6 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
    Stan niesie klasa; wcześniejszy zapas `#klodka::before { content: '?' }`
    wygrywał swoistością z każdą z reguł stanu, więc kłódka pokazywała „?"
    niezależnie od połączenia. Stan nieznany ma własną klasę i własny znak. */
-.klodka-bezpieczna::before { content: '\1F512'; }
-.klodka-ostrzezenie::before { content: '\26A0'; color: var(--dn-ostrz-fg); }
-.klodka-niebezpieczna::before { content: '\26A0'; color: var(--dn-blad-fg); }
-.klodka-lokalna::before { content: '\25C8'; color: var(--dn-akcent-txt); }
-.klodka-nieznana::before { content: '\25CB'; color: var(--dn-tekst-3); }
 
 .przycisk-ai {
   flex: 0 0 auto;
@@ -1070,7 +1086,8 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 /* Wiersz kart przechodzi do kolumny z lewej. Szerokosc 240 px musi zgadzac
    sie ze stala SZEROKOSC_KART_PIONOWO w main.js - proces glowny wycina o nia
    obszar widoku karty. */
-:root[data-karty='pionowo'] #pasek-gorny { inset: 0 0 auto 240px; }
+:root[data-karty='pionowo'] /* Pasek gorny maluje sobie tlo sam - powloka jest przezroczysta. */
+#pasek-gorny { inset: 0 0 auto 240px; }
 :root[data-karty='pionowo'] #wiersz-kart {
   position: fixed;
   inset: 0 auto 0 0;

@@ -287,6 +287,19 @@ class MenedzerKart {
     return zamkniete;
   }
 
+  /**
+   * Podnosi widoki kart nad widok powloki. Widoki kart leza nad powloka,
+   * wiec kazde okno podreczne powloki (menu, paleta, wyszukiwarka kart)
+   * musi na czas otwarcia wejsc na wierzch - a potem karty wracaja na swoje.
+   */
+  podniesWidoki() {
+    for (const id of this.kolejnosc) {
+      const k = this.karty.get(id);
+      if (!k || (id !== this.aktywnaId && id !== this.podzialId)) continue;
+      this.okno.contentView.addChildView(k.widok);
+    }
+  }
+
   /** Przywraca ostatnio zamknieta karte (Ctrl+Shift+T). */
   przywrocZamknieta() {
     const wpis = this.kosz.shift();

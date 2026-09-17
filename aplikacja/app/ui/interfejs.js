@@ -4,6 +4,7 @@
 // Komunikacja z procesem glownym wylacznie przez window.lynx (preload.js).
 import { PanelAI } from './moduly/panel-ai.js';
 import { Paleta } from './moduly/paleta.js';
+import { ustawIkony, ustawIkone } from './ikony.js';
 import { inicjuj as inicjujPowiadomienia, pokaz as powiadom } from './moduly/powiadomienia.js';
 import { pasuje } from './moduly/dopasowanie.js';
 
@@ -456,6 +457,7 @@ function aktualizujPasekAdresu(karta) {
     nieznana: 'Stan połączenia nieznany',
   };
   klodka.className = 'klodka-' + (karta.bezpieczenstwo || 'nieznana');
+  ustawIkone(klodka, IKONY_KLODKI[karta.bezpieczenstwo] || IKONY_KLODKI.nieznana);
   klodka.title = opisy[karta.bezpieczenstwo] || opisy.nieznana;
 
   const jestZakladka = Boolean(karta.zakladka);
@@ -833,7 +835,74 @@ el('przycisk-zrzut').addEventListener('click', async () => {
 });
 
 // WARSTWY PODRECZNE (menu, klodka, tarcza, pobierania, karty)
+// Jedna biblioteka ikon zamiast znakow Unicode w HTML: ten sam styl rysunku,
+// ten sam rozmiar i ta sama grubosc obrysu na kazdym systemie (na Windows
+// czesc znakow wychodzila jako emoji - zgloszenie 17.09.2026).
+/** Ikona klodki wedlug stanu polaczenia karty. */
+const IKONY_KLODKI = {
+  bezpieczna: 'klodka_zamknieta',
+  ostrzezenie: 'ostrzezenie',
+  niebezpieczna: 'klodka_otwarta',
+  lokalna: 'lokalna',
+  nieznana: 'nieznana',
+};
+
+ustawIkony({
+  'przycisk-nowa-karta': 'plus',
+  'przycisk-konto': 'konto',
+  'przycisk-lista-kart': 'strzalka_dol',
+  'przycisk-wstecz': 'wstecz',
+  'przycisk-dalej': 'dalej',
+  'przycisk-odswiez': 'odswiez',
+  'przycisk-start': 'dom',
+  'przycisk-czytnik': 'czytnik',
+  'przycisk-gwiazdka': 'gwiazdka',
+  'przycisk-znajdz': 'szukaj',
+  'przycisk-podzial': 'podzial',
+  'przycisk-zrzut': 'zrzut',
+  'przycisk-notatki': 'olowek',
+  'przycisk-pobierania': 'pobieranie',
+  'przycisk-tarcza': 'tarcza',
+  'przycisk-menu': 'menu',
+  'znajdz-poprzedni': 'gora',
+  'znajdz-nastepny': 'dol',
+  'znajdz-zamknij': 'zamknij',
+  'konsola-zamknij': 'zamknij',
+  'ai-do-notatki': 'notatka',
+  'ai-nowa-rozmowa': 'nowa_rozmowa',
+  'ai-zamknij': 'zamknij',
+  'ai-mikrofon': 'mikrofon',
+  'ai-kontekst': 'kontekst',
+});
+
 const warstwy = ['menu-podreczne', 'panel-klodki', 'panel-tarczy', 'panel-pobieran', 'panel-kart'];
+
+// Widoki kart leza NAD powloka, wiec kazde okno podreczne powloki musi na czas
+// otwarcia podniesc powloke na wierzch. Zamiast wolac to przy kazdym otwarciu
+// z osobna, pilnuje tego obserwator: liczy sie to, co widac w drzewie.
+const NAKLADKI = [...warstwy, 'nakladka-palety'];
+let nakladkaWidoczna = false;
+
+function czyJakasNakladka() {
+  for (const id of NAKLADKI) {
+    const w = el(id);
+    if (w && !w.classList.contains('ukryty')) return true;
+  }
+  if (document.getElementById('menu-kontekstowe')) return true;
+  const powiadomienia = el('powiadomienia');
+  return Boolean(powiadomienia && powiadomienia.children.length);
+}
+
+function odswiezNakladke() {
+  const teraz = czyJakasNakladka();
+  if (teraz === nakladkaWidoczna) return;
+  nakladkaWidoczna = teraz;
+  window.lynx.nakladka(teraz);
+}
+
+new MutationObserver(odswiezNakladke).observe(document.body, {
+  subtree: true, childList: true, attributes: true, attributeFilter: ['class'],
+});
 
 function przelaczWarstwe(id, kotwica) {
   const cel = el(id);
@@ -1134,12 +1203,16 @@ const znajdzPole = el('znajdz-pole');
 
 function otworzZnajdz() {
   paskiZnajdz.classList.remove('ukryty');
+  // Pasek bierze wiersz z obszaru strony - inaczej schowalby sie za nia,
+  // bo widoki kart leza nad powloka.
+  window.lynx.znajdzOtwarty(true);
   znajdzPole.focus();
   znajdzPole.select();
 }
 
 function zamknijZnajdz() {
   paskiZnajdz.classList.add('ukryty');
+  window.lynx.znajdzOtwarty(false);
   window.lynx.znajdzKoniec();
   el('znajdz-licznik').textContent = '0/0';
 }

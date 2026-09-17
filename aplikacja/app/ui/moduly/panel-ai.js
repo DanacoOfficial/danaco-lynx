@@ -447,10 +447,15 @@ export class PanelAI {
     switch (zd.typ) {
       case 'polaczenie':
         this._ustawStan(zd.stan);
-        if (zd.stan === 'offline') {
-          this._systemowa('Brak połączenia z rdzeniem AI — polecenia trafiają do kolejki.');
-        } else if (zd.stan === 'online') {
-          this._systemowa('Połączono z rdzeniem Danaco AI.');
+        // Rdzen ponawia polaczenie w kolko, wiec bez tego warunku panel
+        // zasypywalo dziesiatkami tych samych zdan (zgloszenie 17.09.2026).
+        if (zd.stan !== this.stanZgloszony) {
+          this.stanZgloszony = zd.stan;
+          if (zd.stan === 'offline') {
+            this._systemowa('Brak połączenia z rdzeniem AI — polecenia trafiają do kolejki.');
+          } else if (zd.stan === 'online') {
+            this._systemowa('Połączono z rdzeniem Danaco AI.');
+          }
         }
         break;
 
@@ -603,7 +608,37 @@ export class PanelAI {
       online: 'online', offline: 'offline',
       laczenie: 'łączenie…', rozlaczony: 'rozłączony',
     };
+    // Pierwsza proba to "laczenie…"; kolejne juz nie - inaczej panel wisial
+    // na tym napisie bez konca, choc rdzen byl nieosiagalny (zgloszenie
+    // 17.09.2026). Po trzech nieudanych probach mowimy, czego brakuje.
+    if (stan === 'laczenie') {
+      this.probyPolaczenia = (this.probyPolaczenia || 0) + 1;
+      if (this.probyPolaczenia > 1) {
+        this.wezly.stan.textContent = 'ponawianie…';
+        this.wezly.stan.className = 'stan-offline';
+        if (this.probyPolaczenia === 3 && !this.zgloszonaPrzyczyna) {
+          this.zgloszonaPrzyczyna = true;
+          this._podpowiedzOfflajn();
+        }
+        return;
+      }
+    } else if (stan === 'online') {
+      this.probyPolaczenia = 0;
+      this.zgloszonaPrzyczyna = false;
+    }
     this.wezly.stan.textContent = etykiety[stan] || stan;
     this.wezly.stan.className = 'stan-' + stan;
+  }
+
+  /** Mowi, czego brakuje, gdy rdzen nie odpowiada mimo kolejnych prob. */
+  async _podpowiedzOfflajn() {
+    let adres = '';
+    try {
+      const u = await window.lynx.pobierzUstawienia();
+      adres = u.aiUrl || '';
+    } catch { /* ustawienia niedostepne - zostaje sam opis */ }
+    this._systemowa('Rdzeń Danaco AI nie odpowiada' + (adres ? ' pod ' + adres : '')
+      + '. Sprawdź tunel WireGuard albo adres rdzenia w lynx://ustawienia — '
+      + 'polecenia czekają w kolejce i pójdą po połączeniu.');
   }
 }
