@@ -175,7 +175,7 @@ i 23 stron bez błędów i ostrzeżeń, audyt stanów pustych i audyt szerokośc
 audyt dostępności powłoki 214 formantów i stron 194 formanty bez usterki,
 audyt kontrastu 1454 węzłów stron i 36 pomiarów powłoki na progu WCAG AA.
 Te same przeglądy przechodzi
-**zbudowany pakiet** (`wydania/…-20260917m.AppImage`) — sprawdzany jednym
+**zbudowany pakiet** (`wydania/…-20260917n.AppImage`) — sprawdzany jednym
 poleceniem `app/test/sprawdz-pakiet.sh <AppImage> <deb> <port>`.
 
 *Danaco Core CRS v0.2.0*

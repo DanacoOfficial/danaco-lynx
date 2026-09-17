@@ -54,7 +54,11 @@ for SKRYPT in przeglad-narzedzi.py audyt-dostepnosci-powloki.py audyt-szerokosci
              podpowiedzi-omniboksu.py zwijanie-grup.py rozmowa-do-notatki.py otwarcie-pliku.py pasek-kart.py zakres-historii.py czytnik-wyglad.py spis-powiekszen.py menedzer-zadan.py \
              przeglad-stron.py audyt-pustych-stron.py audyt-szerokosci-stron.py audyt-konsoli-stron.py; do
   echo "== $SKRYPT"
-  if ! LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/$SKRYPT" | tail -3; then
+  # UWAGA: status potoku to status OSTATNIEGO polecenia, wiec `| tail`
+  # zjadalo kod wyjscia przegladu - sprawdzenie melduje wtedy "bez usterek"
+  # mimo przegladu z bledami. Liczy sie status samego skryptu.
+  LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/$SKRYPT" | tail -3
+  if [ "${PIPESTATUS[0]}" -ne 0 ]; then
     BLEDY=$((BLEDY + 1))
   fi
 done

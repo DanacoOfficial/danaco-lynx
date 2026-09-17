@@ -132,6 +132,9 @@ label.przelacznik input { width: auto; }
 .lista > li {
   display: flex;
   align-items: center;
+  /* Przy waskim oknie rzad akcji schodzi pod tresc, zamiast wypychac
+     pozycje poza ekran (audyt szerokosci 17.09.2026). */
+  flex-wrap: wrap;
   gap: var(--dn-od-3);
   padding: var(--dn-od-3);
   border: 1px solid var(--dn-obrys-subtelny);
@@ -155,7 +158,7 @@ label.przelacznik input { width: auto; }
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.lista .akcje { display: flex; gap: var(--dn-od-1); flex: 0 0 auto; }
+.lista .akcje { display: flex; flex-wrap: wrap; gap: var(--dn-od-1); flex: 0 1 auto; }
 
 /* --- Tabela --- */
 table { width: 100%; border-collapse: collapse; font-size: var(--dn-fs-sm); }
