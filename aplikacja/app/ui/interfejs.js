@@ -24,6 +24,8 @@ const znacznikPowiekszenia = el('znacznik-powiekszenia');
 const paskiZnajdz = el('pasek-znajdz');
 /** Ile plikow naraz otwiera upuszczenie na pasek - reszta to pomylka. */
 const LIMIT_UPUSZCZONYCH = 5;
+/** Najkrotszy odstep miedzy przeskokami kart kolkiem myszy (ms). */
+const ODSTEP_KOLKA_MS = 120;
 
 let adresMaFokus = false;
 let karty = [];
@@ -273,6 +275,7 @@ function menuKarty(karta, x, y) {
     ] : []),
     { rozdzielnik: true },
     { nazwa: 'Zamknij pozostałe', akcja: () => window.lynx.zamknijPozostale(karta.id) },
+    { nazwa: 'Zamknij karty na lewo', akcja: () => window.lynx.zamknijNaLewo(karta.id) },
     { nazwa: 'Zamknij karty na prawo', akcja: () => window.lynx.zamknijNaPrawo(karta.id) },
     { nazwa: 'Zamknij duplikaty', akcja: async () => {
       const ile = await window.lynx.zamknijDuplikaty();
@@ -718,6 +721,17 @@ el('przycisk-start').addEventListener('click', async () => {
   const u = await window.lynx.pobierzUstawienia();
   window.lynx.nawiguj(u.stronaStartowa || 'lynx://start');
 });
+// Kolko myszy nad paskiem kart przechodzi miedzy kartami - tak dziala kazda
+// inna przegladarka, a pasek i tak nie ma czego przewijac w pionie.
+let kolkoKart = 0;
+listaKart.addEventListener('wheel', (zd) => {
+  zd.preventDefault();
+  const teraz = Date.now();
+  if (teraz - kolkoKart < ODSTEP_KOLKA_MS) return;
+  kolkoKart = teraz;
+  window.lynx.przesunFokus((zd.deltaY || zd.deltaX) > 0 ? 1 : -1);
+}, { passive: false });
+
 el('przycisk-podzial').addEventListener('click', () => window.lynx.podzial(null));
 
 // Plik upuszczony na pasek powloki otwiera sie w nowej karcie. Obszar strony

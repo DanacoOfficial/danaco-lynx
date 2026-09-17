@@ -834,6 +834,8 @@ function zarejestrujIpc() {
   ipcMain.handle('karta:zamknij', (_zd, id) => karty && karty.zamknijKarte(Number(id)));
   ipcMain.handle('karta:zamknij-pozostale', (_zd, id) => karty && karty.zamknijPozostale(Number(id)));
   ipcMain.handle('karta:zamknij-na-prawo', (_zd, id) => karty && karty.zamknijNaPrawo(Number(id)));
+  ipcMain.handle('karta:zamknij-na-lewo', (_zd, id) => karty && karty.zamknijNaLewo(Number(id)));
+  ipcMain.handle('karta:przesun-fokus', (_zd, krok) => karty && karty.przesunFokus(Number(krok) < 0 ? -1 : 1));
   ipcMain.handle('karta:zamknij-duplikaty', () => (karty ? karty.zamknijDuplikaty() : 0));
   ipcMain.handle('karta:przywroc', () => karty && karty.przywrocZamknieta());
   ipcMain.handle('karta:kosz-spis', (_zd, ile) => (karty ? karty.spisKosza(ile) : []));

@@ -266,6 +266,23 @@ class MenedzerKart {
     for (const x of this.kolejnosc.slice(i + 1)) this.zamknijKarte(x);
   }
 
+  /**
+   * Zamyka karty stojace przed wskazana. Karty przypietych i tak nie ruszy
+   * zamknijKarte, wiec poczatek paska zostaje nietkniety.
+   */
+  zamknijNaLewo(id) {
+    const i = this.kolejnosc.indexOf(id);
+    if (i <= 0) return 0;
+    let zamkniete = 0;
+    for (const x of this.kolejnosc.slice(0, i)) {
+      const k = this.karty.get(x);
+      if (!k || k.przypieta) continue;
+      this.zamknijKarte(x);
+      zamkniete += 1;
+    }
+    return zamkniete;
+  }
+
   /** Przywraca ostatnio zamknieta karte (Ctrl+Shift+T). */
   przywrocZamknieta() {
     const wpis = this.kosz.shift();

@@ -19,6 +19,8 @@ contextBridge.exposeInMainWorld('lynx', {
   zamknijKarte: (id) => ipcRenderer.invoke('karta:zamknij', id),
   zamknijPozostale: (id) => ipcRenderer.invoke('karta:zamknij-pozostale', id),
   zamknijNaPrawo: (id) => ipcRenderer.invoke('karta:zamknij-na-prawo', id),
+  zamknijNaLewo: (id) => ipcRenderer.invoke('karta:zamknij-na-lewo', id),
+  przesunFokus: (krok) => ipcRenderer.invoke('karta:przesun-fokus', krok),
   zamknijDuplikaty: () => ipcRenderer.invoke('karta:zamknij-duplikaty'),
   przywrocKarte: () => ipcRenderer.invoke('karta:przywroc'),
   duplikujKarte: (id) => ipcRenderer.invoke('karta:duplikuj', id),

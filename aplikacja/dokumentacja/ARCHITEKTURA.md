@@ -185,6 +185,13 @@ adres powrotu), **grupy** z barwami z palety marki i **zwijaniem** (zwinięta gr
 zamykanie na prawo i **zamykanie duplikatów** (z każdego adresu zostaje
 pierwsza karta; przypięte i prywatne zostają nietknięte).
 
+### Pasek kart pod myszą
+
+Kółko myszy nad paskiem kart przechodzi między kartami (w górę — poprzednia,
+w dół — następna), z odstępem 120 ms, żeby jeden ruch kółka nie przeskoczył
+połowy paska. Menu podręczne karty zamyka też **karty na lewo** od wskazanej —
+karty przypięte zostają, tak jak przy zamykaniu na prawo.
+
 ### Menu podręczne strony
 
 `menu-strony.js` buduje menu z tego, w co Operator kliknął. Odsyłacz: otwarcie
@@ -1040,13 +1047,14 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/menu-zakladek.py` | 6 sprawdzeń menu paska zakładek: pięć pozycji wpisu, kopiowanie adresu, osobne menu pustego miejsca, dodanie bieżącej strony, ukrycie paska | jw. |
 | `app/test/spis-nawigacji.py` | 6 sprawdzeń spisu nawigacji pod prawym przyciskiem strzałek: wpisy wstecz i w przód, menu z pozycjami, skok o kilka stron, odsiew indeksu spoza zakresu | przeglądarka z portem CDP |
 | `app/test/kalendarz-pulpitu.py` | 5 sprawdzeń kafla kalendarza na własnym źródle JSON (lokalny serwer w teście): licznik wydarzeń, tytuł, wejście w wydarzenie, odsiew adresu spoza `http(s)`, miejsce obok godziny | przeglądarka z portem CDP |
+| `app/test/pasek-kart.py` | 5 sprawdzeń paska kart: kółko myszy przechodzi na poprzednią i następną kartę, zamknięcie kart na lewo zostawia wskazaną, a wywołane na pierwszej karcie niczego nie rusza | przeglądarka z portem CDP |
 | `app/test/otwarcie-pliku.py` | 7 sprawdzeń otwierania pliku z dysku: plik trafia do karty jako `file://`, karta dochodzi do paska, tytuł pochodzi z pliku, a nieistniejąca ścieżka, katalog i pusta ścieżka są odrzucane | przeglądarka z portem CDP |
 | `app/test/poczta-pulpitu.py` | 9 sprawdzeń podglądu skrzynki na własnym źródle JSON (lokalny serwer w teście): licznik nieprzeczytanych, nagłówki wiadomości, wejście w wiadomość, odsiew adresu spoza `http(s)`, wyróżnienie nieprzeczytanej, przycisk odświeżenia, ponowne odpytanie źródła i brak mnożenia nagłówków | przeglądarka z portem CDP |
 | `app/test/uchwyt-podzialu.py` | 9 sprawdzeń uchwytu widoku dzielonego: szczelina i jej szerokość, wędrówka uchwytu za proporcją, układ poziomy, obsługa klawiatury, start przeciągania, zniknięcie po zdjęciu podziału | jw. |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `otwarcie-pliku.py` 7/0, `przeglad-stron.py` 23/23, audyt stanów pustych 23 stron, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `przeglad-stron.py` 23/23, audyt stanów pustych 23 stron, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pustych-stron.py` | każda z 23 stron `lynx://` na świeżym profilu: czy po sekundzie nie wisi na napisie „Wczytywanie…" i czy ma widoczną treść (próg 40 znaków) — stan pusty ma mówić, że danych nie ma | przeglądarka z portem CDP |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
