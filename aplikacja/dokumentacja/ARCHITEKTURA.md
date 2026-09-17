@@ -419,6 +419,13 @@ są pobierane; pola są skracane (nadawca 120, temat 160, data 40 znaków), żeb
 błędne źródło nie rozsadziło kafla. Brak obu pól — licznika i listy — jest
 raportowany na kaflu jako błąd źródła, nie milczeniem.
 
+**Źródło chronione.** Jeżeli w katalogu konta leży plik `poczta-token`, jego
+treść idzie w nagłówku `Authorization: Bearer …` przy każdym odpytaniu źródła.
+Token leży w pliku, a nie w ustawieniach, bo plik ustawień wędruje przy
+przenoszeniu profilu (`lynx://ustawienia` → Dane przeglądania) i sekret nie ma
+prawa z nim jechać. Bez pliku zapytanie idzie bez nagłówka — źródło publiczne
+działa tak jak dotąd.
+
 ### Naprawy po audycie wielomodułowym (16.09.2026)
 
 Sześć równoległych audytów (interfejs, doświadczenie, funkcje, AI, jakość,

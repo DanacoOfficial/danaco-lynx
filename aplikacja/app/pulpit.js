@@ -3,6 +3,9 @@
 // chodzi proces glowny i oddaje stronie gotowy wynik.
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 const { net } = require('electron');
 const { dziennik } = require('./dziennik');
 
@@ -25,7 +28,26 @@ const OPISY = {
   85: 'przelotny śnieg', 86: 'przelotny śnieg', 95: 'burza', 96: 'burza z gradem', 99: 'burza z gradem',
 };
 
-function _pobierzJson(url, czasNaOdpowiedz) {
+/** Katalog profilu konta - stad bierzemy token do chronionej skrzynki. */
+let katalogDanych = null;
+
+function inicjuj(katalog) { katalogDanych = katalog || null; }
+
+/**
+ * Token do zrodla poczty, jesli Operator go polozyl: plik `poczta-token`
+ * w katalogu konta. Trzymamy go poza ustawieniami, bo plik ustawien wedruje
+ * przy przenoszeniu profilu, a sekret nie ma prawa z nim jechac.
+ */
+function _tokenPoczty() {
+  if (!katalogDanych) return '';
+  try {
+    return fs.readFileSync(path.join(katalogDanych, 'poczta-token'), 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
+function _pobierzJson(url, czasNaOdpowiedz, naglowki) {
   return new Promise((rozwiaz, odrzuc) => {
     let zakonczone = false;
     const budzik = setTimeout(() => {
@@ -35,6 +57,9 @@ function _pobierzJson(url, czasNaOdpowiedz) {
     }, czasNaOdpowiedz || LIMIT_MS);
     try {
       const zadanie = net.request({ method: 'GET', url });
+      for (const [nazwa, wartosc] of Object.entries(naglowki || {})) {
+        zadanie.setHeader(nazwa, wartosc);
+      }
       zadanie.on('response', (odp) => {
         const czesci = [];
         odp.on('data', (c) => czesci.push(c));
@@ -106,8 +131,10 @@ async function poczta(adresJson) {
   const url = String(adresJson || '').trim();
   if (!url) return { ok: false, brakZrodla: true };
   if (!/^https?:\/\//i.test(url)) return { ok: false, blad: 'Adres źródła poczty musi być http(s).' };
+  const token = _tokenPoczty();
+  const naglowki = token ? { Authorization: 'Bearer ' + token } : null;
   try {
-    const dane = await _pobierzJson(url);
+    const dane = await _pobierzJson(url, 0, naglowki);
     const liczba = Number(dane.nieprzeczytane != null ? dane.nieprzeczytane : dane.unread);
     const wiadomosci = _wiadomosci(dane);
     if (!Number.isFinite(liczba) && !wiadomosci.length) {
@@ -146,4 +173,4 @@ function _wiadomosci(dane) {
   }));
 }
 
-module.exports = { pogoda, poczta };
+module.exports = { inicjuj, pogoda, poczta };

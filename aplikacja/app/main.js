@@ -180,6 +180,7 @@ function wczytajDaneKonta() {
   zrzuty.inicjuj(katalog);
   hasla.inicjuj(katalog);
   aplikacje.inicjuj(katalog);
+  pulpit.inicjuj(katalog);
   MenedzerKart.inicjujPowiekszenia(katalog);
 
   // Zarzadzanie kartami per konto: wartosc konta nadpisuje ustawienie globalne,
