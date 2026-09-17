@@ -146,11 +146,14 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja (17.09.2026): `npm test` — 9 zestawów, `przeglad-narzedzi.py` 92/0,
-`przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, audyt konsoli powłoki
-i 23 stron bez błędów i ostrzeżeń, audyt dostępności 209 formantów bez usterki,
-audyt kontrastu 1580 węzłów na progu WCAG AA. Te same przeglądy przechodzi
-**zbudowany pakiet** (`wydania/…-20260917d.AppImage`): 87/0 i 23/23.
+Weryfikacja (17.09.2026): `npm test` — 10 zestawów, `przeglad-narzedzi.py` 94/0,
+`przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
+`uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
+`menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0,
+audyt konsoli powłoki i 23 stron bez błędów i ostrzeżeń, audyt dostępności
+291 formantów bez usterki, audyt kontrastu 2634 węzłów na progu WCAG AA. Te same przeglądy przechodzi
+**zbudowany pakiet** (`wydania/…-20260917f.AppImage`) — sprawdzany jednym
+poleceniem `app/test/sprawdz-pakiet.sh <AppImage> <deb> <port>`.
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*
