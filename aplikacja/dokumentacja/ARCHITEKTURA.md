@@ -995,6 +995,14 @@ bywa ciasne, gdy bieg modelu trafi na wolniejszą chwilę. Powtórny przebieg:
 51/51. Zanim uzna się taki wynik za regresję wydania, trzeba odpytać rdzeń
 z pominięciem powłoki.
 
+### Sesja przeżywa twardą awarię
+
+Sprawdzone 17.09.2026 na czterech kartach: `Browser.crash` przez protokół
+debugowania (proces główny ginie bez zamknięcia okien), a po ponownym starcie
+na tym samym profilu wszystkie karty wracają w tej samej kolejności. Działa to
+dzięki temu, że stan sesji jest zapisywany przy każdej zmianie kart, a nie
+dopiero przy zamknięciu programu.
+
 ## 9. Pułapki potwierdzone w praktyce
 
 **Budowa pakietów mieści się w `/tmp`, a `/tmp` to tmpfs 3,8 GB.** `fpm` (deb)
