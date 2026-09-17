@@ -167,7 +167,7 @@ Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99
 audyt konsoli powłoki i 23 stron bez błędów i ostrzeżeń, audyt stanów
 pustych 23 stron bez uwag, audyt dostępności
 291 formantów bez usterki, audyt kontrastu 2634 węzłów na progu WCAG AA. Te same przeglądy przechodzi
-**zbudowany pakiet** (`wydania/…-20260917k.AppImage`) — sprawdzany jednym
+**zbudowany pakiet** (`wydania/…-20260917l.AppImage`) — sprawdzany jednym
 poleceniem `app/test/sprawdz-pakiet.sh <AppImage> <deb> <port>`.
 
 *Danaco Core CRS v0.2.0*
