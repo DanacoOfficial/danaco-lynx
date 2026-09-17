@@ -432,6 +432,16 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Przelacznik kont pod przyciskiem konta ---
+    ocen(ui, "document.getElementById('przycisk-konto').click()")
+    time.sleep(0.8)
+    menu_kont = ocen(ui, "JSON.stringify([...document.querySelectorAll('#menu-kontekstowe *')]"
+                         ".map(e => e.textContent).filter(t => t && t.length < 40))")
+    sprawdz('przycisk konta otwiera menu z kontami',
+            'Zarz' in str(menu_kont) and 'Konto' in str(menu_kont), menu_kont)
+    ocen(ui, "document.getElementById('menu-kontekstowe') && "
+             "document.getElementById('menu-kontekstowe').remove()")
+
     # --- Podpowiedzi omniboksu znaja otwarte karty ---
     ocen(ui, "window.lynx.nowaKarta('lynx://skroty')")
     time.sleep(2.5)

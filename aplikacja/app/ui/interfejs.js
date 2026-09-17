@@ -1024,7 +1024,22 @@ odswiezAkcjeRozszerzen();
 
 window.lynx.konta.aktywne().then(zastosujKonto);
 window.lynx.konta.naZmiane(zastosujKonto);
-el('przycisk-konto').addEventListener('click', () => window.lynx.nowaKarta('lynx://konta'));
+// Przycisk konta: menu z listą kont i przełączeniem jednym kliknięciem.
+// Samo otwieranie strony kont wymagało trzech kroków do zmiany konta.
+async function menuKont(zdarzenie) {
+  zdarzenie.preventDefault();
+  const lista = await window.lynx.konta.lista();
+  const prostokat = el('przycisk-konto').getBoundingClientRect();
+  const pozycje = lista.map((k) => ({
+    nazwa: (k.aktywne ? '\u2713 ' : '') + k.nazwa,
+    akcja: () => { if (!k.aktywne) window.lynx.konta.przelacz(k.id); },
+  }));
+  pozycje.push({ rozdzielnik: true });
+  pozycje.push({ nazwa: 'Zarządzaj kontami…', akcja: () => window.lynx.nowaKarta('lynx://konta') });
+  pokazMenuKontekstowe(pozycje, prostokat.left, prostokat.bottom);
+}
+el('przycisk-konto').addEventListener('click', menuKont);
+el('przycisk-konto').addEventListener('contextmenu', menuKont);
 
 window.lynx.pobierzUstawienia().then(zastosujUstawieniaPowloki);
 window.lynx.naUstawienia(zastosujUstawieniaPowloki);
