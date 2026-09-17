@@ -432,6 +432,22 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Decyzje uprawnien w panelu klodki ---
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2)
+    ocen(ui, "window.lynx.uprawnienia.rozstrzygnij("
+             "'http://127.0.0.1:%s|media', true, true)" % PORT)
+    ocen(ui, "document.getElementById('klodka').click()")
+    time.sleep(1.2)
+    panel = ocen(ui, "document.getElementById('klodka-szczegoly').textContent")
+    sprawdz('panel klodki wymienia decyzje uprawnien', 'zgoda' in str(panel), panel)
+    cofniete = ocen(ui, "(() => { const b = document.querySelector('#klodka-szczegoly button');"
+                        " if (!b) return 'brak'; b.click();"
+                        " return new Promise(r => setTimeout(() => window.lynx.uprawnienia.lista()"
+                        ".then(l => r(String(l.length))), 1200)); })()")
+    sprawdz('cofniecie z panelu zdejmuje decyzje', cofniete == '0', cofniete)
+    ocen(ui, "document.getElementById('klodka').click()")
+
     # --- Favikona na pasku zakladek ---
     # Zrodlem jest adres strony, nie adres ikony: modul siega po pamiec
     # podreczna hosta, a gdy jej nie ma - po /favicon.ico w korzeniu witryny.

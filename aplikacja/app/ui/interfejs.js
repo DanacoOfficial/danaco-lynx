@@ -711,6 +711,33 @@ klodka.addEventListener('click', async (zd) => {
   if (mieszana.bierne.length) {
     dodaj('Treść mieszana — bierna', mieszana.bierne.join(', '));
   }
+
+  // Decyzje uprawnien tej witryny: widoczne tam, gdzie ich szukamy, i do
+  // cofniecia bez wchodzenia na strone menedzera.
+  let origin = '';
+  try { origin = new URL(kartaAktywna.url).origin; } catch { origin = ''; }
+  const zgody = origin
+    ? (await window.lynx.uprawnienia.lista()).filter((u) => u.origin === origin)
+    : [];
+  for (const u of zgody) {
+    const dt = document.createElement('dt');
+    dt.className = 'drobne';
+    dt.textContent = u.etykieta;
+    const dd = document.createElement('dd');
+    dd.style.margin = '0 0 var(--dn-od-2)';
+    dd.textContent = (u.decyzja === 'zgoda' ? 'zgoda' : 'odmowa') + ' · ';
+    const cofnij = document.createElement('button');
+    cofnij.className = 'drugorzedny';
+    cofnij.textContent = 'Cofnij';
+    cofnij.title = 'Zdejmij decyzję — strona zapyta ponownie';
+    cofnij.addEventListener('click', async () => {
+      await window.lynx.uprawnienia.usun(u.klucz);
+      powiadom('Zdjęto decyzję: ' + u.etykieta, 'sukces');
+      dd.remove(); dt.remove();
+    });
+    dd.appendChild(cofnij);
+    szczegoly.append(dt, dd);
+  }
 });
 
 el('klodka-uprawnienia').addEventListener('click', () => window.lynx.nowaKarta('lynx://uprawnienia'));

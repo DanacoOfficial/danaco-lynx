@@ -193,6 +193,7 @@ contextBridge.exposeInMainWorld('lynx', {
     lista: () => ipcRenderer.invoke('uprawnienia:lista'),
     rozstrzygnij: (klucz, zgoda, zapamietaj) =>
       ipcRenderer.invoke('uprawnienia:rozstrzygnij', klucz, zgoda, zapamietaj),
+    usun: (klucz) => ipcRenderer.invoke('uprawnienia:usun', klucz),
   },
 
   // Propozycja zapisu hasla (pytanie pokazuje powloka)
