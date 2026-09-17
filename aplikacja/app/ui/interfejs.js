@@ -959,6 +959,17 @@ function zastosujKonto(konto) {
     document.documentElement.style.setProperty('--dn-zloto-500', p.barwaAkcentu);
     document.documentElement.style.setProperty('--dn-akcent', p.barwaAkcentu);
   }
+  // Barwy poszczegolnych elementow powloki. Proces glowny przepuszcza tylko
+  // znane klucze i poprawne wartosci, wiec tu wystarczy je zalozyc albo zdjac.
+  const BARWY_ELEMENTOW = {
+    tlo: '--dn-tlo', powierzchnia: '--dn-powierzchnia', panel: '--dn-panel',
+    tekst: '--dn-tekst', obrys: '--dn-obrys', pasek: '--dn-powierzchnia-2',
+  };
+  for (const [klucz, zmienna] of Object.entries(BARWY_ELEMENTOW)) {
+    const wartosc = (p.barwy || {})[klucz];
+    if (wartosc) document.documentElement.style.setProperty(zmienna, wartosc);
+    else document.documentElement.style.removeProperty(zmienna);
+  }
   if (p.motyw === 'ciemny' || p.motyw === 'jasny') {
     document.documentElement.setAttribute('data-theme', p.motyw === 'jasny' ? 'light' : 'dark');
   }

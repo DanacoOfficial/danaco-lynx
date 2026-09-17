@@ -13,11 +13,43 @@ const dz = dziennik('konta');
 /** Barwy akcentu do wyboru przy zakladaniu konta. */
 const BARWY = ['#C9A24B', '#3B6FB0', '#2E9E6A', '#C0453F', '#8A6D2E', '#5C6F98'];
 
+/**
+ * Barwy poszczegolnych elementow powloki, ktore konto moze nadpisac.
+ * Klucz -> zmienna CSS w powloce. Spis jest zamknięty: strona konta nie moze
+ * wstrzyknac dowolnej zmiennej do arkusza.
+ */
+const BARWY_ELEMENTOW = {
+  tlo: '--dn-tlo',
+  powierzchnia: '--dn-powierzchnia',
+  panel: '--dn-panel',
+  tekst: '--dn-tekst',
+  obrys: '--dn-obrys',
+  pasek: '--dn-powierzchnia-2',
+};
+
+/** Czy wartosc jest barwa w zapisie #rgb albo #rrggbb. */
+function czyBarwa(wartosc) {
+  return typeof wartosc === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(wartosc.trim());
+}
+
+/** Odsiewa barwy elementow: tylko znane klucze i poprawne wartosci. */
+function _barwyElementow(zrodlo) {
+  const wynik = {};
+  for (const [klucz, wartosc] of Object.entries(zrodlo || {})) {
+    if (!Object.prototype.hasOwnProperty.call(BARWY_ELEMENTOW, klucz)) continue;
+    if (wartosc === '' || wartosc === null) { wynik[klucz] = ''; continue; }
+    if (czyBarwa(wartosc)) wynik[klucz] = String(wartosc).trim().toLowerCase();
+  }
+  return wynik;
+}
+
 /** Domyslna personalizacja nowego konta. */
 function domyslnaPersonalizacja() {
   return {
     barwaAkcentu: BARWY[0],
     motyw: '',              // pusty = ustawienie globalne
+    // Barwy poszczegolnych elementow powloki; pusty ciag = barwa z motywu.
+    barwy: { tlo: '', powierzchnia: '', panel: '', tekst: '', obrys: '', pasek: '' },
     wstazka: {              // ktore przyciski widac w pasku narzedzi
       czytnik: true, gwiazdka: true, znajdz: true, podzial: true, zrzut: true,
       notatki: true, pobierania: true, tarcza: true, ai: true,
@@ -111,6 +143,7 @@ function zmien(id, czesc) {
       ...teraz,
       ...czesc.personalizacja,
       wstazka: { ...teraz.wstazka, ...(czesc.personalizacja.wstazka || {}) },
+      barwy: { ...teraz.barwy, ..._barwyElementow(czesc.personalizacja.barwy) },
       pulpit: {
         ...teraz.pulpit,
         ...(czesc.personalizacja.pulpit || {}),
@@ -143,4 +176,5 @@ function przelacz(id) {
   return { ok: true, id, katalog: katalogKonta(id) };
 }
 
-module.exports = { inicjuj, lista, aktywne, dodaj, zmien, usun, przelacz, katalogKonta, BARWY };
+module.exports = { inicjuj, lista, aktywne, dodaj, zmien, usun, przelacz, katalogKonta,
+  BARWY, BARWY_ELEMENTOW };

@@ -190,8 +190,9 @@ w nowej karcie, **w widoku dzielonym**, w karcie prywatnej, skopiowanie adresu,
 otwarcie w domyślnej przeglądarce. Obraz: otwarcie, skopiowanie adresu, zapis.
 Pole edycyjne: komplet operacji schowka. Zawsze: nawigacja, odświeżenie,
 skopiowanie adresu strony, **dodanie lub zdjęcie zakładki**, **zrzut strony**,
-**wydruk do PDF**, **drukowanie**, podejrzenie źródła, zbadanie elementu
-i konsola strony.
+**zapis strony na dysk** (kompletny HTML, `Ctrl+S`), **wydruk do PDF**,
+**drukowanie**, podejrzenie źródła, zbadanie elementu i konsola strony.
+Wideo pod kursorem dostaje **obraz w obrazie**.
 
 Pozycje zależne od kontekstu okna pojawiają się tylko tam, gdzie działają:
 okno witryny-aplikacji nie ma paska zakładek ani widoku dzielonego, więc nie
@@ -353,6 +354,17 @@ sesji domyślnej, żeby zalogowania sprzed wprowadzenia kont nie przepadły.
 Personalizacja konta: barwa akcentu (nadpisuje token `--dn-zloto-500`
 w powłoce), motyw, widoczność przycisków wstążki oraz układ pulpitu
 (widżety, własne kafle, miasto pogody, adres skrzynki).
+
+### Barwy poszczególnych elementów konta
+
+Personalizacja konta obejmuje nie tylko barwę akcentu, ale i **barwy sześciu
+elementów powłoki**: tło okna, powierzchnie, panele, tekst, obrysy i pasek
+narzędzi (`personalizacja.barwy`, strona `lynx://konta`). Spis kluczy jest
+zamknięty w `konta.js` (`BARWY_ELEMENTOW` → zmienne `--dn-*`), a wartość musi
+mieć zapis `#rgb`/`#rrggbb` — strona nie wstrzyknie do arkusza dowolnej
+zmiennej ani dowolnego tekstu. Pusta wartość znaczy „barwa z motywu" i zdejmuje
+nadpisanie (`removeProperty`), więc powrót do motywu jest zawsze możliwy jednym
+przyciskiem.
 
 ### Pulpit i integracje
 
@@ -1004,6 +1016,18 @@ znajdowały niczego z diakrytyką.
   w tym produkcie zajmuje moduł zrzutów — wejście w to drugim kanałem groziłoby
   konfliktem o debugger, a zysk jest mały wobec blokady wszystkich błędnych
   certyfikatów u źródła (§ 4).
+
+- **Rdzeń AI rozgłasza ramki do wszystkich podłączonych klientów**
+  (`serwer.py`, `_rozglos`). Tak zaprojektowano wspólny kokpit czterech torów:
+  każdy klient widzi ten sam strumień. Skutek uboczny: druga sesja podłączona
+  tym samym tokenem czyta odpowiedzi cudzych poleceń. Zawężenie strumienia do
+  klienta, który zlecił bieg (przy zachowaniu ramek `start`/`stan` dla
+  wszystkich), zmienia zachowanie usługi wspólnej dla Lynxa i Huba, więc czeka
+  na decyzję Operatora, nie na kolejny commit.
+- **Pakiety wydań nie są podpisane** (brak certyfikatu kodu dla Windows
+  i klucza do AppImage). Dystrybucja idzie za `basic_auth` na
+  `hub.danaco-core.pl/wydania/`; podpisywanie wymaga zakupu certyfikatu —
+  decyzja Operatora.
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

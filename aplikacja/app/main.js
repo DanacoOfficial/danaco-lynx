@@ -241,6 +241,42 @@ function przywrocPoprzedniaSesje() {
   return karty.odtworzSesje(p.karty);
 }
 
+/**
+ * Zapis biezacej strony na dysk (kompletny HTML z zasobami). Katalog i nazwe
+ * wybiera Operator - to jego plik, nie element profilu przegladarki.
+ */
+async function zapiszStroneNaDysk(sciezkaZgory) {
+  const wc = karty && karty.aktywnaTresc();
+  if (!wc || !okno) return { ok: false, blad: 'Brak aktywnej strony.' };
+  // Sciezka podana z gory pomija okno dialogowe - tej drogi uzywa przeglad
+  // maszynowy, bo okna systemowego nie da sie obsluzyc bez czlowieka.
+  if (sciezkaZgory) {
+    try {
+      await wc.savePage(String(sciezkaZgory), 'HTMLComplete');
+      return { ok: true, sciezka: String(sciezkaZgory) };
+    } catch (blad) {
+      return { ok: false, blad: 'Zapis nie powiódł się: ' + blad.message };
+    }
+  }
+  let nazwa = 'strona';
+  try {
+    const adres = new URL(wc.getURL());
+    nazwa = (adres.hostname || 'strona').replace(/[^a-z0-9.-]+/gi, '-');
+  } catch { /* adres wewnetrzny albo puste */ }
+  const wybor = await dialog.showSaveDialog(okno, {
+    title: 'Zapisz stronę',
+    defaultPath: path.join(app.getPath('downloads'), nazwa + '.html'),
+    filters: [{ name: 'Strona HTML', extensions: ['html'] }],
+  });
+  if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
+  try {
+    await wc.savePage(wybor.filePath, 'HTMLComplete');
+    return { ok: true, sciezka: wybor.filePath };
+  } catch (blad) {
+    return { ok: false, blad: 'Zapis nie powiódł się: ' + blad.message };
+  }
+}
+
 function przelaczZakladkeAktywnej() {
   if (!karty) return;
   const info = karty.aktywnaInfo();
@@ -349,6 +385,7 @@ function utworzOkno() {
       podzial: (id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null),
       zakladka: () => przelaczZakladkeAktywnej(),
       zrzut: () => zrzuty.zrzut(karty && karty.aktywnaTresc(), {}),
+      zapiszStrone: () => zapiszStroneNaDysk(),
       pdf: () => zrzuty.doPdf(karty && karty.aktywnaTresc()),
     }),
     // Zamkniecie karty zwalnia jej bufor podgladu sieci.
@@ -442,6 +479,17 @@ function zbudujMenu() {
           label: 'Drukuj…',
           accelerator: 'CmdOrCtrl+P',
           click: () => drukujAktywna(),
+        },
+        {
+          label: 'Zapisz stronę…',
+          accelerator: 'CmdOrCtrl+S',
+          click: async () => {
+            const wynik = await zapiszStroneNaDysk();
+            if (wynik.anulowano) return;
+            doUI('ui:powiadomienie', wynik.ok
+              ? { rodzaj: 'sukces', tekst: 'Zapisano stronę: ' + wynik.sciezka }
+              : { rodzaj: 'blad', tekst: wynik.blad });
+          },
         },
         {
           label: 'Zapisz stronę do PDF',
@@ -1023,6 +1071,7 @@ function zarejestrujIpc() {
   ipcMain.handle('zrzuty:wykonaj', (_zd, opcje) =>
     zrzuty.zrzut(karty && karty.aktywnaTresc(), opcje || {}));
   ipcMain.handle('zrzuty:pdf', () => zrzuty.doPdf(karty && karty.aktywnaTresc()));
+  ipcMain.handle('strona:zapisz', (_zd, sciezka) => zapiszStroneNaDysk(sciezka || ''));
   ipcMain.handle('zrzuty:lista', () => zrzuty.lista());
   ipcMain.handle('zrzuty:otworz-folder', (_zd, id) => zrzuty.otworzFolder(String(id || '')));
   ipcMain.handle('zrzuty:otworz-plik', (_zd, id) => zrzuty.otworzPlik(id));

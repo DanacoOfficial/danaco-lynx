@@ -160,6 +160,7 @@ contextBridge.exposeInMainWorld('lynx', {
   zrzuty: {
     wykonaj: (opcje) => ipcRenderer.invoke('zrzuty:wykonaj', opcje),
     pdf: () => ipcRenderer.invoke('zrzuty:pdf'),
+    zapiszStrone: (sciezka) => ipcRenderer.invoke('strona:zapisz', sciezka || ''),
     lista: () => ipcRenderer.invoke('zrzuty:lista'),
   },
 

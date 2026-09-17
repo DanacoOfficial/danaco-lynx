@@ -119,6 +119,20 @@ function podepnij(wc, akcje) {
       rozdzielnik();
     }
 
+    // Wideo pod kursorem: obraz w obrazie i sterowanie odtwarzaniem robi sama
+    // strona, wiec wystarczy polecenie w jej kontekscie.
+    if (dane.mediaType === 'video') {
+      dodaj({
+        label: 'Obraz w obrazie',
+        click: () => wc.executeJavaScript(
+          "(() => { const v = [...document.querySelectorAll('video')]"
+          + ".find((e) => !e.paused) || document.querySelector('video');"
+          + " if (v && v.requestPictureInPicture) v.requestPictureInPicture(); })()",
+          true).catch(() => { /* strona moze zabronic */ }),
+      });
+      rozdzielnik();
+    }
+
     // Zawsze dostepne dzialania na stronie.
     dodaj({
       label: 'Wstecz',
@@ -146,6 +160,17 @@ function podepnij(wc, akcje) {
         click: async () => {
           const w = await akcje.zrzut();
           akcje.powiadom(w && w.ok ? 'Zapisano zrzut strony.' : 'Zrzut się nie udał.');
+        },
+      });
+    }
+    if (typeof akcje.zapiszStrone === 'function') {
+      dodaj({
+        label: 'Zapisz stronę…',
+        click: async () => {
+          const w = await akcje.zapiszStrone();
+          if (w && w.anulowano) return;
+          akcje.powiadom(w && w.ok ? 'Zapisano stronę: ' + w.sciezka
+            : (w && w.blad) || 'Nie udało się zapisać strony.');
         },
       });
     }

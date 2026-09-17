@@ -432,6 +432,34 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Barwy poszczegolnych elementow konta ---
+    ocen(ui, "window.lynx.konta.zmien('domyslne',"
+             " {personalizacja: {barwy: {tlo: '#123456', nieznane: '#000000'}}})")
+    time.sleep(1)
+    sprawdz('barwa elementu trafia do powloki',
+            ocen(ui, "getComputedStyle(document.documentElement)"
+                     ".getPropertyValue('--dn-tlo').trim()") == '#123456')
+    sprawdz('nieznany klucz barwy jest odsiewany',
+            ocen(ui, "window.lynx.konta.aktywne().then(k =>"
+                     " String(k.personalizacja.barwy.nieznane === undefined))") == 'true')
+    ocen(ui, "window.lynx.konta.zmien('domyslne', {personalizacja: {barwy: {tlo: ''}}})")
+    time.sleep(1)
+    sprawdz('zdjecie barwy wraca do motywu',
+            ocen(ui, "document.documentElement.style.getPropertyValue('--dn-tlo')") == '')
+
+    # --- Zapis strony na dysk ---
+    ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
+    time.sleep(2)
+    plik = '/var/tmp/lynx-przeglad-zapis.html'
+    zapis = ocen(ui, "window.lynx.zrzuty.zapiszStrone('%s').then(w => JSON.stringify(w))" % plik)
+    sprawdz('zapis strony na dysk konczy sie plikiem',
+            '"ok":true' in str(zapis) and os.path.exists(plik)
+            and os.path.getsize(plik) > 0, zapis)
+    try:
+        os.remove(plik)
+    except OSError:
+        pass
+
     # --- Token rdzenia AI bez sekretu w pakiecie ---
     # Gdy usluga AI dziala, przegladarka musi sie z nia zlaczyc samym plikiem
     # tokenu uslugi - w ustawieniach nie ma zadnego tokenu domyslnego.

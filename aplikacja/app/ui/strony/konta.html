@@ -56,6 +56,15 @@
   </fieldset>
 
   <fieldset>
+    <legend>Barwy poszczególnych elementów</legend>
+    <p class="podtytul" style="margin-top:0">Puste pole znaczy „barwa z motywu".
+      Zmiana obowiązuje natychmiast w całej powłoce.</p>
+    <div id="barwy-elementow" class="siatka"></div>
+    <button id="barwy-domyslne" class="drugorzedny" style="margin-top:12px">
+      Przywróć barwy motywu</button>
+  </fieldset>
+
+  <fieldset>
     <legend>Wstążka narzędzi</legend>
     <p class="podtytul" style="margin-top:0">Które przyciski mają być widoczne w pasku adresu.</p>
     <div id="wstazka" class="siatka"></div>
@@ -227,6 +236,7 @@
     const barwy = await most.kontaBarwy();
     await rysujKonta();
     rysujBarwy(barwy);
+    rysujBarwyElementow();
     rysujPrzelaczniki('wstazka', konto.personalizacja.wstazka, ETYKIETY_WSTAZKI, 'wstazka');
     rysujPrzelaczniki('widzety', konto.personalizacja.pulpit.widzety, ETYKIETY_WIDZETOW, 'widzety');
     el('motyw-konta').value = konto.personalizacja.motyw || '';
@@ -242,6 +252,49 @@
     if (w && w.ok) el('nowa-nazwa').value = '';
     wczytaj();
   });
+  // Barwy elementow: proces glowny przyjmuje tylko znane klucze i zapis #rrggbb,
+  // a pusta wartosc znaczy powrot do barwy z motywu.
+  const ETYKIETY_BARW = {
+    tlo: 'Tło okna', powierzchnia: 'Powierzchnie', panel: 'Panele',
+    tekst: 'Tekst', obrys: 'Obrysy', pasek: 'Pasek narzędzi',
+  };
+
+  function rysujBarwyElementow() {
+    const cel = el('barwy-elementow');
+    cel.textContent = '';
+    const biezace = konto.personalizacja.barwy || {};
+    for (const [klucz, etykieta] of Object.entries(ETYKIETY_BARW)) {
+      const opis = document.createElement('label');
+      opis.textContent = etykieta;
+      const pole = document.createElement('input');
+      pole.type = 'color';
+      pole.value = biezace[klucz] || '#808080';
+      pole.setAttribute('aria-label', etykieta);
+      pole.addEventListener('change', async () => {
+        await zapisz({ personalizacja: { barwy: { [klucz]: pole.value } } });
+        rysujBarwyElementow();
+      });
+      const zdejmij = document.createElement('button');
+      zdejmij.className = 'drugorzedny';
+      zdejmij.textContent = 'z motywu';
+      zdejmij.title = 'Zdejmij własną barwę: ' + etykieta;
+      zdejmij.addEventListener('click', async () => {
+        await zapisz({ personalizacja: { barwy: { [klucz]: '' } } });
+        rysujBarwyElementow();
+      });
+      opis.appendChild(pole);
+      opis.appendChild(zdejmij);
+      cel.appendChild(opis);
+    }
+  }
+
+  el('barwy-domyslne').addEventListener('click', async () => {
+    const puste = {};
+    for (const klucz of Object.keys(ETYKIETY_BARW)) puste[klucz] = '';
+    await zapisz({ personalizacja: { barwy: puste } });
+    rysujBarwyElementow();
+  });
+
   el('motyw-konta').addEventListener('change', (z) => zapisz({ personalizacja: { motyw: z.target.value } }));
   el('miasto').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { miasto: z.target.value.trim() } } }));
   el('poczta').addEventListener('change', (z) => zapisz({ personalizacja: { pulpit: { poczta: z.target.value.trim() } } }));
