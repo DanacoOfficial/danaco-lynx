@@ -49,7 +49,9 @@ const tresc = fs.readFileSync(doPliku, 'utf8');
 assert.ok(tresc.startsWith('<!DOCTYPE NETSCAPE-Bookmark-file-1>'), 'naglowek formatu');
 assert.ok(tresc.includes('Danaco LEX &amp; orzeczenia'), 'tytul z encja');
 
-zakladki.inicjuj(fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-zakladki2-')));
+const katalogDrugi = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-zakladki2-'));
+process.on('exit', () => fs.rmSync(katalogDrugi, { recursive: true, force: true }));
+zakladki.inicjuj(katalogDrugi);
 assert.equal(zakladki.lista().length, 0);
 const powrot = pliki.importuj(doPliku);
 assert.equal(powrot.dodane, 3, 'wlasny eksport wraca w calosci');
