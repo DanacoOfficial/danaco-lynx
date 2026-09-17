@@ -494,6 +494,16 @@ function zbudujMenu() {
         { type: 'separator' },
         { label: 'Dodaj/usuń zakładkę', accelerator: 'CmdOrCtrl+D', click: () => przelaczZakladkeAktywnej() },
         {
+          label: 'Pasek zakładek',
+          accelerator: 'CmdOrCtrl+Shift+B',
+          click: () => {
+            const teraz = ustawienia.pobierz('paskaZakladek') !== false;
+            const wynik = ustawienia.zapisz({ paskaZakladek: !teraz });
+            rozmiesc();
+            doUI('ui:ustawienia-zmiana', wynik);
+          },
+        },
+        {
           label: 'Drukuj…',
           accelerator: 'CmdOrCtrl+P',
           click: () => drukujAktywna(),

@@ -414,6 +414,18 @@ def main():
     widzety = ocen(ui, "window.lynx.konta.aktywne().then(k => k ? 1 : 0)")
     sprawdz('konto aktywne dostepne dla pulpitu', widzety == 1, widzety)
 
+    # --- Pasek zakladek chowany ustawieniem ---
+    ocen(ui, "window.lynx.zapiszUstawienia({paskaZakladek: false})")
+    time.sleep(0.8)
+    sprawdz('pasek zakladek chowa sie na zyczenie',
+            ocen(ui, "getComputedStyle(document.getElementById('wiersz-zakladek')).display")
+            == 'none')
+    ocen(ui, "window.lynx.zapiszUstawienia({paskaZakladek: true})")
+    time.sleep(0.8)
+    sprawdz('pasek zakladek wraca',
+            ocen(ui, "getComputedStyle(document.getElementById('wiersz-zakladek')).display")
+            != 'none')
+
     # --- Kafle pulpitu: wszystkie widzety konta ---
     ocen(ui, "window.lynx.nowaKarta('lynx://start')")
     time.sleep(4)
