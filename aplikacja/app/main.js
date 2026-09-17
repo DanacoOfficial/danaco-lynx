@@ -1439,6 +1439,11 @@ function zarejestrujIpc() {
 
   // Dane witryny
   ipcMain.handle('dane-witryn:spis', () => daneWitryn.spis());
+  // Powiekszenia per witryna leza w osobnym magazynie kart, ale dla Operatora
+  // to ta sama rzecz co dane witryn - stad wspolna strona.
+  ipcMain.handle('powiekszenia:spis', () => MenedzerKart.spisPowiekszen());
+  ipcMain.handle('powiekszenia:zapomnij', (_zd, host) => (
+    karty ? karty.zapomnijPowiekszenie(host) : false));
   ipcMain.handle('zadania:spis', () => zadania.spis(karty && karty.karty));
   ipcMain.handle('dane-witryn:wyczysc', (_zd, domena) => daneWitryn.wyczysc(domena));
   ipcMain.handle('witryna:wyczysc-dane', async (_zd, url) => {

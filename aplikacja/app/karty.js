@@ -444,6 +444,33 @@ class MenedzerKart {
     magazynPowiekszen.inicjuj(katalogUserData);
   }
 
+  /** Spis witryn z zapamietanym powiekszeniem: [{host, powiekszenie}]. */
+  static spisPowiekszen() {
+    return Object.entries(magazynPowiekszen.dane.witryny)
+      .map(([host, powiekszenie]) => ({ host, powiekszenie }))
+      .sort((a, b) => a.host.localeCompare(b.host));
+  }
+
+  /**
+   * Zdejmuje zapamietane powiekszenie witryny (albo wszystkich, gdy host
+   * pusty). Otwarte karty tej witryny wracaja do 100% od razu - inaczej
+   * zdjecie wpisu w spisie nie bylo widac az do ponownego wejscia.
+   */
+  zapomnijPowiekszenie(host) {
+    const klucz = String(host || '');
+    if (klucz) delete magazynPowiekszen.dane.witryny[klucz];
+    else magazynPowiekszen.dane.witryny = {};
+    magazynPowiekszen.utrwal();
+    for (const k of this.karty.values()) {
+      if (klucz && _hostAdresu(k.url) !== klucz) continue;
+      if (k.powiekszenie === 1 || k.uspiona) continue;
+      k.powiekszenie = 1;
+      k.widok.webContents.setZoomFactor(1);
+    }
+    this._wyslijStan();
+    return true;
+  }
+
   powiekszenie(id, kierunek) {
     const k = this.karty.get(id != null ? id : this.aktywnaId);
     if (!k) return 1;

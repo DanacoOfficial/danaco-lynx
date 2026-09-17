@@ -41,7 +41,8 @@ const ZAKRESY = {
   uprawnienia: ['uprawnieniaLista', 'uprawnieniaUstaw', 'uprawnieniaUsun'],
   tarcza: ['tarczaStan', 'tarczaPodsumowanie', 'tarczaPrzelaczGlobalnie',
     'tarczaDodajDomene', 'tarczaUsunDomene', 'tarczaAktualizujListe', 'tarczaUsunZrodlo'],
-  'dane-witryn': ['daneWitrynSpis', 'daneWitrynWyczysc', 'wyczyscDaneWitryny', 'wyczyscWszystko'],
+  'dane-witryn': ['daneWitrynSpis', 'daneWitrynWyczysc', 'wyczyscDaneWitryny', 'wyczyscWszystko',
+    'powiekszeniaSpis', 'powiekszeniaZapomnij'],
   zadania: ['zadaniaSpis', 'zadaniaUspijKarte'],
   ai: ['aiStanPolaczenia', 'aiOdswiezStan', 'aiKonta', 'aiPolacz', 'ustawieniaPobierz'],
   aplikacje: ['aplikacjeLista', 'aplikacjeZainstaluj', 'aplikacjeUsun', 'aplikacjeUruchom'],
@@ -154,6 +155,8 @@ if (window.location.protocol === 'lynx:') {
     // Dane witryn
     daneWitrynSpis: () => ipcRenderer.invoke('dane-witryn:spis'),
     daneWitrynWyczysc: (domena) => ipcRenderer.invoke('dane-witryn:wyczysc', domena),
+    powiekszeniaSpis: () => ipcRenderer.invoke('powiekszenia:spis'),
+    powiekszeniaZapomnij: (host) => ipcRenderer.invoke('powiekszenia:zapomnij', host),
 
     // Certyfikaty (menedzer wyjatkow)
     certLista: () => ipcRenderer.invoke('cert:lista-wyjatkow'),
