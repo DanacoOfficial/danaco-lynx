@@ -115,6 +115,10 @@ zużycia subskrypcji).
   karcie), Delete usuwa z możliwością cofnięcia, czyszczenie pyta o zgodę.
 - **Pytania o decyzję nie znikają** — zgoda na uprawnienie strony i propozycja
   zapisu hasła czekają na odpowiedź, nie na upływ czasu.
+- **Przełącznik kont pod przyciskiem konta**, favikony na pasku zakładek,
+  podpowiedzi omniboksu z otwartymi kartami, nagłówki żądań w podglądzie sieci,
+  decyzje uprawnień pod kłódką, filtry na listach pobrań i zrzutów oraz
+  przywrócenie ustawień domyślnych.
 - **Token rdzenia AI poza kodem** — pole ustawień, zmienna `LYNX_AI_TOKEN`,
   plik profilu albo plik wydania wstrzykiwany przy budowie pakietu.
 
@@ -138,11 +142,11 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja (17.09.2026): `npm test` — 8 zestawów, `przeglad-narzedzi.py` 79/0,
-`przeglad-stron.py` 23/23, audyt konsoli 23 strony bez błędów i ostrzeżeń,
-audyt dostępności 201 formantów bez usterki, audyt kontrastu 1184 węzły na
-progu WCAG AA. Te same przeglądy przechodzi **zbudowany pakiet**
-(`wydania/…-20260917a.AppImage`): 79/0 i 23/23.
+Weryfikacja (17.09.2026): `npm test` — 9 zestawów, `przeglad-narzedzi.py` 92/0,
+`przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, audyt konsoli powłoki
+i 23 stron bez błędów i ostrzeżeń, audyt dostępności 209 formantów bez usterki,
+audyt kontrastu 1580 węzłów na progu WCAG AA. Te same przeglądy przechodzi
+**zbudowany pakiet** (`wydania/…-20260917d.AppImage`): 87/0 i 23/23.
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*
