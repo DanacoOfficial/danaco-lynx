@@ -28,6 +28,8 @@ let karty = [];
 let kartaAktywna = null;
 let wybranaPodpowiedz = -1;
 let podpowiedziPozycje = [];
+/** Czy rejestr grup byl juz doczytany dla biezacego stanu kart. */
+let doczytanoGrupy = false;
 /** Grupy kart: id -> {nazwa, barwa}. Odswiezane po kazdej zmianie. */
 let grupy = new Map();
 
@@ -56,10 +58,15 @@ function renderujKarty(lista) {
 
   // Karta moze wskazywac grupe zalozona po ostatnim odswiezeniu rejestru
   // (albo w innym oknie). Doczytujemy rejestr i rysujemy ponownie.
-  if (lista.some((k) => k.grupa && !grupy.has(k.grupa))) {
+  // Karta moze wskazywac grupe z innego okna albo zalozona po ostatnim
+  // odswiezeniu. Doczytujemy rejestr RAZ na stan - grupa usunieta z rejestru
+  // nie moze wciagnac powloki w nieskonczone przerysowanie (awaria 17.09.2026).
+  if (!doczytanoGrupy && lista.some((k) => k.grupa && !grupy.has(k.grupa))) {
+    doczytanoGrupy = true;
     odswiezGrupy().then(() => renderujKarty(lista));
     return;
   }
+  doczytanoGrupy = false;
 
   listaKart.textContent = '';
 

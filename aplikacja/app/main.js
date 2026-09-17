@@ -1245,7 +1245,10 @@ function zarejestrujIpc() {
     return g;
   });
   ipcMain.handle('grupy:usun', (_zd, id) => {
-    const ok = grupy.usun(String(id || ''));
+    const klucz = String(id || '');
+    const ok = grupy.usun(klucz);
+    // Karty nie moga wskazywac grupy, ktorej juz nie ma.
+    if (ok && karty) karty.zdejmijGrupe(klucz);
     doUI('ui:grupy-zmiana', grupy.lista());
     return ok;
   });

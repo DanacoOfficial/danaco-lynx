@@ -375,6 +375,22 @@ class MenedzerKart {
     }
   }
 
+  /**
+   * Zdejmuje wskazana grupe ze wszystkich kart - wolane po usunieciu grupy
+   * z rejestru. Bez tego karta wskazywala grupe, ktorej nie ma, a powloka
+   * doczytywala rejestr w nieskonczonosc (awaria 17.09.2026).
+   */
+  zdejmijGrupe(grupa) {
+    let ile = 0;
+    for (const k of this.karty.values()) {
+      if (k.grupa !== grupa) continue;
+      k.grupa = null;
+      ile += 1;
+    }
+    if (ile) this._wyslijStan();
+    return ile;
+  }
+
   przypiszGrupe(id, grupa) {
     const k = this.karty.get(id);
     if (!k) return;

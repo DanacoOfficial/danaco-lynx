@@ -179,7 +179,7 @@ Możliwości karty: **przypinanie** (przypięta jest chroniona przed zamknięcie
 i nie jest usypiana), **wyciszanie** ze wskaźnikiem dźwięku, **usypianie**
 kart bezczynnych dłużej niż próg z ustawień (`uspianieMinuty`: 5, 15, 30, 60,
 120 albo 240 minut; domyślnie 30) (zwalnia pamięć renderera, zapamiętując
-adres powrotu), **grupy** z barwami z palety marki i **zwijaniem** (zwinięta grupa zajmuje w pasku jeden żetonik z liczbą kart; stan `zwinieta` leży w `grupy.json`, a zmiana rejestru wraca do powłoki kanałem `ui:grupy-zmiana`), **powiększenie** w 15 krokach, pamiętane per witryna,
+adres powrotu), **grupy** z barwami z palety marki i **zwijaniem** (zwinięta grupa zajmuje w pasku jeden żetonik z liczbą kart; stan `zwinieta` leży w `grupy.json`, a zmiana rejestru wraca do powłoki kanałem `ui:grupy-zmiana`; usunięcie grupy zdejmuje ją z kart — `karty.zdejmijGrupe` — a powłoka doczytuje rejestr najwyżej raz na stan, żeby osierocona grupa nie wciągnęła jej w nieskończone przerysowanie), **powiększenie** w 15 krokach, pamiętane per witryna,
 **widok dzielony** (dwie karty obok siebie), **kosz** 25 ostatnio zamkniętych
 (Ctrl+Shift+T), **przeciąganie** w pasku, **duplikowanie**, zamykanie pozostałych
 i zamykanie na prawo.
