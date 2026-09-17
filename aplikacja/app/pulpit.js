@@ -170,6 +170,9 @@ function _wiadomosci(dane) {
     data: String(w.data || w.date || '').slice(0, 40),
     nieprzeczytana: w.nieprzeczytana != null ? Boolean(w.nieprzeczytana)
       : (w.unread != null ? Boolean(w.unread) : true),
+    // Adres wiadomosci przepuszczamy tylko jako http(s): podglad otwiera go
+    // w karcie, a zrodlo poczty nie ma prawa podstawic tam innego schematu.
+    adres: /^https?:\/\//i.test(String(w.adres || w.url || '')) ? String(w.adres || w.url) : '',
   }));
 }
 

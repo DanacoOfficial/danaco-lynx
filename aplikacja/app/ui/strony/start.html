@@ -149,7 +149,13 @@
     .widzet .drobne { display: block; color: var(--dn-tekst-2); font-size: 12px; margin-top: 4px; }
     /* Podglad skrzynki: naglowki ostatnich wiadomosci pod licznikiem. */
     .widzet .wiadomosci { display: block; margin-top: 8px; border-top: 1px solid var(--dn-obrys); }
-    .widzet .wiadomosc { display: block; padding-top: 6px; font-size: 12px; line-height: 1.35; }
+    .widzet .wiadomosc {
+      display: block; width: 100%; text-align: left;
+      padding-top: 6px; font-size: 12px; line-height: 1.35;
+      background: none; border: 0;
+    }
+    button.wiadomosc { cursor: pointer; }
+    button.wiadomosc:hover .temat, button.wiadomosc:focus-visible .temat { color: var(--dn-tekst); }
     .widzet .wiadomosc .kto { color: var(--dn-tekst-2); }
     .widzet .wiadomosc.nowa .kto { font-weight: 600; color: var(--dn-tekst); }
     .widzet .pole-widzetu { display: block; width: 100%; margin-top: 8px; padding: 6px 8px;
@@ -324,8 +330,15 @@
           const box = document.createElement('span');
           box.className = 'wiadomosci';
           for (const m of lista) {
-            const wiersz = document.createElement('span');
+            // Wiadomosc z adresem otwiera sie wprost z pulpitu; bez adresu
+            // zostaje samym naglowkiem, bo pusty przycisk myli.
+            const wiersz = document.createElement(m.adres ? 'button' : 'span');
             wiersz.className = 'wiadomosc' + (m.nieprzeczytana ? ' nowa' : '');
+            if (m.adres) {
+              wiersz.type = 'button';
+              wiersz.title = m.adres;
+              wiersz.addEventListener('click', () => most.nawiguj(m.adres));
+            }
             const kto = document.createElement('span');
             kto.className = 'kto';
             kto.textContent = (m.nadawca || 'nieznany nadawca') + (m.data ? ' · ' + m.data : '');

@@ -51,6 +51,7 @@ python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
 python3 test/przeglad-stron.py     # 23 strony lynx://
 python3 test/uchwyt-podzialu.py    # uchwyt proporcji widoku dzielonego
 python3 test/kafle-pulpitu.py      # własne kafle strony startowej
+python3 test/poczta-pulpitu.py     # podgląd skrzynki na pulpicie
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
 python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
