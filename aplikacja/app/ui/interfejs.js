@@ -452,6 +452,28 @@ function renderujPasekZakladek(lista) {
         { nazwa: 'Usuń zakładkę', akcja: () => window.lynx.usunZakladke(z.id) },
       ], zd.clientX, zd.clientY);
     });
+    // Przeciaganie porzadkuje pasek mysza - dotad kolejnosc dalo sie zmienic
+    // tylko strzalkami w menedzerze zakladek.
+    przycisk.draggable = true;
+    przycisk.dataset.zakladka = String(z.id);
+    przycisk.addEventListener('dragstart', (zd) => {
+      zd.dataTransfer.setData('text/plain', 'zakladka:' + z.id);
+    });
+    przycisk.addEventListener('dragover', (zd) => zd.preventDefault());
+    przycisk.addEventListener('drop', async (zd) => {
+      zd.preventDefault();
+      const dane = String(zd.dataTransfer.getData('text/plain') || '');
+      if (!dane.startsWith('zakladka:')) return;
+      const zrodlo = Number(dane.slice(9));
+      if (!zrodlo || zrodlo === z.id) return;
+      const spis = [...wierszZakladek.querySelectorAll('[data-zakladka]')]
+        .map((w) => Number(w.dataset.zakladka));
+      const skad = spis.indexOf(zrodlo);
+      const dokad = spis.indexOf(z.id);
+      if (skad < 0 || dokad < 0) return;
+      await window.lynx.przesunZakladke(zrodlo, dokad - skad);
+    });
+
     return przycisk;
   };
 
