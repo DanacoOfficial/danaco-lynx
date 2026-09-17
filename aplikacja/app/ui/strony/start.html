@@ -378,6 +378,31 @@
       pojemnik.appendChild(kafelek);
     }
 
+    // Witryny zainstalowane jako aplikacje - uruchamiane jednym klikniecikiem
+    // z pulpitu, bez wchodzenia na lynx://aplikacje.
+    if (widoczne.aplikacje !== false && most.aplikacjeLista) {
+      const spis = await most.aplikacjeLista();
+      if (spis && spis.length) {
+        const kafelek = widzet('Aplikacje witryn', String(spis.length),
+          'uruchom bez paska adresu', () => most.nawiguj('lynx://aplikacje'));
+        const box = document.createElement('span');
+        box.className = 'wiadomosci';
+        for (const a of spis.slice(0, 5)) {
+          const wiersz = document.createElement('button');
+          wiersz.className = 'odsylacz-widzetu';
+          wiersz.textContent = a.nazwa || a.id;
+          wiersz.title = a.url || '';
+          wiersz.addEventListener('click', (z) => {
+            z.stopPropagation();
+            most.aplikacjeUruchom(a.id);
+          });
+          box.appendChild(wiersz);
+        }
+        kafelek.appendChild(box);
+        pojemnik.appendChild(kafelek);
+      }
+    }
+
     if (widoczne.uslugi !== false) {
       pojemnik.appendChild(widzet('Usługi Danaco', 'Hub · LEX · Mail', 'dostępność i wejścia',
         () => most.nawiguj('lynx://danaco')));

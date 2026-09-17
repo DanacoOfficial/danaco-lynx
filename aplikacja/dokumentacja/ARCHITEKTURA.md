@@ -450,7 +450,8 @@ Strona startowa czyta personalizację konta i pokazuje widżety: **pogodę**
 trzymana 15 minut), **skrzynkę** (kafel wejścia, a przy podanym własnym źródle
 JSON także licznik i podgląd nagłówków), **YouTube** (pole szukania i ostatnie
 filmy z historii), **Danaco LEX** (szukanie w bazie aktów prosto z kafla)
-i **usługi Danaco**.
+**aplikacje witryn** (do pięciu, uruchamiane jednym kliknięciem prosto
+z pulpitu) i **usługi Danaco**.
 Po dane z sieci chodzi proces główny (`pulpit.js`) — strony `lynx://` mają CSP
 bez połączeń wychodzących.
 
