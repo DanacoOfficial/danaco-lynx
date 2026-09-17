@@ -1,3 +1,0 @@
-b0b54c5e0d6ca6d66725c35d27fd6417bef8f825afafb065906065bf78d26a99  Danaco-Lynx-0.2.0-linux-x64-20260917a.AppImage
-b08aac6b6fd1df3da5492ab9deeeae76b433cf33f365c414b3512d9afead767f  danaco-lynx_0.2.0_amd64_20260917a.deb
-c97282970b993e9378a44c856b4afd749bb58e4f501ddaae173feefa1bb5b085  Danaco-Lynx-0.2.0-win-x64-setup-20260917a.exe
