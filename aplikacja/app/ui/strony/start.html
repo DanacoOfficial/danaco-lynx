@@ -118,7 +118,9 @@
     .wejscie-widzetu:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }
     .widzet .tytul { display: block; font-weight: 600; margin-bottom: 4px; }
     .widzet .glowna { display: block; font-size: 22px; line-height: 1.2; }
-    .widzet .drobne { display: block; color: var(--dn-tekst-3); font-size: 12px; margin-top: 4px; }
+    /* Tekst 12 px musi trzymac 4,5:1 na tle kafla w obu motywach - tekst-3
+       schodzil ponizej progu na jasniejszym tle panelu (audyt 17.09.2026). */
+    .widzet .drobne { display: block; color: var(--dn-tekst-2); font-size: 12px; margin-top: 4px; }
     /* Podglad skrzynki: naglowki ostatnich wiadomosci pod licznikiem. */
     .widzet .wiadomosci { display: block; margin-top: 8px; border-top: 1px solid var(--dn-obrys); }
     .widzet .wiadomosc { display: block; padding-top: 6px; font-size: 12px; line-height: 1.35; }

@@ -15,6 +15,9 @@
       padding: 18px 28px; display: flex; align-items: center; gap: 16px; z-index: 5; }
     header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: 1; }
     header h1 strong { color: var(--dn-akcent-txt); }
+    #szukaj { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--dn-obrys);
+      background: var(--dn-tlo); color: var(--dn-tekst); font: inherit; outline: none; }
+    #szukaj:focus { border-color: var(--dn-akcent-txt); }
     button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--dn-obrys);
       background: transparent; color: var(--dn-tekst-2); padding: 7px 13px; }
     button:hover { background: var(--dn-powierzchnia-2); color: var(--dn-tekst); }
@@ -43,8 +46,7 @@
   <header>
     <h1><strong>Danaco</strong> Lynx — Pobierania</h1>
     <input id="szukaj" type="search" placeholder="Filtruj po nazwie lub adresie…"
-      aria-label="Filtruj pobrania" style="height:36px;padding:0 14px;border-radius:18px;
-      border:1px solid var(--dn-obrys);background:var(--dn-tlo);color:var(--dn-tekst);font:inherit">
+      aria-label="Filtruj pobrania">
     <button id="wyczysc">Wyczyść ukończone</button>
   </header>
   <main id="lista"><div class="pusto">Wczytywanie…</div></main>
