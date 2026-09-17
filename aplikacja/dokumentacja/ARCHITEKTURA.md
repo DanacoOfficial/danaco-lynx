@@ -177,7 +177,8 @@ Tag `<webview>` jest odradzany przez zespół Electrona. Każda karta to osobny
 
 Możliwości karty: **przypinanie** (przypięta jest chroniona przed zamknięciem
 i nie jest usypiana), **wyciszanie** ze wskaźnikiem dźwięku, **usypianie**
-kart bezczynnych dłużej niż 30 minut (zwalnia pamięć renderera, zapamiętując
+kart bezczynnych dłużej niż próg z ustawień (`uspianieMinuty`: 5, 15, 30, 60,
+120 albo 240 minut; domyślnie 30) (zwalnia pamięć renderera, zapamiętując
 adres powrotu), **grupy** z barwami z palety marki, **powiększenie** w 15 krokach, pamiętane per witryna,
 **widok dzielony** (dwie karty obok siebie), **kosz** 25 ostatnio zamkniętych
 (Ctrl+Shift+T), **przeciąganie** w pasku, **duplikowanie**, zamykanie pozostałych

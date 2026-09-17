@@ -127,6 +127,17 @@
             <input type="checkbox" id="uspianieKart">
             <span>Usypiaj karty bezczynne dłużej niż 30 minut</span>
           </label>
+          <label class="pole">
+            <span>Usypiaj po bezczynności</span>
+            <select id="uspianieMinuty">
+              <option value="5">5 minutach</option>
+              <option value="15">15 minutach</option>
+              <option value="30">30 minutach</option>
+              <option value="60">godzinie</option>
+              <option value="120">dwóch godzinach</option>
+              <option value="240">czterech godzinach</option>
+            </select>
+          </label>
           <p class="drobne" style="margin:0">Uśpiona karta zwalnia pamięć i wraca do
             swojego adresu, gdy ją klikniesz. Karty przypięte nie są usypiane.</p>
         </div>
@@ -239,7 +250,7 @@
 
   const POLA_TEKST = ['wyszukiwarka', 'stronaStartowa', 'aiUrl', 'aiUrlZapasowy',
                       'aiToken', 'jezykRozpoznawania'];
-  const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'wyszukiwarkaKlucz', 'torDomyslny'];
+  const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'uspianieMinuty', 'wyszukiwarkaKlucz', 'torDomyslny'];
   const POLA_LOGICZNE = ['paskaZakladek', 'kartyPionowo', 'przywracajSesje', 'uspianieKart',
                          'historiaWlaczona', 'tarczaWlaczona', 'czyscPrzyZamknieciu',
                          'tylkoHttps', 'aiKontekstDomyslnie'];

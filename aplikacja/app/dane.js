@@ -24,7 +24,7 @@ const WERSJA_PLIKU = 2;
 const USTAWIENIA_PRZENOSNE = [
   'wyszukiwarka', 'wyszukiwarkaKlucz', 'stronaStartowa', 'motyw',
   'gestoscInterfejsu', 'historiaWlaczona', 'paskaZakladek', 'tarczaWlaczona',
-  'tylkoHttps', 'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart',
+  'tylkoHttps', 'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart', 'uspianieMinuty',
   'jezykRozpoznawania', 'torDomyslny', 'aiKontekstDomyslnie',
 ];
 

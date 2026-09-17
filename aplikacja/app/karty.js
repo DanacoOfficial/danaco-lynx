@@ -29,6 +29,7 @@ const POJEMNOSC_KOSZA = 25;
 /** Ile wpisow konsoli pamieta jedna karta (panel inspekcji). */
 const POJEMNOSC_KONSOLI = 400;
 /** Po jakim czasie bezczynnosci karta moze zostac uspiona. */
+/** Domyslny prog bezczynnosci; Operator zmienia go w ustawieniach. */
 const CZAS_USPIENIA_MS = 30 * 60 * 1000;
 /** Etykieta karty do czasu, az strona poda wlasny tytul. */
 const TYTUL_ZASTEPCZY = 'Nowa karta';
@@ -337,11 +338,18 @@ class MenedzerKart {
     this._wyslijStan();
   }
 
-  /** Usypia karty bezczynne dluzej niz CZAS_USPIENIA_MS (zegar z main.js). */
+  /** Prog bezczynnosci z ustawien (minuty), z domyslna wartoscia w zapasie. */
+  _progUspienia() {
+    const minuty = Number(ustawienia.pobierz('uspianieMinuty'));
+    if (!Number.isFinite(minuty) || minuty < 5 || minuty > 240) return CZAS_USPIENIA_MS;
+    return minuty * 60 * 1000;
+  }
+
+  /** Usypia karty bezczynne dluzej niz prog z ustawien (zegar z main.js). */
   uspijBezczynne() {
     const teraz = Date.now();
     for (const k of this.karty.values()) {
-      if (teraz - k.ostatniaAktywnosc > CZAS_USPIENIA_MS) this.uspij(k.id);
+      if (teraz - k.ostatniaAktywnosc > this._progUspienia()) this.uspij(k.id);
     }
   }
 

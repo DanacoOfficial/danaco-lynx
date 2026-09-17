@@ -102,6 +102,7 @@ const DOMYSLNE = {
   kartyPionowo: false,          // pasek kart jako kolumna z lewej
   przywracajSesje: true,        // odtworzenie kart po starcie
   uspianieKart: true,           // usypianie kart bezczynnych
+  uspianieMinuty: '30',         // po ilu minutach bezczynnosci (5-240)
 };
 
 /** Klucze logiczne (reszta to lancuchy). */
@@ -115,6 +116,7 @@ const KLUCZE_LOGICZNE = new Set([
 const KLUCZE_WYLICZENIOWE = {
   motyw: ['ciemny', 'jasny', 'systemowy'],
   gestoscInterfejsu: ['zwykla', 'zwarta'],
+  uspianieMinuty: ['5', '15', '30', '60', '120', '240'],
 };
 
 let sciezkaPliku = null;

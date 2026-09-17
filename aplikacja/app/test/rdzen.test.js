@@ -113,6 +113,13 @@ console.log('ustawienia.js');
     assert.equal(ustawienia.pobierz('wyszukiwarka'), ustawienia.WYSZUKIWARKI.lex.adres);
   });
 
+  test('prog usypiania przyjmuje tylko wartosci z listy', () => {
+    ustawienia.zapisz({ uspianieMinuty: '60' });
+    assert.equal(ustawienia.pobierz('uspianieMinuty'), '60');
+    ustawienia.zapisz({ uspianieMinuty: '7' });
+    assert.equal(ustawienia.pobierz('uspianieMinuty'), '60', 'wartosc spoza listy odrzucona');
+  });
+
   test('ustawienia przezywaja ponowna inicjalizacje', () => {
     ustawienia.zapisz({ stronaStartowa: 'lynx://notatki' });
     const swieze = swiezyModul('../ustawienia');
