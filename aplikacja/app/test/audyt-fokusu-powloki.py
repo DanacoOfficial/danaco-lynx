@@ -116,6 +116,9 @@ POMIAR = r"""(() => {
   // mierzyc wyglad, sprawdzamy, czy formant w ogole ma regule fokusu:
   // zbieramy selektory z arkuszy i zdejmujemy z nich pseudoklase.
   const selektory = [];
+  // Regula pisana samą pseudoklasa (`:focus-visible { ... }`) obejmuje
+  // wszystko - wtedy nie ma czego dopasowywac.
+  let powszechna = false;
   for (const arkusz of document.styleSheets) {
     let reguly = [];
     try { reguly = arkusz.cssRules || []; } catch (e) { continue; }
@@ -127,6 +130,7 @@ POMIAR = r"""(() => {
           if (!/:focus/.test(czesc)) continue;
           const goly = czesc.replace(/:focus-visible|:focus-within|:focus/g, '').trim();
           if (goly) selektory.push(goly);
+          else powszechna = true;
         }
       }
     }
@@ -137,12 +141,12 @@ POMIAR = r"""(() => {
   for (const el of document.querySelectorAll(WYBOR)) {
     if (!widoczny(el) || el.disabled || el.tabIndex < 0) continue;
     zbadane += 1;
-    const ma = selektory.some((sel) => {
+    const ma = powszechna || selektory.some((sel) => {
       try { return el.matches(sel); } catch (e) { return false; }
     });
     if (!ma) nieme.push(opis(el));
   }
-  return JSON.stringify({ zbadane, regul: selektory.length,
+  return JSON.stringify({ zbadane, regul: selektory.length, powszechna,
     nieme: nieme.slice(0, 8), ile: nieme.length });
 })()"""
 

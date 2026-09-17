@@ -52,7 +52,7 @@ for SKRYPT in przeglad-narzedzi.py audyt-dostepnosci-powloki.py audyt-szerokosci
              zgloszenie-pobrania.py kalendarz-pulpitu.py odsylacz-strony.py \
              pasek-zakladek.py szukanie-ustawien.py kosz-na-starcie.py \
              podpowiedzi-omniboksu.py zwijanie-grup.py rozmowa-do-notatki.py otwarcie-pliku.py pasek-kart.py zakres-historii.py czytnik-wyglad.py spis-powiekszen.py menedzer-zadan.py \
-             przeglad-stron.py audyt-pustych-stron.py audyt-szerokosci-stron.py audyt-konsoli-stron.py; do
+             przeglad-stron.py audyt-pustych-stron.py audyt-szerokosci-stron.py audyt-fokusu-stron.py audyt-konsoli-stron.py; do
   echo "== $SKRYPT"
   # UWAGA: status potoku to status OSTATNIEGO polecenia, wiec `| tail`
   # zjadalo kod wyjscia przegladu - sprawdzenie melduje wtedy "bez usterek"

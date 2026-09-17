@@ -72,6 +72,7 @@ python3 test/audyt-pustych-stron.py # stany puste 23 stron lynx://
 python3 test/audyt-szerokosci-stron.py # brak przewijania w poziomie przy 620 px
 python3 test/audyt-szerokosci-powloki.py # powłoka zwężona do 700 px
 python3 test/audyt-fokusu-powloki.py # reguła fokusu dla każdego formantu
+python3 test/audyt-fokusu-stron.py  # to samo na 23 stronach lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
 python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
