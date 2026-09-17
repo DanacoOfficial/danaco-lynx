@@ -828,7 +828,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://konta` | konta użytkownika: zakładanie, przełączanie, barwa akcentu, wstążka narzędzi, układ pulpitu |
 | `lynx://danaco` | usługi Grupy Danaco z bieżącą dostępnością (Hub, LEX, Mail, witryna, rdzenie AI i Pilota) |
 | `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
-| `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge; pobranie z karty prywatnej jest widoczne w trakcie i opisane jako „karta prywatna (bez wpisu w historii)" |
+| `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge; pobranie z karty prywatnej jest widoczne w trakcie i opisane jako „karta prywatna (bez wpisu w historii)"; lista pobrań ma filtr po nazwie i adresie |
 | `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery; strona rozszerzeń daje „Otwórz panel" (okno akcji z manifestu) i „Opcje" (`options_ui.page`/`options_page`) |
 | `lynx://ustawienia` | ustawienia w sześciu sekcjach ze spisem bocznym |
 | `lynx://skroty` | pełen wykaz skrótów klawiszowych |

@@ -640,6 +640,10 @@ function zbudujMenu() {
       submenu: [
         { label: 'Zakładki', accelerator: 'CmdOrCtrl+Shift+O', click: otworz('lynx://zakladki') },
         { label: 'Historia', accelerator: 'CmdOrCtrl+H', click: otworz('lynx://historia') },
+        // Ten sam skrot, co w innych przegladarkach - prowadzi na strone
+        // historii, gdzie czyszczenie ma zakres i pyta o potwierdzenie.
+        { label: 'Wyczyść dane przeglądania…', accelerator: 'CmdOrCtrl+Shift+Delete',
+          click: otworz('lynx://historia') },
         { label: 'Pobierania', accelerator: 'CmdOrCtrl+J', click: otworz('lynx://pobierania') },
         { label: 'Notatnik', accelerator: 'CmdOrCtrl+Shift+N', click: otworz('lynx://notatki') },
         { label: 'Zrzuty ekranu', click: otworz('lynx://zrzuty') },

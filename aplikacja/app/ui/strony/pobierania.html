@@ -42,6 +42,9 @@
 <body>
   <header>
     <h1><strong>Danaco</strong> Lynx — Pobierania</h1>
+    <input id="szukaj" type="search" placeholder="Filtruj po nazwie lub adresie…"
+      aria-label="Filtruj pobrania" style="height:36px;padding:0 14px;border-radius:18px;
+      border:1px solid var(--dn-obrys);background:var(--dn-tlo);color:var(--dn-tekst);font:inherit">
     <button id="wyczysc">Wyczyść ukończone</button>
   </header>
   <main id="lista"><div class="pusto">Wczytywanie…</div></main>
@@ -61,8 +64,19 @@
       ukonczone: 'Ukończone', anulowane: 'Anulowane', przerwane: 'Przerwane',
       blad: 'Błąd pobierania' };
 
-    function renderuj(pozycje) {
+    function renderuj(wszystkie) {
+      // Filtr działa na nazwie i adresie - lista pobrań potrafi urosnąć do setek.
+      const fraza = (document.getElementById('szukaj').value || '').trim().toLowerCase();
+      const pozycje = fraza
+        ? (wszystkie || []).filter((p) => ((p.nazwa || '') + ' ' + (p.url || ''))
+            .toLowerCase().includes(fraza))
+        : wszystkie;
       listaEl.textContent = '';
+      if (fraza && (!pozycje || pozycje.length === 0)) {
+        const p = document.createElement('div'); p.className = 'pusto';
+        p.textContent = 'Żadne pobranie nie pasuje do „' + fraza + '".';
+        listaEl.appendChild(p); return;
+      }
       if (!pozycje || pozycje.length === 0) {
         const p = document.createElement('div'); p.className = 'pusto';
         p.textContent = 'Brak pobrań. Pliki pobrane w Lynksie trafiają tutaj razem z postępem i przyciskiem otwarcia katalogu.'; listaEl.appendChild(p); return;
@@ -130,6 +144,7 @@
     }
 
     async function odswiez() { if (api.pobieraniaLista) renderuj(await api.pobieraniaLista()); }
+    document.getElementById('szukaj').addEventListener('input', odswiez);
     if (api.naPobierania) api.naPobierania(renderuj);
     document.getElementById('wyczysc').addEventListener('click', async () => { await api.pobieraniaWyczysc(); odswiez(); });
     odswiez();
