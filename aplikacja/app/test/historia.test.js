@@ -9,6 +9,10 @@ const os = require('node:os');
 const path = require('node:path');
 
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-historia-'));
+// Katalog proby znika po biegu - inaczej po kazdym `npm test` zostaje
+// w /tmp kolejny smiec (po dobie pracy bylo ich blisko trzysta).
+process.on('exit', () => fs.rmSync(katalog, { recursive: true, force: true }));
+
 const historia = require('../historia');
 historia.inicjuj(katalog);
 

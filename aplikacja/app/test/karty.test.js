@@ -85,6 +85,10 @@ const ustawienia = require('../ustawienia');
 const historia = require('../historia');
 
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-karty-'));
+// Katalog proby znika po biegu - inaczej po kazdym `npm test` zostaje
+// w /tmp kolejny smiec (po dobie pracy bylo ich blisko trzysta).
+process.on('exit', () => fs.rmSync(katalog, { recursive: true, force: true }));
+
 ustawienia.inicjuj(katalog);
 historia.inicjuj(katalog);
 MenedzerKart.inicjujPowiekszenia(katalog);

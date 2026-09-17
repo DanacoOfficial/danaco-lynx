@@ -9,6 +9,10 @@ const path = require('node:path');
 const Module = require('node:module');
 
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-dane-'));
+// Katalog proby znika po biegu - inaczej po kazdym `npm test` zostaje
+// w /tmp kolejny smiec (po dobie pracy bylo ich blisko trzysta).
+process.on('exit', () => fs.rmSync(katalog, { recursive: true, force: true }));
+
 
 const idElectron = require.resolve('electron');
 require.cache[idElectron] = new Module(idElectron);

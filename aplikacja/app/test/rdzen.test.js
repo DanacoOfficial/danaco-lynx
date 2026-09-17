@@ -36,6 +36,10 @@ function swiezyModul(nazwa) {
 }
 
 const katalog = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-test-'));
+// Katalog proby znika po biegu - inaczej po kazdym `npm test` zostaje
+// w /tmp kolejny smiec (po dobie pracy bylo ich blisko trzysta).
+process.on('exit', () => fs.rmSync(katalog, { recursive: true, force: true }));
+
 
 // Sprawdzenia, ktore konczą się obietnicą - podsumowanie czeka na nie.
 const zadania = [];
