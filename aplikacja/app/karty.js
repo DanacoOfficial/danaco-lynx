@@ -236,6 +236,29 @@ class MenedzerKart {
     for (const x of [...this.kolejnosc]) if (x !== id) this.zamknijKarte(x);
   }
 
+  /**
+   * Zamyka duplikaty: z kazdego adresu zostaje karta najstarsza w kolejnosci
+   * paska. Karty przypiete i prywatne zostaja nietkniete - przypieta jest
+   * miejscem pracy, a prywatna ma wlasna sesje, ktorej nie da sie odtworzyc.
+   */
+  zamknijDuplikaty() {
+    const widziane = new Set();
+    let zamkniete = 0;
+    for (const id of [...this.kolejnosc]) {
+      const k = this.karty.get(id);
+      if (!k || k.przypieta || k.prywatna) continue;
+      const klucz = String(k.url || '');
+      if (!klucz) continue;
+      if (widziane.has(klucz)) {
+        this.zamknijKarte(id);
+        zamkniete += 1;
+      } else {
+        widziane.add(klucz);
+      }
+    }
+    return zamkniete;
+  }
+
   /** Zamyka karty na prawo od wskazanej. */
   zamknijNaPrawo(id) {
     const i = this.kolejnosc.indexOf(id);

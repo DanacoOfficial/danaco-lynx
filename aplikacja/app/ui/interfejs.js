@@ -272,6 +272,10 @@ function menuKarty(karta, x, y) {
     { rozdzielnik: true },
     { nazwa: 'Zamknij pozostałe', akcja: () => window.lynx.zamknijPozostale(karta.id) },
     { nazwa: 'Zamknij karty na prawo', akcja: () => window.lynx.zamknijNaPrawo(karta.id) },
+    { nazwa: 'Zamknij duplikaty', akcja: async () => {
+      const ile = await window.lynx.zamknijDuplikaty();
+      powiadom(ile ? 'Zamknięto duplikatów: ' + ile : 'Brak duplikatów do zamknięcia');
+    } },
   ];
   pokazMenuKontekstowe(pozycje, x, y);
 }

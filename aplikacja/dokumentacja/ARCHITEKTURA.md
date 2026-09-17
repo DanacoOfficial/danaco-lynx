@@ -181,8 +181,9 @@ kart bezczynnych dłużej niż próg z ustawień (`uspianieMinuty`: 5, 15, 30, 6
 120 albo 240 minut; domyślnie 30) (zwalnia pamięć renderera, zapamiętując
 adres powrotu), **grupy** z barwami z palety marki i **zwijaniem** (zwinięta grupa zajmuje w pasku jeden żetonik z liczbą kart; stan `zwinieta` leży w `grupy.json`, a zmiana rejestru wraca do powłoki kanałem `ui:grupy-zmiana`; usunięcie grupy zdejmuje ją z kart — `karty.zdejmijGrupe` — a powłoka doczytuje rejestr najwyżej raz na stan, żeby osierocona grupa nie wciągnęła jej w nieskończone przerysowanie), **powiększenie** w 15 krokach, pamiętane per witryna,
 **widok dzielony** (dwie karty obok siebie), **kosz** 25 ostatnio zamkniętych
-(Ctrl+Shift+T), **przeciąganie** w pasku, **duplikowanie**, zamykanie pozostałych
-i zamykanie na prawo.
+(Ctrl+Shift+T), **przeciąganie** w pasku, **duplikowanie**, zamykanie pozostałych,
+zamykanie na prawo i **zamykanie duplikatów** (z każdego adresu zostaje
+pierwsza karta; przypięte i prywatne zostają nietknięte).
 
 ### Menu podręczne strony
 
@@ -1000,7 +1001,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
 | `app/test/pobierania.test.js` | 8 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu, pobranie z karty prywatnej bez śladu w historii | atrapy `DownloadItem` i sesji |
 | `app/test/mieszana-tresc.test.js` | 11 sprawdzeń: filtr nasłuchu, dokument główny po http pomijany, treść bierna i aktywna, pierwszeństwo aktywnej, brak duplikatów hostów, rozdział kart, czyszczenie przy nawigacji, zdarzenie bez karty, adres nie do rozebrania | atrapa sesji |
-| `app/test/karty.test.js` | 7 sprawdzeń menedżera kart na atrapie `WebContentsView`: kolejność paska i przypinanie, kosz, układ podziału (proporcja, poziomy, zamiana), panel narzędzi dzielący obszar, bufor konsoli w obu kształtach zdarzenia, blokada wiersza poleceń na `lynx://`, odtworzenie sesji i przełączenie kontekstu | atrapa Electrona |
+| `app/test/karty.test.js` | 8 sprawdzeń menedżera kart na atrapie `WebContentsView`: kolejność paska i przypinanie, kosz, układ podziału (proporcja, poziomy, zamiana), panel narzędzi dzielący obszar, zamykanie duplikatów adresu (bez kart przypiętych i prywatnych), bufor konsoli w obu kształtach zdarzenia, blokada wiersza poleceń na `lynx://`, odtworzenie sesji i przełączenie kontekstu | atrapa Electrona |
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |

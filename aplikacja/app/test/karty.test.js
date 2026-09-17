@@ -148,6 +148,25 @@ function nowyMenedzer() {
   ok('przypieta karta wymaga najpierw odpiecia');
 }
 
+// --- 3b. Duplikaty: z kazdego adresu zostaje jedna karta
+{
+  const m = nowyMenedzer();
+  const a = m.nowaKarta('https://a.example/');
+  m.nowaKarta('https://a.example/');
+  const b = m.nowaKarta('https://b.example/');
+  m.nowaKarta('https://a.example/');
+  const przypieta = m.nowaKarta('https://b.example/');
+  m.przypnij(przypieta);
+
+  const zamkniete = m.zamknijDuplikaty();
+  assert.equal(zamkniete, 2, 'dwa duplikaty adresu a.example');
+  assert.ok(m.karty.has(a), 'pierwsza karta adresu zostaje');
+  assert.ok(m.karty.has(b), 'karta innego adresu zostaje');
+  assert.ok(m.karty.has(przypieta), 'karta przypieta nie jest duplikatem do zamkniecia');
+  assert.equal(m.zamknijDuplikaty(), 0, 'powtorzenie nie ma juz czego zamykac');
+  ok('zamykanie duplikatow zostawia po jednej karcie na adres');
+}
+
 // --- 4. Uklad: podzial, proporcja, uklad poziomy
 {
   const m = nowyMenedzer();

@@ -44,7 +44,7 @@ Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 ```bash
 cd app
 npm install                    # przy pierwszym uruchomieniu
-npm test                       # 123 sprawdzenia, cały pakiet nieinteraktywny
+npm test                       # 124 sprawdzenia, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
 python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
