@@ -33,7 +33,7 @@ const ZAKRESY = {
     'wyczyscWszystko'],
   notatki: ['notatkiLista', 'notatkiDodaj', 'notatkiZmien', 'notatkiUsun', 'notatkiDoPliku',
     'czytanieLista', 'czytanieDodaj', 'czytanieOznacz', 'czytanieUsun'],
-  czytnik: ['czytnikOstatni', 'notatkiDodaj', 'czytanieDodaj'],
+  czytnik: ['czytnikOstatni', 'notatkiDodaj', 'czytanieDodaj', 'ustawieniaPobierz', 'ustawieniaZapisz'],
   zrzuty: ['zrzutyLista', 'zrzutyWykonaj', 'zrzutyPdf', 'zrzutyOtworzFolder',
     'zrzutyOtworzPlik', 'zrzutyUsun'],
   przestrzenie: ['grupyLista', 'grupyDodaj', 'grupyZmien', 'grupyUsun', 'przestrzenieLista', 'przestrzenieZapisz', 'przestrzenieOtworz',

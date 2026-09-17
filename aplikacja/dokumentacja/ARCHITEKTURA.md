@@ -682,6 +682,11 @@ kontener (`article` > `main` > najlepszy `div` wg liczby akapitów), usuwa
 nawigację, skrypty i stopki, i zwraca bloki z zachowanymi nagłówkami. **Bez
 biblioteki i bez połączenia z siecią.** Ten sam wyciąg zasila narzędzia panelu AI.
 
+Wygląd czytnika — **rozmiar pisma, krój** (bezszeryfowy albo szeryfowy)
+i **szerokość kolumny** — zostaje między artykułami: strona zapisuje go
+w ustawieniach (`czytnikSkala`, `czytnikKroj`, `czytnikSzerokosc`), bo długie
+czytanie to kwestia wygody oczu, a nie gustu na jeden artykuł.
+
 ## 4. Prywatność i bezpieczeństwo
 
 ### Podstawy
@@ -1066,6 +1071,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/menu-zakladek.py` | 6 sprawdzeń menu paska zakładek: pięć pozycji wpisu, kopiowanie adresu, osobne menu pustego miejsca, dodanie bieżącej strony, ukrycie paska | jw. |
 | `app/test/spis-nawigacji.py` | 6 sprawdzeń spisu nawigacji pod prawym przyciskiem strzałek: wpisy wstecz i w przód, menu z pozycjami, skok o kilka stron, odsiew indeksu spoza zakresu | przeglądarka z portem CDP |
 | `app/test/kalendarz-pulpitu.py` | 5 sprawdzeń kafla kalendarza na własnym źródle JSON (lokalny serwer w teście): licznik wydarzeń, tytuł, wejście w wydarzenie, odsiew adresu spoza `http(s)`, miejsce obok godziny | przeglądarka z portem CDP |
+| `app/test/czytnik-wyglad.py` | 7 sprawdzeń wyglądu trybu czytnika: start bez szeryfów, przełączenie kroju i szerokości kolumny, odwrócona etykieta przycisku, zapis w ustawieniach i trwałość po przeładowaniu | przeglądarka z portem CDP |
 | `app/test/zakres-historii.py` | 6 sprawdzeń zakresu dat na stronie historii: oba wpisy próby na liście, pole „od" odcina starszy, pole „do" odcina nowszy, a data spoza formatu nie chowa historii | przeglądarka z portem CDP |
 | `app/test/pasek-kart.py` | 5 sprawdzeń paska kart: kółko myszy przechodzi na poprzednią i następną kartę, zamknięcie kart na lewo zostawia wskazaną, a wywołane na pierwszej karcie niczego nie rusza | przeglądarka z portem CDP |
 | `app/test/otwarcie-pliku.py` | 7 sprawdzeń otwierania pliku z dysku: plik trafia do karty jako `file://`, karta dochodzi do paska, tytuł pochodzi z pliku, a nieistniejąca ścieżka, katalog i pusta ścieżka są odrzucane | przeglądarka z portem CDP |
@@ -1074,7 +1080,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0, `przeglad-stron.py` 23/23, audyt stanów pustych 23 stron, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0, `czytnik-wyglad.py` 7/0, `przeglad-stron.py` 23/23, audyt stanów pustych 23 stron, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pustych-stron.py` | każda z 23 stron `lynx://` na świeżym profilu: czy po sekundzie nie wisi na napisie „Wczytywanie…" i czy ma widoczną treść (próg 40 znaków) — stan pusty ma mówić, że danych nie ma | przeglądarka z portem CDP |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |

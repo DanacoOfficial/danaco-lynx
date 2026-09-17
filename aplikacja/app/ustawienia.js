@@ -102,6 +102,11 @@ const DOMYSLNE = {
   katalogPobran: '',            // pusty = katalog systemowy
   pytajGdzieZapisac: false,     // okno zapisu przy kazdym pobraniu
 
+  // Tryb czytnika - wyglad zapamietany miedzy artykulami
+  czytnikSkala: '1',            // 0.8-1.6, krok 0.1
+  czytnikKroj: 'bezszeryfowy',  // 'bezszeryfowy' | 'szeryfowy'
+  czytnikSzerokosc: 'waska',    // 'waska' | 'szeroka'
+
   // Karty
   kartyPionowo: false,          // pasek kart jako kolumna z lewej
   przywracajSesje: true,        // odtworzenie kart po starcie
@@ -122,6 +127,8 @@ const KLUCZE_WYLICZENIOWE = {
   motyw: ['ciemny', 'jasny', 'systemowy'],
   gestoscInterfejsu: ['zwykla', 'zwarta'],
   uspianieMinuty: ['5', '15', '30', '60', '120', '240'],
+  czytnikKroj: ['bezszeryfowy', 'szeryfowy'],
+  czytnikSzerokosc: ['waska', 'szeroka'],
 };
 
 let sciezkaPliku = null;

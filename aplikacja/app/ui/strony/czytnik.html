@@ -9,6 +9,10 @@
   <link rel="stylesheet" href="/wspolny.css">
   <style>
     .czytnik { max-width: 44rem; margin: 0 auto; padding: var(--dn-od-12) var(--dn-od-6); }
+    /* Szeryfy i szersza kolumna to sprawa dlugiego czytania, nie gustu -
+       ustawienie zostaje miedzy artykulami. */
+    .czytnik.szeryfowy { font-family: Georgia, 'Times New Roman', serif; }
+    .czytnik.szeroka { max-width: 64rem; }
     .czytnik h1 {
       font-family: var(--dn-ff-naglowek);
       font-size: var(--dn-fs-3xl);
@@ -60,6 +64,8 @@
     <div class="grupa">
       <button id="mniejsza">A−</button>
       <button id="wieksza">A+</button>
+      <button id="kroj">Szeryfowy</button>
+      <button id="szerokosc">Szersza kolumna</button>
       <button id="do-notatek">Zapisz jako notatkę</button>
       <button id="do-czytania">Do przeczytania</button>
       <button id="zrodlo" class="glowny">Otwórz oryginał</button>
@@ -75,6 +81,28 @@
   const pojemnik = document.getElementById('czytnik');
   let wyciag = null;
   let skala = 1;
+  let kroj = 'bezszeryfowy';
+  let szerokosc = 'waska';
+
+  /** Zapisuje wyglad czytnika, zeby kolejny artykul wygladal tak samo. */
+  function zapiszWyglad() {
+    if (!most.ustawieniaZapisz) return;
+    most.ustawieniaZapisz({
+      czytnikSkala: String(Math.round(skala * 10) / 10),
+      czytnikKroj: kroj,
+      czytnikSzerokosc: szerokosc,
+    });
+  }
+
+  function zastosujWyglad() {
+    pojemnik.style.fontSize = skala + 'rem';
+    pojemnik.classList.toggle('szeryfowy', kroj === 'szeryfowy');
+    pojemnik.classList.toggle('szeroka', szerokosc === 'szeroka');
+    document.getElementById('kroj').textContent =
+      kroj === 'szeryfowy' ? 'Bezszeryfowy' : 'Szeryfowy';
+    document.getElementById('szerokosc').textContent =
+      szerokosc === 'szeroka' ? 'Węższa kolumna' : 'Szersza kolumna';
+  }
 
   const ZNACZNIKI = { h1: 'h2', h2: 'h2', h3: 'h3', h4: 'h4', p: 'p', li: 'li',
                       blockquote: 'blockquote', pre: 'pre' };
@@ -129,9 +157,22 @@
   }
 
   function zmienSkale(krok) {
-    skala = Math.max(0.8, Math.min(1.6, skala + krok));
-    pojemnik.style.fontSize = skala + 'rem';
+    skala = Math.max(0.8, Math.min(1.6, Math.round((skala + krok) * 10) / 10));
+    zastosujWyglad();
+    zapiszWyglad();
   }
+
+  document.getElementById('kroj').addEventListener('click', () => {
+    kroj = kroj === 'szeryfowy' ? 'bezszeryfowy' : 'szeryfowy';
+    zastosujWyglad();
+    zapiszWyglad();
+  });
+
+  document.getElementById('szerokosc').addEventListener('click', () => {
+    szerokosc = szerokosc === 'szeroka' ? 'waska' : 'szeroka';
+    zastosujWyglad();
+    zapiszWyglad();
+  });
 
   document.getElementById('wieksza').addEventListener('click', () => zmienSkale(0.1));
   document.getElementById('mniejsza').addEventListener('click', () => zmienSkale(-0.1));
@@ -149,7 +190,19 @@
     document.getElementById('do-czytania').textContent = 'Dodano';
   });
 
-  most.czytnikOstatni().then((dane) => { wyciag = dane; rysuj(dane); });
+  (async () => {
+    if (most.ustawieniaPobierz) {
+      const u = await most.ustawieniaPobierz();
+      const zapisana = Number(u.czytnikSkala);
+      if (Number.isFinite(zapisana)) skala = Math.max(0.8, Math.min(1.6, zapisana));
+      if (u.czytnikKroj) kroj = u.czytnikKroj;
+      if (u.czytnikSzerokosc) szerokosc = u.czytnikSzerokosc;
+    }
+    zastosujWyglad();
+    const dane = await most.czytnikOstatni();
+    wyciag = dane;
+    rysuj(dane);
+  })();
 </script>
 </body>
 </html>
