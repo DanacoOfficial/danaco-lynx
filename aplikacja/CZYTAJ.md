@@ -44,7 +44,7 @@ Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 ```bash
 cd app
 npm install                    # przy pierwszym uruchomieniu
-npm test                       # 124 sprawdzenia, cały pakiet nieinteraktywny
+npm test                       # 135 sprawdzeń, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
 python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
@@ -62,6 +62,8 @@ python3 test/zwijanie-grup.py      # zwijanie grupy kart w pasku
 python3 test/rozmowa-do-notatki.py # zapis rozmowy AI do notatnika
 python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
 python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
+python3 test/otwarcie-pliku.py     # plik z dysku w karcie (Ctrl+O, upuszczenie)
+python3 test/audyt-pustych-stron.py # stany puste 23 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
 python3 test/audyt-kontrastu-stron.py   # kontrast 20 stron lynx://
@@ -163,7 +165,7 @@ Weryfikacja (17.09.2026): `npm test` — 11 zestawów, `przeglad-narzedzi.py` 99
 audyt konsoli powłoki i 23 stron bez błędów i ostrzeżeń, audyt stanów
 pustych 23 stron bez uwag, audyt dostępności
 291 formantów bez usterki, audyt kontrastu 2634 węzłów na progu WCAG AA. Te same przeglądy przechodzi
-**zbudowany pakiet** (`wydania/…-20260917j.AppImage`) — sprawdzany jednym
+**zbudowany pakiet** (`wydania/…-20260917k.AppImage`) — sprawdzany jednym
 poleceniem `app/test/sprawdz-pakiet.sh <AppImage> <deb> <port>`.
 
 *Danaco Core CRS v0.2.0*
