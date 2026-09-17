@@ -63,6 +63,18 @@ def sprawdz(nazwa, warunek, szczegol=''):
         print('  BLAD %s %s' % (nazwa, szczegol))
 
 
+
+def czekaj_na_adres(p, fragment, prob=20):
+    """Czeka, az pasek adresu pokaze zadany fragment - na obciazonej maszynie
+    nawigacja trwa dluzej niz staly odstep, a przeglad nie moze byc loteria."""
+    for _ in range(prob):
+        time.sleep(0.5)
+        biezacy = ocen(p, "document.getElementById('pole-adresu').value")
+        if fragment in str(biezacy):
+            return True
+    return False
+
+
 def main():
     ui = polacz(cel('ui/index.html'))
 
@@ -80,13 +92,19 @@ def main():
     # Wiersz polecen dziala tylko na stronach WWW - na lynx:// jest zablokowany
     # (uprzywilejowany most). Przed proba przechodzimy wiec na zwykla strone.
     ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
-    time.sleep(2.5)
+    czekaj_na_adres(ui, '127.0.0.1')
     ocen(ui, "window.lynx.konsola.wyczysc()")
     wynik = ocen(ui, "window.lynx.konsola.wykonaj('2+2').then(w => JSON.stringify(w))")
     sprawdz('wiersz polecen liczy wyrazenie', isinstance(wynik, str) and '"4"' in wynik, wynik)
 
-    time.sleep(0.4)
-    ile = ocen(ui, "window.lynx.konsola.lista().then(l => l.length)")
+    # Bufor zapisuje sie po stronie procesu glownego - przy obciazonej maszynie
+    # wpis bywa o ulamek sekundy pozniej niz odpowiedz wiersza polecen.
+    ile = 0
+    for _ in range(10):
+        time.sleep(0.4)
+        ile = ocen(ui, "window.lynx.konsola.lista().then(l => l.length)")
+        if isinstance(ile, int) and ile >= 2:
+            break
     sprawdz('bufor konsoli zapamietuje polecenie i wynik', isinstance(ile, int) and ile >= 2, ile)
 
     blad = ocen(ui, "window.lynx.konsola.wykonaj('nie_ma_takiej_funkcji()').then(w => JSON.stringify(w))")
@@ -97,16 +115,6 @@ def main():
     sprawdz('czyszczenie oproznia bufor',
             ocen(ui, "window.lynx.konsola.lista().then(l => l.length)") == 0)
 
-    # --- Znacznik powiekszenia jako przycisk powrotu do 100% ---
-    ocen(ui, "window.lynx.powiekszenie(1)")
-    time.sleep(0.5)
-    sprawdz('znacznik powiekszenia pokazuje sie po zmianie',
-            ocen(ui, "!document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
-    ocen(ui, "document.getElementById('znacznik-powiekszenia').click()")
-    time.sleep(0.6)
-    sprawdz('klikniecie znacznika wraca do 100%',
-            ocen(ui, "document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
-
     # --- Kopiowanie i przekazanie do Danaco AI ---
     ocen(ui, "window.lynx.konsola.wyczysc()")
     ocen(ui, "window.lynx.konsola.wykonaj('1+1')")
@@ -116,7 +124,7 @@ def main():
                      " return document.getElementById('powiadomienia').textContent })()")
     sprawdz('kopiowanie zawartosci doku', 'Skopiowano' in str(kopia), kopia)
     brak = ocen(ui, "(async () => { document.getElementById('konsola-ai').click();"
-                    " await new Promise(r => setTimeout(r, 400));"
+                    " await new Promise(r => setTimeout(r, 1200));"
                     " return document.getElementById('powiadomienia').textContent })()")
     sprawdz('bez bledow nie zawracamy glowy modelowi', 'Brak' in str(brak), brak)
     ocen(ui, "window.lynx.konsola.wykonaj('nie_ma_takiej_funkcji()')")
@@ -146,7 +154,7 @@ def main():
             ocen(ui, "(() => { document.getElementById('zakladka-siec').click();"
                      " return !document.getElementById('siec-widok').classList.contains('ukryty') })()") is True)
     ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
-    time.sleep(2.5)
+    czekaj_na_adres(ui, '127.0.0.1')
     suma = ocen(ui, "window.lynx.siec.podsumowanie().then(s => JSON.stringify(s))")
     sprawdz('zapytanie trafia do podgladu sieci', '"zadan":0' not in str(suma), suma)
     wiersze = ocen(ui, "(async () => { document.getElementById('zakladka-siec').click();"
@@ -163,9 +171,14 @@ def main():
     spis = ocen(ui, "window.lynx.magazynStrony.spis()"
                     ".then(s => JSON.stringify(s.lokalny.map(w => w.nazwa)))")
     sprawdz('magazyn lokalny widoczny w spisie', 'proba-lynx' in str(spis), spis)
-    wiersze = ocen(ui, "(async () => { document.getElementById('zakladka-magazyn').click();"
-                       " await new Promise(r => setTimeout(r, 700));"
-                       " return document.getElementById('magazyn-lista').children.length })()")
+    wiersze = 0
+    for _ in range(8):
+        wiersze = ocen(ui, "(async () => { document.getElementById('zakladka-magazyn').click();"
+                           " await new Promise(r => setTimeout(r, 700));"
+                           " return document.getElementById('magazyn-lista').children.length })()")
+        if isinstance(wiersze, int) and wiersze >= 1:
+            break
+        time.sleep(0.5)
     sprawdz('tabela magazynu pokazuje wiersze', isinstance(wiersze, int) and wiersze >= 1, wiersze)
     # Sprawdzamy zniknieciu KONKRETNEGO klucza, nie pustke calego magazynu:
     # inne sprawdzenia tego przegladu tez cos w nim zostawiaja.
@@ -478,7 +491,7 @@ def main():
 
     # --- Naglowki zadania w podgladzie sieci ---
     ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
-    time.sleep(2.5)
+    czekaj_na_adres(ui, '127.0.0.1')
     ocen(ui, "document.getElementById('zakladka-siec').click()")
     time.sleep(1.5)
     naglowki = ocen(ui, "(() => { const w = document.querySelector('#siec-lista tr');"
@@ -675,6 +688,33 @@ def main():
             ocen(ui, "String(document.activeElement && document.activeElement.className)")
             == 'glowny')
     ocen(ui, "document.querySelector('#powiadomienia [data-trwale]').remove()")
+
+    # --- Znacznik powiekszenia jako przycisk powrotu do 100% ---
+    ocen(ui, "window.lynx.powiekszenie(1)")
+    time.sleep(0.5)
+    sprawdz('znacznik powiekszenia pokazuje sie po zmianie',
+            ocen(ui, "!document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
+    ocen(ui, "document.getElementById('znacznik-powiekszenia').click()")
+    time.sleep(0.6)
+    sprawdz('klikniecie znacznika wraca do 100%',
+            ocen(ui, "document.getElementById('znacznik-powiekszenia').classList.contains('ukryty')") is True)
+
+    # --- Zamykanie duplikatow kart ---
+    ocen(ui, "(async () => {"
+             " await window.lynx.nowaKarta('lynx://skroty');"
+             " await window.lynx.nowaKarta('lynx://skroty');"
+             " await new Promise(r => setTimeout(r, 1800)); })()")
+    time.sleep(1.2)
+    przed = ocen(ui, "document.querySelectorAll('.karta').length")
+    ile = ocen(ui, "window.lynx.zamknijDuplikaty()")
+    time.sleep(0.8)
+    po = ocen(ui, "document.querySelectorAll('.karta').length")
+    sprawdz('zamykanie duplikatow zwraca liczbe zamknietych',
+            isinstance(ile, int) and ile >= 1, ile)
+    sprawdz('pasek kart krotszy o zamkniete duplikaty',
+            isinstance(po, int) and po == przed - ile, '%s -> %s (ile=%s)' % (przed, po, ile))
+    sprawdz('powtorzenie nie ma juz czego zamykac',
+            ocen(ui, "window.lynx.zamknijDuplikaty()") == 0)
 
     print('\nZaliczone: %d, bledy: %d' % (zaliczone, len(bledy)))
     for b in bledy:

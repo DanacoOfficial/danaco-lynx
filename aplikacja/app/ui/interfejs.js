@@ -1113,6 +1113,10 @@ const POLECENIA = [
   { grupa: 'karty', nazwa: 'Nowa karta', akcja: () => window.lynx.nowaKarta('lynx://start') },
   { grupa: 'karty', nazwa: 'Nowa karta prywatna', akcja: () => window.lynx.nowaKarta('lynx://start', { prywatna: true }) },
   { grupa: 'karty', nazwa: 'Przywróć zamkniętą kartę', akcja: () => window.lynx.przywrocKarte() },
+  { grupa: 'karty', nazwa: 'Zamknij duplikaty kart', akcja: async () => {
+    const ile = await window.lynx.zamknijDuplikaty();
+    powiadom(ile ? 'Zamknięto duplikatów: ' + ile : 'Brak duplikatów do zamknięcia');
+  } },
   { grupa: 'karty', nazwa: 'Przypnij bieżącą kartę', akcja: () => kartaAktywna && window.lynx.przypnijKarte(kartaAktywna.id) },
   { grupa: 'karty', nazwa: 'Wycisz bieżącą kartę', akcja: () => kartaAktywna && window.lynx.wyciszKarte(kartaAktywna.id) },
   { grupa: 'karty', nazwa: 'Widok dzielony', akcja: () => window.lynx.podzial(null) },
