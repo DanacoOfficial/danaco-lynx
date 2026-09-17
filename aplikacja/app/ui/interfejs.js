@@ -909,13 +909,26 @@ function przelaczWarstwe(id, kotwica) {
   const bylUkryty = cel.classList.contains('ukryty');
   for (const w of warstwy) el(w).classList.add('ukryty');
   if (!bylUkryty) return false;
-  if (kotwica) {
-    const prostokat = kotwica.getBoundingClientRect();
-    cel.style.top = (prostokat.bottom + 6) + 'px';
-    cel.style.left = Math.max(8, Math.min(prostokat.left - 100,
-      window.innerWidth - 400)) + 'px';
-  }
   cel.classList.remove('ukryty');
+  if (kotwica) {
+    // Okno podreczne wisi pod SWOIM przyciskiem, nie pod paskiem kart: bez
+    // tego wyszukiwarka kart wchodzila na omniboks (zgloszenie 17.09.2026).
+    // Szerokosc znamy dopiero po pokazaniu, stad kolejnosc.
+    const przycisk = kotwica.getBoundingClientRect();
+    const pasek = el('pasek-gorny').getBoundingClientRect();
+    const szer = cel.offsetWidth || 360;
+    const gora = Math.max(przycisk.bottom, pasek.bottom) + 6;
+    const lewo = Math.min(Math.max(8, przycisk.right - szer),
+      window.innerWidth - szer - 8);
+    cel.style.top = gora + 'px';
+    cel.style.left = Math.max(8, lewo) + 'px';
+    // Po ustawieniu mierzymy jeszcze raz: szerokosc okna podrecznego zalezy
+    // od tresci, wiec sam rachunek na oko potrafil wypchnac je poza ekran.
+    const po = cel.getBoundingClientRect();
+    if (po.right > window.innerWidth - 8) {
+      cel.style.left = Math.max(8, window.innerWidth - 8 - po.width) + 'px';
+    }
+  }
   return true;
 }
 
@@ -993,7 +1006,12 @@ klodka.addEventListener('click', async (zd) => {
   zd.stopPropagation();
   if (!przelaczWarstwe('panel-klodki', klodka) || !kartaAktywna) return;
   let host = kartaAktywna.url;
-  try { host = new URL(kartaAktywna.url).host || kartaAktywna.url; } catch { /* adres wewnetrzny */ }
+  try {
+    const adres = new URL(kartaAktywna.url);
+    // Strona wewnetrzna nie ma hosta w potocznym sensie - "start" jako tytul
+    // panelu nic nie mowilo (zgloszenie 17.09.2026).
+    host = adres.protocol === 'lynx:' ? 'Danaco Lynx' : (adres.host || kartaAktywna.url);
+  } catch { /* adres nietypowy - zostaje caly */ }
   el('klodka-host').textContent = host;
   el('klodka-opis').textContent = klodka.title;
 
