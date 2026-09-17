@@ -401,7 +401,7 @@ function utworzOkno() {
       konsola: () => przelaczKonsole(true),
       podzial: (id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null),
       zakladka: () => przelaczZakladkeAktywnej(),
-      zrzut: () => zrzuty.zrzut(karty && karty.aktywnaTresc(), {}),
+      zrzut: () => zrzuty.zrzut(karty && karty.aktywnaTresc(), { pelna: true }),
       zapiszStrone: () => zapiszStroneNaDysk(),
       pdf: () => zrzuty.doPdf(karty && karty.aktywnaTresc()),
     }),

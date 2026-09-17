@@ -92,6 +92,32 @@ zużycia subskrypcji).
   certyfikatu.
 - **Polskie znaki w tekście interfejsu** — etykiety, komunikaty i podpowiedzi.
 
+## Co doszło 17.09.2026
+
+- **Konta własne z personalizacją** — każde konto ma własne zakładki, historię,
+  hasła i przestrzenie (osobny katalog i osobna sesja Chromium), a do tego
+  barwę akcentu, barwy sześciu elementów powłoki, wstążkę narzędzi, układ kart
+  i usypianie oraz własne kafle i widżety pulpitu.
+- **Pulpit z integracjami** — pogoda (open-meteo), podgląd skrzynki (licznik
+  i nagłówki ostatnich wiadomości z własnego źródła JSON), szybkie wybieranie
+  YouTube z polem szukania i ostatnimi filmami, dostępność usług Danaco.
+- **Menu podręczne prawego przycisku** — w stronie i w powłoce; odsyłacz można
+  otworzyć w widoku dzielonym, stronę zapisać na dysk (`Ctrl+S`), do PDF,
+  wydrukować, zrzucić i dodać do zakładek, a wideo puścić w obrazie w obrazie.
+- **Dok narzędzi strony** — konsola z wierszem poleceń, podgląd sieci i magazyn
+  strony, tryb offline, DevTools i „zbadaj element".
+- **Rozszerzenia do użycia, nie tylko do włączenia** — przycisk akcji na pasku,
+  strona opcji, instalacja z archiwum `.zip` i `.crx`.
+- **Tarcza z subskrypcją listy domen** (hosts, goły spis, `||domena^`) obok
+  listy wbudowanej i domen własnych, z bilansem przeżywającym restart.
+- **Wyszukiwarki własne** z kluczem działającym jako skrót omniboksu.
+- **Historia z klawiatury** — Enter i Ctrl/Shift otwierają wpis (także w nowej
+  karcie), Delete usuwa z możliwością cofnięcia, czyszczenie pyta o zgodę.
+- **Pytania o decyzję nie znikają** — zgoda na uprawnienie strony i propozycja
+  zapisu hasła czekają na odpowiedź, nie na upływ czasu.
+- **Token rdzenia AI poza kodem** — pole ustawień, zmienna `LYNX_AI_TOKEN`,
+  plik profilu albo plik wydania wstrzykiwany przy budowie pakietu.
+
 ## Czego przeglądarka NIE robi
 
 - **Nie synchronizuje danych między urządzeniami.** Przeniesienie profilu jest
@@ -102,7 +128,7 @@ zużycia subskrypcji).
 - **Nie zapisuje haseł bez szyfrowania systemowego.** Przy braku keyringa moduł
   odmawia zapisu, zamiast trzymać hasło jawnym tekstem.
 
-## Stan na 16.09.2026
+## Stan na 17.09.2026
 
 Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/srv/danaco/danaco-lynx/aplikacja`.
 Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja 0.1.0
@@ -112,8 +138,11 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja: 82 sprawdzenia `npm test`, 52 sprawdzenia przeglądu powłoki,
-20 stron `lynx://`, audyt konsoli bez błędów i ostrzeżeń, smoke-test rdzenia AI.
+Weryfikacja (17.09.2026): `npm test` — 8 zestawów, `przeglad-narzedzi.py` 79/0,
+`przeglad-stron.py` 23/23, audyt konsoli 23 strony bez błędów i ostrzeżeń,
+audyt dostępności 201 formantów bez usterki, audyt kontrastu 1184 węzły na
+progu WCAG AA. Te same przeglądy przechodzi **zbudowany pakiet**
+(`wydania/…-20260917a.AppImage`): 79/0 i 23/23.
 
 *Danaco Core CRS v0.2.0*
 *© 2025–2026 Danaco Holding Group Sp. z o.o. Wszelkie prawa zastrzeżone — Dariusz Naharnowicz*

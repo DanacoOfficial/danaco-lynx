@@ -29,7 +29,8 @@ const SKROTY_WYSZUKIWAREK = {
 /**
  * Wyszukiwarki wlasne Operatora: `[{klucz, nazwa, adres}]` w ustawieniach.
  * Klucz sluzy tez za skrot omniboksu, wiec musi byc krotki i literowy.
- * Adres musi konczyc sie miejscem na fraze (`?q=`) albo zawierac `%s`.
+ * Adres jest przedrostkiem - fraza doklejana jest na koncu, jak przy
+ * wyszukiwarkach wbudowanych.
  */
 function _wlasne() {
   const lista = Array.isArray(dane.wyszukiwarkiWlasne) ? dane.wyszukiwarkiWlasne : [];
@@ -119,7 +120,8 @@ const KLUCZE_LOGICZNE = new Set([
 const KLUCZE_WYLICZENIOWE = {
   motyw: ['ciemny', 'jasny', 'systemowy'],
   gestoscInterfejsu: ['zwykla', 'zwarta'],
-  wyszukiwarkaKlucz: null, // sprawdzane dynamicznie: wbudowane + wlasne
+  // `wyszukiwarkaKlucz` sprawdzany jest osobno, bo lista rosnie o wlasne
+  // wyszukiwarki Operatora.
 };
 
 let sciezkaPliku = null;
@@ -158,6 +160,9 @@ function zapisz(czesc) {
   if (!czesc || typeof czesc !== 'object') return pobierzWszystkie();
   for (const klucz of Object.keys(DOMYSLNE)) {
     if (!(klucz in czesc)) continue;
+    // Klucz wyszukiwarki ma wlasne sprawdzenie nizej (lista pelna z wlasnymi),
+    // wiec nie wolno go przepuscic ogolna galezia tekstowa.
+    if (klucz === 'wyszukiwarkaKlucz') continue;
     if (KLUCZE_LOGICZNE.has(klucz)) {
       dane[klucz] = Boolean(czesc[klucz]);
     } else if (klucz === 'wyszukiwarkiWlasne') {
@@ -173,9 +178,7 @@ function zapisz(czesc) {
           .slice(0, 20);
       }
     } else if (KLUCZE_WYLICZENIOWE[klucz]) {
-      if (KLUCZE_WYLICZENIOWE[klucz] && KLUCZE_WYLICZENIOWE[klucz].includes(czesc[klucz])) {
-        dane[klucz] = czesc[klucz];
-      }
+      if (KLUCZE_WYLICZENIOWE[klucz].includes(czesc[klucz])) dane[klucz] = czesc[klucz];
     } else if (typeof czesc[klucz] === 'string') {
       dane[klucz] = czesc[klucz];
     }

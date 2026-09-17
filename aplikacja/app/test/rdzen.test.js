@@ -306,6 +306,39 @@ console.log('blokada.js');
 }
 
 // --- uprawnienia stron -------------------------------------------------------------
+// --- wyszukiwarki wlasne ------------------------------------------------------
+{
+  const u = swiezyModul('../ustawienia');
+  u.inicjuj(katalog);
+
+  test('zly klucz wyszukiwarki nie podmienia wyboru', () => {
+    const przed = u.pobierz('wyszukiwarkaKlucz');
+    u.zapisz({ wyszukiwarkaKlucz: 'nie-ma-takiej' });
+    assert.equal(u.pobierz('wyszukiwarkaKlucz'), przed);
+  });
+
+  test('wyszukiwarka wlasna wchodzi na liste i dziala jako skrot', () => {
+    u.zapisz({ wyszukiwarkiWlasne: [
+      { klucz: 'nfz', nazwa: 'NFZ', adres: 'https://nfz.test/?q=' },
+      { klucz: 'google', nazwa: 'Podszywka', adres: 'https://zle.test/?q=' },
+      { klucz: 'zla', nazwa: 'Zla', adres: 'ftp://zle.test/?q=' },
+    ] });
+    const wszystkie = u.wyszukiwarki();
+    assert.ok(wszystkie.nfz, 'wlasna na liscie');
+    assert.equal(wszystkie.google.nazwa, 'Google', 'wbudowanej nie da sie podmienic');
+    assert.equal(wszystkie.zla, undefined, 'adres bez http(s) odsiany');
+    const skrot = u.rozpoznajSkrot('nfz zasilek');
+    assert.equal(skrot.adres, 'https://nfz.test/?q=');
+    assert.equal(skrot.fraza, 'zasilek');
+  });
+
+  test('wybor wlasnej wyszukiwarki ustawia jej adres', () => {
+    u.zapisz({ wyszukiwarkaKlucz: 'nfz' });
+    assert.equal(u.pobierz('wyszukiwarka'), 'https://nfz.test/?q=');
+    u.zapisz({ wyszukiwarkiWlasne: [] });
+  });
+}
+
 console.log('uprawnienia.js');
 {
   const uprawnienia = swiezyModul('../uprawnienia');
