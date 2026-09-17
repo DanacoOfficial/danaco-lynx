@@ -200,7 +200,9 @@ w nowej karcie, **w widoku dzielonym**, w karcie prywatnej, skopiowanie adresu,
 (obie pozycje biorą tytuł z treści odsyłacza i meldują, gdy adres już tam jest),
 otwarcie w domyślnej przeglądarce. Obraz: otwarcie, **skopiowanie obrazu do
 schowka**, skopiowanie adresu, zapis.
-Pole edycyjne: komplet operacji schowka. Zawsze: nawigacja, odświeżenie,
+Pole edycyjne: **podpowiedzi pisowni** (do pięciu, na samej górze — przy
+błędnym słowie to jedyne, po co sięga się prawym przyciskiem) wraz z „Dodaj
+do słownika", dalej komplet operacji schowka. Zawsze: nawigacja, odświeżenie,
 skopiowanie adresu strony, **dodanie lub zdjęcie zakładki**, **zrzut strony**,
 **zapis strony na dysk** (kompletny HTML, `Ctrl+S`), **wydruk do PDF**,
 **drukowanie**, podejrzenie źródła, zbadanie elementu i konsola strony.
@@ -292,6 +294,14 @@ Powiększenie ustawione na stronie zapisuje się per host (`powiekszenia.json`)
 i wraca przy kolejnym wejściu. Strona `lynx://dane-witryn` pokazuje pełny spis
 tych wpisów i pozwala zdjąć każdy z nich — otwarte karty tej witryny wracają
 wtedy do 100% od razu, bez czekania na ponowne wejście.
+
+### Pisownia
+
+Electron domyślnie włącza sprawdzanie pisowni **po angielsku** i sam ściąga
+słownik z sieci — o językach decyduje więc ustawienie Operatora, a nie wartość
+domyślna silnika: `pisowniaWlaczona` i `pisowniaJezyki` (`pl`, `pl+en`, `en`)
+trafiają do sesji przez `setSpellCheckerLanguages`. Wyłączenie znosi i
+sprawdzanie, i pobieranie słownika. Zmiana działa od razu, bez restartu.
 
 ### Pobieranie z karty prywatnej
 
@@ -1073,8 +1083,9 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
+| `app/test/pisownia.test.js` | 5 sprawdzeń języków słownika: domyślnie polski, `pl+en` daje oba, `en` daje `en-US`, wyłączona pisownia nie podaje żadnego języka, wartość spoza spisu nie rusza ustawienia | sam Node |
 | `app/test/notatki.test.js` | 8 sprawdzeń zapisu notatki do pliku `.md`: nagłówek z tytułem, wiersz źródła i etykiet, nietknięta treść, brak pustego wiersza źródła, nieznane id bez dokumentu, nazwa pliku bez znaków diakrytycznych, nazwa zastępcza i przycięcie | sam Node |
-| `app/test/menu-strony.test.js` | 10 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści, tłumaczenie z trybem `tlumacz`, cytat z odsyłaczem do źródła | sam Node |
+| `app/test/menu-strony.test.js` | 15 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści, tłumaczenie z trybem `tlumacz`, cytat z odsyłaczem do źródła, podpowiedzi pisowni na górze menu, limit pięciu podpowiedzi, meldunek o ich braku, brak tych pozycji bez błędu i dopisanie słowa do słownika sesji | sam Node |
 | `app/test/przeglad-narzedzi.py` | 99 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu, znacznik powiększenia jako przycisk powrotu do 100%, zamykanie duplikatów kart | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 9 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zmiana kolejności przeciąganiem, zdjęcie kafla | przegladarka z portem CDP |
 | `app/test/zgloszenie-pobrania.py` | 6 sprawdzeń zgłoszenia końca pobierania: nasłuch listy, wejścia mostu w plik i katalog, treść zgłoszenia z trzema wejściami, trwałość do rozstrzygnięcia, zamknięcie po wyborze | przeglądarka z portem CDP |

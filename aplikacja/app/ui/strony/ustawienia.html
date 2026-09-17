@@ -156,6 +156,29 @@
         </div>
       </section>
 
+      <section id="pisownia">
+        <h2>Pisownia</h2>
+        <div class="karta-tresci">
+          <label class="przelacznik">
+            <input type="checkbox" id="pisowniaWlaczona">
+            <span>Sprawdzaj pisownię w polach tekstowych</span>
+          </label>
+          <label class="pole">
+            <span>Słownik</span>
+            <select id="pisowniaJezyki">
+              <option value="pl">polski</option>
+              <option value="pl+en">polski i angielski</option>
+              <option value="en">angielski</option>
+            </select>
+          </label>
+          <p class="drobne" style="margin:0">Słownik pobiera Chromium przy
+            pierwszym użyciu — to jedyne zapytanie, jakie stąd wychodzi.
+            Wyłączenie pisowni znosi i sprawdzanie, i pobieranie słownika.
+            Podpowiedzi i „Dodaj do słownika" są pod prawym przyciskiem
+            w polu tekstowym.</p>
+        </div>
+      </section>
+
       <section id="pobieranie">
         <h2>Pobieranie</h2>
         <div class="karta-tresci">
@@ -286,10 +309,10 @@
 
   const POLA_TEKST = ['wyszukiwarka', 'stronaStartowa', 'aiUrl', 'aiUrlZapasowy',
                       'aiToken', 'jezykRozpoznawania', 'katalogPobran'];
-  const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'uspianieMinuty', 'wyszukiwarkaKlucz', 'torDomyslny'];
+  const POLA_LISTA = ['motyw', 'gestoscInterfejsu', 'uspianieMinuty', 'wyszukiwarkaKlucz', 'torDomyslny', 'pisowniaJezyki'];
   const POLA_LOGICZNE = ['paskaZakladek', 'kartyPionowo', 'przywracajSesje', 'uspianieKart',
                          'historiaWlaczona', 'tarczaWlaczona', 'czyscPrzyZamknieciu',
-                         'tylkoHttps', 'aiKontekstDomyslnie'];
+                         'tylkoHttps', 'aiKontekstDomyslnie', 'pisowniaWlaczona'];
 
   async function wczytaj() {
     const u = await most.ustawieniaPobierz();

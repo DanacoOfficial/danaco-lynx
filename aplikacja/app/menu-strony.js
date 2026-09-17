@@ -16,6 +16,9 @@ const dz = dziennik('menu-strony');
 /** Ile znakow zaznaczenia pokazujemy w etykiecie pozycji menu. */
 const DLUGOSC_PODGLADU = 24;
 
+/** Ile podpowiedzi pisowni pokazujemy nad menu pola edycyjnego. */
+const LIMIT_PODPOWIEDZI = 5;
+
 function _skrot(tekst) {
   const t = String(tekst || '').replace(/\s+/g, ' ').trim();
   return t.length > DLUGOSC_PODGLADU ? t.slice(0, DLUGOSC_PODGLADU - 1) + '…' : t;
@@ -140,6 +143,22 @@ function podepnij(wc, akcje) {
 
     // Pole edycyjne.
     if (dane.isEditable) {
+      // Podpowiedzi pisowni stoja na samej gorze menu: przy blednym slowie
+      // to jedyne, po co operator siega prawym przyciskiem.
+      if (dane.misspelledWord) {
+        const propozycje = (dane.dictionarySuggestions || []).slice(0, LIMIT_PODPOWIEDZI);
+        if (!propozycje.length) {
+          dodaj({ label: 'Brak podpowiedzi pisowni', enabled: false });
+        }
+        for (const slowo of propozycje) {
+          dodaj({ label: slowo, click: () => wc.replaceMisspelling(slowo) });
+        }
+        dodaj({
+          label: 'Dodaj „' + _skrot(dane.misspelledWord) + '" do słownika',
+          click: () => wc.session.addWordToSpellCheckerDictionary(dane.misspelledWord),
+        });
+        rozdzielnik();
+      }
       dodaj({ label: 'Cofnij', role: 'undo' });
       dodaj({ label: 'Ponów', role: 'redo' });
       rozdzielnik();

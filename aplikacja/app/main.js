@@ -234,6 +234,7 @@ function wczytajDaneKonta() {
     siec.podepnijSesje(sesjaKonta);
     pobierania.podepnijSesje(sesjaKonta);
   }
+  ustawPisownie(sesjaKonta || session.defaultSession);
   // Zapis historii jest odlozony - przed zmiana katalogu trzeba go domknac,
   // inaczej wpisy poprzedniego konta trafilyby do pliku nowego.
   if (typeof historia.utrwalTeraz === 'function') historia.utrwalTeraz();
@@ -344,6 +345,24 @@ function otworzSciezkeWKarcie(sciezka) {
   const adres = pathToFileURL(s).href;
   karty.nowaKarta(adres);
   return { ok: true, adres };
+}
+
+/**
+ * Slownik pisowni sesji. Electron domyslnie wlacza pisownie po angielsku
+ * i sam sciaga slownik z sieci - tutaj o jezykach (albo o wylaczeniu
+ * calosci) decyduje ustawienie Operatora, nie domyslna wartosc silnika.
+ */
+function ustawPisownie(ses) {
+  if (!ses || typeof ses.setSpellCheckerLanguages !== 'function') return;
+  const jezyki = ustawienia.jezykiPisowni();
+  try {
+    if (typeof ses.setSpellCheckerEnabled === 'function') {
+      ses.setSpellCheckerEnabled(jezyki.length > 0);
+    }
+    if (jezyki.length) ses.setSpellCheckerLanguages(jezyki);
+  } catch (blad) {
+    dz.ostrzezenie('slownik pisowni:', blad.message);
+  }
 }
 
 function drukujAktywna() {
@@ -1110,6 +1129,11 @@ function zarejestrujIpc() {
     zastosujMotyw();
     rozmiesc();
     rozglos('ui:ustawienia-zmiana', wynik);
+    // Zmiana jezykow pisowni dziala od razu, bez restartu przegladarki.
+    if (przed.pisowniaWlaczona !== wynik.pisowniaWlaczona
+        || przed.pisowniaJezyki !== wynik.pisowniaJezyki) {
+      ustawPisownie(sesjaKonta || session.defaultSession);
+    }
     // Zmiana adresu albo tokenu rdzenia AI -> ponowne polaczenie WebSocket.
     const zmianaAi = ['aiUrl', 'aiUrlZapasowy', 'aiToken'].some((k) => przed[k] !== wynik[k]);
     if (ai && zmianaAi) ai.polacz();

@@ -44,7 +44,7 @@ Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 ```bash
 cd app
 npm install                    # przy pierwszym uruchomieniu
-npm test                       # 150 sprawdzeń, cały pakiet nieinteraktywny
+npm test                       # 160 sprawdzeń, cały pakiet nieinteraktywny
 
 # w działającej przeglądarce (--remote-debugging-port=9222)
 python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji
@@ -174,7 +174,7 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99/0,
+Weryfikacja (17.09.2026): `npm test` — 13 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
 `uchwyt-podzialu.py` 11/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,

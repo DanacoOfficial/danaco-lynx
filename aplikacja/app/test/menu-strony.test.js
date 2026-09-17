@@ -46,6 +46,10 @@ function test(nazwa, funkcja) {
 function atrapaKarty() {
   let sluchacz = null;
   return {
+    zamienione: [],
+    doSlownika: [],
+    replaceMisspelling(slowo) { this.zamienione.push(slowo); },
+    session: { addWordToSpellCheckerDictionary: (s) => slownik.push(s) },
     on(_nazwa, f) { sluchacz = f; },
     getURL: () => 'https://przyklad.pl/strona',
     navigationHistory: { canGoBack: () => false, canGoForward: () => false },
@@ -54,6 +58,7 @@ function atrapaKarty() {
   };
 }
 
+const slownik = [];
 const meldunki = [];
 const zleceniaAI = [];
 const schowek = [];
@@ -156,6 +161,38 @@ test('kopiowanie z odsylaczem sklada cytat i adres zrodla', () => {
   pozycjaPo(ZAZNACZENIE, 'Kopiuj z odsyłaczem do źródła').click();
   assert.equal(schowek[0],
     '> Wyrok SN z 2020 r.\n\n— [https://przyklad.pl/strona](https://przyklad.pl/strona)');
+});
+
+const BLAD_PISOWNI = { ...PUSTE, isEditable: true, editFlags: {},
+  misspelledWord: 'zazolc', dictionarySuggestions: ['zażółć', 'zazolić', 'zezowaty',
+    'zazdrość', 'zaszczyt', 'zaszłość'] };
+
+test('bledne slowo daje podpowiedzi na gorze menu', () => {
+  const e = etykiety(BLAD_PISOWNI);
+  assert.equal(e[0], 'zażółć');
+  assert.ok(e.includes('Dodaj „zazolc" do słownika'));
+});
+
+test('podpowiedzi sa ograniczone do pieciu', () => {
+  const e = etykiety(BLAD_PISOWNI);
+  assert.equal(e.filter((x) => BLAD_PISOWNI.dictionarySuggestions.includes(x)).length, 5);
+});
+
+test('slowo bez podpowiedzi melduje ich brak', () => {
+  const e = etykiety({ ...BLAD_PISOWNI, dictionarySuggestions: [] });
+  assert.ok(e.includes('Brak podpowiedzi pisowni'));
+});
+
+test('pole bez bledu pisowni nie ma tych pozycji', () => {
+  const e = etykiety({ ...PUSTE, isEditable: true, editFlags: {} });
+  assert.ok(!e.some((x) => x.startsWith('Dodaj „')));
+  assert.ok(e.includes('Wklej'));
+});
+
+test('dodanie do slownika idzie do sesji karty', () => {
+  slownik.length = 0;
+  pozycjaPo(BLAD_PISOWNI, 'Dodaj „zazolc" do słownika').click();
+  assert.deepEqual(slownik, ['zazolc']);
 });
 
 console.log('\nmenu-strony.test.js: ' + zaliczone + ' sprawdzen OK');

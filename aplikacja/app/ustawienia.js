@@ -98,6 +98,10 @@ const DOMYSLNE = {
   tylkoHttps: false,            // wymuszanie https:// przy wejsciu na http
   czyscPrzyZamknieciu: false,   // kasowanie ciasteczek i pamieci przy wyjsciu
 
+  // Pisownia (slownik Chromium)
+  pisowniaWlaczona: true,
+  pisowniaJezyki: 'pl',         // 'pl' | 'pl+en' | 'en'
+
   // Pobieranie
   katalogPobran: '',            // pusty = katalog systemowy
   pytajGdzieZapisac: false,     // okno zapisu przy kazdym pobraniu
@@ -118,7 +122,7 @@ const DOMYSLNE = {
 const KLUCZE_LOGICZNE = new Set([
   'historiaWlaczona', 'paskaZakladek', 'tarczaWlaczona', 'tylkoHttps',
   'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart', 'kartyPionowo',
-  'pytajGdzieZapisac',
+  'pytajGdzieZapisac', 'pisowniaWlaczona',
   'aiKontekstDomyslnie',
 ]);
 
@@ -129,6 +133,7 @@ const KLUCZE_WYLICZENIOWE = {
   uspianieMinuty: ['5', '15', '30', '60', '120', '240'],
   czytnikKroj: ['bezszeryfowy', 'szeryfowy'],
   czytnikSzerokosc: ['waska', 'szeroka'],
+  pisowniaJezyki: ['pl', 'pl+en', 'en'],
 };
 
 let sciezkaPliku = null;
@@ -219,6 +224,19 @@ function zapisz(czesc) {
   return pobierzWszystkie();
 }
 
-module.exports = { inicjuj, pobierz, pobierzWszystkie, zapisz, przywrocDomyslne, DOMYSLNE, WYSZUKIWARKI,
+/**
+ * Jezyki slownika dla Chromium wg ustawienia. Pusty spis = pisownia
+ * wylaczona: Chromium nie pobiera wtedy zadnego slownika, a to on decyduje
+ * o pobraniu - stad jawne ustawienie zamiast domyslnego `en-US`.
+ */
+function jezykiPisowni() {
+  if (!pobierz('pisowniaWlaczona')) return [];
+  const wybor = String(pobierz('pisowniaJezyki') || 'pl');
+  if (wybor === 'en') return ['en-US'];
+  if (wybor === 'pl+en') return ['pl', 'en-US'];
+  return ['pl'];
+}
+
+module.exports = { inicjuj, pobierz, jezykiPisowni, pobierzWszystkie, zapisz, przywrocDomyslne, DOMYSLNE, WYSZUKIWARKI,
   wyszukiwarki,
   SKROTY_WYSZUKIWAREK, rozpoznajSkrot };
