@@ -135,6 +135,14 @@
 
         const usun = document.createElement('button'); usun.className = 'usun'; usun.textContent = '✕';
         usun.title = 'Usuń wpis';
+        const kopiuj = document.createElement('button');
+        kopiuj.textContent = '⧉';
+        kopiuj.title = 'Kopiuj adres';
+        kopiuj.className = 'usun';
+        kopiuj.setAttribute('aria-label', 'Kopiuj adres: ' + (w.tytul || w.url));
+        kopiuj.addEventListener('click', () => api.kopiujTekst && api.kopiujTekst(w.url));
+        wpis.appendChild(kopiuj);
+
         usun.setAttribute('aria-label', 'Usuń wpis: ' + (w.tytul || w.url));
         usun.addEventListener('click', () => usunWpis(w));
         wpis.appendChild(usun);

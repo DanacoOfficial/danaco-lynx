@@ -125,6 +125,7 @@
         akcje.appendChild(przycisk('Anuluj', () => api.pobieraniaAnuluj(p.id), 'anuluj'));
       } else if (p.stan === 'ukonczone') {
         akcje.appendChild(przycisk('Otwórz plik', () => api.pobieraniaOtworzPlik(p.id)));
+        akcje.appendChild(przycisk('Kopiuj adres', () => api.kopiujTekst && api.kopiujTekst(p.url)));
         akcje.appendChild(przycisk('Pokaż w folderze', () => api.pobieraniaOtworzFolder(p.id)));
         akcje.appendChild(przycisk('Usuń z listy', () => api.pobieraniaUsun(p.id)));
       } else if (p.stan === 'przerwane') {

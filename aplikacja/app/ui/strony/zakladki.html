@@ -101,6 +101,10 @@
     wDol.setAttribute('aria-label', 'Przesuń niżej: ' + (z.tytul || z.url));
     wDol.addEventListener('click', async () => { await most.zakladkiPrzesun(z.id, 1); odswiez(); });
 
+    const kopiuj = document.createElement('button');
+    kopiuj.textContent = 'Kopiuj adres';
+    kopiuj.addEventListener('click', () => most.kopiujTekst && most.kopiujTekst(z.url));
+
     const usun = document.createElement('button');
     usun.className = 'niebezpieczny';
     usun.textContent = 'Usuń';
@@ -127,7 +131,7 @@
       odswiez();
     });
 
-    akcje.append(otworz, wNowej, wGore, wDol, zmienFolder, zmienAdres, usun);
+    akcje.append(otworz, wNowej, kopiuj, wGore, wDol, zmienFolder, zmienAdres, usun);
     li.appendChild(akcje);
     return li;
   }

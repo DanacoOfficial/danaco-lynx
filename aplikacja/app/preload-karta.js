@@ -12,7 +12,7 @@ const { contextBridge, ipcRenderer } = require('electron');
  * i zapis ustawien - wiec bledna strona albo wklejony skrypt siegal calosci
  * (audyt 16.09.2026). Wspolne minimum ma kazda strona; reszta wedlug spisu.
  */
-const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje'];
+const WSPOLNE = ['nawiguj', 'nowaKarta', 'systemWersje', 'kopiujTekst'];
 const ZAKRESY = {
   start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
     'pulpitPogoda', 'pulpitPoczta', 'naZakladki'],
@@ -81,6 +81,9 @@ if (window.location.protocol === 'lynx:') {
     // Nawigacja (strona startowa, kafle, klikniecia w liscie)
     nawiguj: (tekst) => ipcRenderer.invoke('karta:nawiguj', tekst),
     nowaKarta: (url) => ipcRenderer.invoke('karta:nowa', url),
+    // Schowek dla stron wewnetrznych: kopiowanie adresu z listy bez pytania
+    // o uprawnienie, ktore i tak konczyloby sie odmowa na lynx://.
+    kopiujTekst: (tekst) => ipcRenderer.invoke('schowek:zapisz', tekst),
 
     // Historia
     historiaLista: (opcje) => ipcRenderer.invoke('historia:lista', opcje),

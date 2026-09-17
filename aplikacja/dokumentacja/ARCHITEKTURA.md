@@ -837,6 +837,11 @@ z instrukcją, nie milczeniem; katalog tymczasowy jest sprzątany zawsze.
 
 ## 6. Strony wewnętrzne
 
+**Schowek dla stron wewnętrznych.** `kopiujTekst` jest we wspólnym minimum
+mostu: listy (historia, zakładki, pobierania) kopiują adres przez proces
+główny, bo `navigator.clipboard` na `lynx://` skończyłby się pytaniem
+o uprawnienie, a domyślną odpowiedzią na nie jest odmowa.
+
 **Most jest zawężany per strona.** `preload-karta.js` trzyma spis `ZAKRESY`:
 nazwa strony → lista metod, które ta strona faktycznie wywołuje, plus wspólne
 minimum (`nawiguj`, `nowaKarta`, `systemWersje`). Wcześniej wszystkie strony
