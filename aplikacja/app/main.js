@@ -1431,6 +1431,20 @@ function zarejestrujIpc() {
     for (const z of zakladki.lista()) {
       if (bezDiakrytyki(z.tytul + ' ' + z.url).includes(szukane)) dodaj('zakladka', z.tytul, z.url);
     }
+    // Notatki i lista do przeczytania: wlasne zapiski tez maja byc pod reka
+    // z paska adresu, a nie tylko na swoich stronach.
+    for (const n of notatki.lista('')) {
+      if (wynik.length >= 10) break;
+      if (!bezDiakrytyki((n.tytul || '') + ' ' + (n.tresc || '')).includes(szukane)) continue;
+      const adres = /^https?:/i.test(String(n.url || '')) ? n.url : 'lynx://notatki';
+      dodaj('notatka', n.tytul || 'Notatka', adres);
+    }
+    for (const c of notatki.listaCzytania()) {
+      if (wynik.length >= 10) break;
+      if (bezDiakrytyki((c.tytul || '') + ' ' + c.url).includes(szukane)) {
+        dodaj('czytanie', c.tytul || c.url, c.url);
+      }
+    }
     // Historia filtruje po surowej frazie; dokladamy dopasowanie bez ogonkow,
     // zeby "zakladki" znalazlo tez "Zakładki".
     for (const h of historia.lista({ limit: 400 })) {

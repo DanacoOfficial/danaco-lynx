@@ -163,6 +163,8 @@ contextBridge.exposeInMainWorld('lynx', {
     dodaj: (wpis) => ipcRenderer.invoke('notatki:dodaj', wpis),
     zmien: (id, czesc) => ipcRenderer.invoke('notatki:zmien', id, czesc),
     usun: (id) => ipcRenderer.invoke('notatki:usun', id),
+    doCzytania: (url, tytul) => ipcRenderer.invoke('czytanie:dodaj', url, tytul),
+    spisCzytania: () => ipcRenderer.invoke('czytanie:lista'),
   },
 
   // Zrzuty i wydruk
