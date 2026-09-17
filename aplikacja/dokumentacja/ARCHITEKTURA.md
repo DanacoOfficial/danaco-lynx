@@ -461,7 +461,9 @@ filmy z historii), **Danaco LEX** (szukanie w bazie aktów prosto z kafla)
 **aplikacje witryn** (do pięciu, uruchamiane jednym kliknięciem prosto
 z pulpitu) i **usługi Danaco**.
 Po dane z sieci chodzi proces główny (`pulpit.js`) — strony `lynx://` mają CSP
-bez połączeń wychodzących.
+bez połączeń wychodzących. Pulpit bywa otwarty godzinami, więc liczby
+odświeżają się same **co pięć minut** i tylko wtedy, gdy karta jest widoczna;
+pogoda i tak ma w procesie głównym pamięć podręczną na 15 minut.
 
 Źródło poczty to adres http(s) zwracający JSON. Rozpoznawane pola (polskie
 i angielskie nazwy równoważne): `nieprzeczytane`/`unread` — licznik,

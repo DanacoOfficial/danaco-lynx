@@ -533,6 +533,16 @@
 
   // Pulpit personalizowany: widzety i wlasne kafle konta aktywnego.
   rysujPulpit().catch(() => { /* brak mostu - pulpit po prostu sie nie pokaze */ });
+
+  // Pulpit bywa otwarty godzinami, wiec liczby (pogoda, nieprzeczytane) same
+  // sie odswiezaja co pieć minut. Pogoda i tak ma wlasna pamiec podreczna
+  // w procesie glownym, wiec to nie znaczy pieciu zapytan na godzinę wiecej.
+  const ODSTEP_ODSWIEZENIA_MS = 5 * 60 * 1000;
+  let budzikPulpitu = setInterval(() => {
+    if (document.visibilityState === 'hidden') return;
+    rysujPulpit().catch(() => { /* jak wyzej */ });
+  }, ODSTEP_ODSWIEZENIA_MS);
+  window.addEventListener('pagehide', () => { clearInterval(budzikPulpitu); budzikPulpitu = null; });
 </script>
 </body>
 </html>
