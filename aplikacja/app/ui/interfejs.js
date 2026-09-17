@@ -427,6 +427,15 @@ function renderujPasekZakladek(lista) {
       zd.preventDefault();
       pokazMenuKontekstowe([
         { nazwa: 'Otwórz w nowej karcie', akcja: () => window.lynx.nowaKarta(z.url) },
+        { nazwa: 'Otwórz w widoku dzielonym', akcja: async () => {
+          window.lynx.podzial(await window.lynx.nowaKarta(z.url, { wTle: true }));
+        } },
+        { nazwa: 'Kopiuj adres zakładki', akcja: async () => {
+          await window.lynx.kopiujTekst(z.url || '');
+          powiadom('Skopiowano adres zakładki');
+        } },
+        { rozdzielnik: true },
+        { nazwa: 'Menedżer zakładek', akcja: () => window.lynx.nowaKarta('lynx://zakladki') },
         { nazwa: 'Usuń zakładkę', akcja: () => window.lynx.usunZakladke(z.id) },
       ], zd.clientX, zd.clientY);
     });
@@ -464,6 +473,23 @@ function renderujPasekZakladek(lista) {
     wierszZakladek.appendChild(przycisk);
   }
 }
+
+// Prawy przycisk na pustym miejscu paska zakladek - tam, gdzie operator
+// odruchowo szuka "dodaj te strone".
+wierszZakladek.addEventListener('contextmenu', (zd) => {
+  if (zd.target !== wierszZakladek) return; // menu wpisu ma pierwszenstwo
+  zd.preventDefault();
+  pokazMenuKontekstowe([
+    { nazwa: 'Dodaj tę stronę do zakładek', akcja: async () => {
+      if (!kartaAktywna || !kartaAktywna.url) return;
+      await window.lynx.dodajZakladke(kartaAktywna.url, kartaAktywna.tytul || kartaAktywna.url);
+      powiadom('Dodano zakładkę');
+    } },
+    { nazwa: 'Menedżer zakładek', akcja: () => window.lynx.nowaKarta('lynx://zakladki') },
+    { rozdzielnik: true },
+    { nazwa: 'Ukryj pasek zakładek', akcja: () => window.lynx.zapiszUstawienia({ paskaZakladek: false }) },
+  ], zd.clientX, zd.clientY);
+});
 
 function skrocTytul(tekst) {
   tekst = String(tekst || '');
@@ -1428,6 +1454,24 @@ function rozmiarCzytelnie(bajty) {
   return (b / 1024 / 1024).toFixed(1) + ' MB';
 }
 
+/** Naglowki, ktorych nie wynosimy do schowka razem z poleceniem curl. */
+const NAGLOWKI_POUFNE = ['cookie', 'authorization', 'proxy-authorization'];
+
+/**
+ * Zadanie jako polecenie curl: z metoda i naglowkami, ktore strona wyslala.
+ * Ciasteczka i naglowki uwierzytelniajace zostaja - schowek widzi caly system,
+ * a zgloszenie awarii nie potrzebuje sesji Operatora.
+ */
+function curlZZadania(z) {
+  const czesci = ["curl -i -X " + (z.metoda || 'GET')];
+  for (const [nazwa, wartosc] of Object.entries(z.naglowkiZadania || {})) {
+    if (NAGLOWKI_POUFNE.includes(String(nazwa).toLowerCase())) continue;
+    czesci.push("-H '" + nazwa + ': ' + String(wartosc).replace(/'/g, "'\\''") + "'");
+  }
+  czesci.push("'" + z.url + "'");
+  return czesci.join(' ');
+}
+
 async function rysujSiec() {
   const [zadania, suma] = await Promise.all([
     window.lynx.siec.lista(), window.lynx.siec.podsumowanie(),
@@ -1459,8 +1503,27 @@ async function rysujSiec() {
     // Klikniecie wiersza kopiuje zapytanie jako polecenie curl - gotowe do
     // wklejenia w terminalu przy zglaszaniu awarii uslugi.
     tr.addEventListener('click', async () => {
-      await window.lynx.kopiujTekst("curl -i -X " + (z.metoda || 'GET') + " '" + z.url + "'");
+      await window.lynx.kopiujTekst(curlZZadania(z));
       powiadom('Skopiowano polecenie curl');
+    });
+    // Prawy przycisk: to, po co dotad trzeba bylo otwierac pelne DevTools.
+    tr.addEventListener('contextmenu', (zd) => {
+      zd.preventDefault();
+      pokazMenuKontekstowe([
+        { nazwa: 'Kopiuj adres żądania',
+          akcja: async () => { await window.lynx.kopiujTekst(z.url); powiadom('Skopiowano adres'); } },
+        { nazwa: 'Kopiuj jako curl',
+          akcja: async () => { await window.lynx.kopiujTekst(curlZZadania(z)); powiadom('Skopiowano polecenie curl'); } },
+        { rozdzielnik: true },
+        { nazwa: 'Otwórz żądanie w nowej karcie',
+          akcja: () => window.lynx.nowaKarta(z.url) },
+        { nazwa: 'Pokaż tylko ten host', akcja: () => {
+          let host = z.url;
+          try { host = new URL(z.url).host; } catch { /* adres bez hosta zostaje caly */ }
+          konsolaFiltr.value = host;
+          rysujSiec();
+        } },
+      ], zd.clientX, zd.clientY);
     });
     // Podwojne klikniecie rozwija naglowki - bez tego jedyna droga do nich
     // byly pelne DevTools.

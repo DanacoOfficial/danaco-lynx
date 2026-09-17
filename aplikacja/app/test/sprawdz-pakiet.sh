@@ -48,7 +48,7 @@ if [ -n "$DEB" ] && [ -f "$DEB" ]; then
 fi
 
 for SKRYPT in przeglad-narzedzi.py uchwyt-podzialu.py kafle-pulpitu.py \
-             poczta-pulpitu.py spis-nawigacji.py \
+             poczta-pulpitu.py spis-nawigacji.py siec-menu.py menu-zakladek.py \
              przeglad-stron.py audyt-konsoli-stron.py; do
   echo "== $SKRYPT"
   if ! LYNX_PORT="$PORT" python3 -u "$KATALOG/app/test/$SKRYPT" | tail -3; then
