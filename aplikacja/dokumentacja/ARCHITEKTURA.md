@@ -548,6 +548,13 @@ stałą (`SZEROKOSC_KART_PIONOWO`) i nie liczy już wiersza kart do wysokości
 paska górnego — obie liczby muszą pozostać zgodne, tak samo jak wysokości
 wierszy w `WYSOKOSCI`.
 
+### Spis nawigacji pod strzałkami
+
+Prawy przycisk na strzałce wstecz albo w przód otwiera spis ostatnich pozycji
+nawigacji bieżącej karty (do dwunastu w każdą stronę, `karty.historiaNawigacji`).
+Wybór skacze wprost pod wskazany wpis (`navigationHistory.goToIndex`), więc
+cofnięcie o pięć stron to jeden ruch, a nie pięć kliknięć.
+
 ### Widok dzielony
 
 Druga karta obok aktywnej (`Ctrl+Alt+S`). Układ przełącza `Ctrl+Alt+D` albo
