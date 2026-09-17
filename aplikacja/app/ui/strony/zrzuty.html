@@ -14,6 +14,8 @@
       <p class="podtytul">Pliki zapisane z przeglądarki. Leżą w katalogu profilu, w podkatalogu <code>zrzuty</code>.</p>
     </div>
     <div class="naglowek-akcje">
+      <input id="szukaj" type="search" placeholder="Filtruj po tytule lub adresie…"
+        aria-label="Filtruj zrzuty" style="width:min(320px,60vw)">
       <span class="drobne">Nowy zrzut: <kbd>Ctrl+Shift+S</kbd> · wydruk do PDF: <kbd>Ctrl+P</kbd></span>
     </div>
   </div>
@@ -26,9 +28,22 @@
   const el = (id) => document.getElementById(id);
 
   async function wczytaj() {
-    const pozycje = await most.zrzutyLista();
+    const wszystkie = await most.zrzutyLista();
+    // Filtr po tytule i adresie - katalog zrzutow rosnie szybciej niz reszta.
+    const fraza = (el('szukaj').value || '').trim().toLowerCase();
+    const pozycje = fraza
+      ? wszystkie.filter((z) => ((z.tytul || '') + ' ' + (z.nazwa || '') + ' ' + (z.url || ''))
+          .toLowerCase().includes(fraza))
+      : wszystkie;
     const lista = el('lista');
     lista.textContent = '';
+    if (fraza && !pozycje.length) {
+      const li = document.createElement('li');
+      li.className = 'drobne';
+      li.textContent = 'Żaden plik nie pasuje do „' + fraza + '".';
+      lista.appendChild(li);
+      return;
+    }
     if (!pozycje.length) {
       const li = document.createElement('li');
       li.className = 'drobne';
@@ -79,6 +94,7 @@
     }
   }
 
+  el('szukaj').addEventListener('input', wczytaj);
   wczytaj();
 </script>
 </body>

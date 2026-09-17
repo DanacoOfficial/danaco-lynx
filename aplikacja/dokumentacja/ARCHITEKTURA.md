@@ -855,7 +855,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://czytnik` | tryb czytnika: skalowanie tekstu, zapis do notatek i listy |
 | `lynx://notatki` | notatnik z etykietami + lista do przeczytania |
 | `lynx://przestrzenie` | przestrzenie robocze |
-| `lynx://zrzuty` | zrzuty ekranu i wydruki PDF |
+| `lynx://zrzuty` | zrzuty ekranu i wydruki PDF; filtr po tytule i adresie |
 | `lynx://tarcza` | tarcza prywatności: liczby, własne domeny, wyjątki |
 | `lynx://uprawnienia` | decyzje uprawnień per witryna |
 | `lynx://dane-witryn` | spis witryn trzymających ciasteczka i magazyny, usuwanie per witryna |
