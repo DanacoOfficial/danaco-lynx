@@ -318,6 +318,26 @@ export class PanelAI {
         setTimeout(() => { kopiuj.textContent = 'Kopiuj'; }, 1500);
       });
       wezel.appendChild(kopiuj);
+
+      // Odpowiedz warta zachowania idzie do notatnika razem z adresem strony,
+      // z ktorej powstala - inaczej zostaje tylko w watku panelu.
+      const doNotatek = document.createElement('button');
+      doNotatek.className = 'kopiuj-odpowiedz';
+      doNotatek.type = 'button';
+      doNotatek.textContent = 'Do notatek';
+      doNotatek.title = 'Zapisz odpowiedź jako notatkę';
+      doNotatek.addEventListener('click', async () => {
+        const wynik = await window.lynx.notatki.dodaj({
+          tytul: 'Danaco AI — ' + new Date().toLocaleString('pl-PL'),
+          tresc: wpis.tekst || '',
+          etykiety: ['ai'],
+          // Adres biezacej karty: pole adresu powloki jest jego wiernym odbiciem.
+          url: (document.getElementById('pole-adresu') || {}).value || '',
+        });
+        doNotatek.textContent = wynik && wynik.id ? 'Zapisano' : 'Nie udało się';
+        setTimeout(() => { doNotatek.textContent = 'Do notatek'; }, 1500);
+      });
+      wezel.appendChild(doNotatek);
     }
 
     if (wpis.rola !== 'systemowa') {

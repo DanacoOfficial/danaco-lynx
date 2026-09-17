@@ -736,6 +736,14 @@ zmiennej) nie. Badany jest tekst HTML, atrybuty `title`, `aria-label`
 i `placeholder` oraz napisy w skryptach zawierające spację — pojedyncze słowo
 bez spacji to zwykle identyfikator, nie zdanie.
 
+### Odpowiedź modelu prosto do notatnika
+
+Pod każdą odpowiedzią panelu AI stoją dwa przyciski: **Kopiuj** (tekst z wpisu,
+nie z DOM — sformatowany węzeł gubi znaki końca linii) i **Do notatek**, który
+zakłada notatkę z etykietą `ai`, adresem bieżącej strony i znacznikiem czasu
+w tytule. Bez tego odpowiedź zostawała wyłącznie w wątku panelu i ginęła przy
+„Nowej rozmowie".
+
 ### Podpowiedzi omniboksu znają otwarte karty
 
 Do podpowiedzi (strony `lynx://`, zakładki, historia, skrót wyszukiwarki)
