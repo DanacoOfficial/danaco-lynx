@@ -189,7 +189,10 @@ pierwsza karta; przypięte i prywatne zostają nietknięte).
 
 `menu-strony.js` buduje menu z tego, w co Operator kliknął. Odsyłacz: otwarcie
 w nowej karcie, **w widoku dzielonym**, w karcie prywatnej, skopiowanie adresu,
-otwarcie w domyślnej przeglądarce. Obraz: otwarcie, skopiowanie adresu, zapis.
+**dodanie odsyłacza do zakładek**, **odłożenie na listę do przeczytania**
+(obie pozycje biorą tytuł z treści odsyłacza i meldują, gdy adres już tam jest),
+otwarcie w domyślnej przeglądarce. Obraz: otwarcie, **skopiowanie obrazu do
+schowka**, skopiowanie adresu, zapis.
 Pole edycyjne: komplet operacji schowka. Zawsze: nawigacja, odświeżenie,
 skopiowanie adresu strony, **dodanie lub zdjęcie zakładki**, **zrzut strony**,
 **zapis strony na dysk** (kompletny HTML, `Ctrl+S`), **wydruk do PDF**,
@@ -1009,6 +1012,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
+| `app/test/menu-strony.test.js` | 7 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści | sam Node |
 | `app/test/przeglad-narzedzi.py` | 99 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu, znacznik powiększenia jako przycisk powrotu do 100%, zamykanie duplikatów kart | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 9 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zmiana kolejności przeciąganiem, zdjęcie kafla | przegladarka z portem CDP |
 | `app/test/zgloszenie-pobrania.py` | 6 sprawdzeń zgłoszenia końca pobierania: nasłuch listy, wejścia mostu w plik i katalog, treść zgłoszenia z trzema wejściami, trwałość do rozstrzygnięcia, zamknięcie po wyborze | przeglądarka z portem CDP |

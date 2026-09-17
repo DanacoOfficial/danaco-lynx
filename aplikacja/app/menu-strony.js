@@ -8,6 +8,7 @@ const { Menu, MenuItem, clipboard, shell } = require('electron');
 
 const ustawienia = require('./ustawienia');
 const notatki = require('./notatki');
+const zakladki = require('./zakladki');
 const { dziennik } = require('./dziennik');
 
 const dz = dziennik('menu-strony');
@@ -52,6 +53,23 @@ function podepnij(wc, akcje) {
         label: 'Kopiuj adres odsyłacza',
         click: () => clipboard.writeText(dane.linkURL),
       });
+      // Odsylacz da sie odlozyc na pozniej bez otwierania go w karcie:
+      // zakladka dla rzeczy stalych, lista do przeczytania dla jednorazowych.
+      dodaj({
+        label: 'Dodaj odsyłacz do zakładek',
+        click: () => {
+          const ok = zakladki.dodaj(dane.linkURL, dane.linkText || dane.linkURL);
+          akcje.powiadom(ok ? 'Dodano zakładkę.' : 'Ten adres jest już w zakładkach.');
+        },
+      });
+      dodaj({
+        label: 'Dodaj do listy do przeczytania',
+        click: () => {
+          const p = notatki.dodajDoCzytania(dane.linkURL, dane.linkText || dane.linkURL);
+          akcje.powiadom(p ? 'Dodano do listy do przeczytania.'
+            : 'Ten adres jest już na liście do przeczytania.');
+        },
+      });
       dodaj({
         label: 'Otwórz w domyślnej przeglądarce',
         click: () => { if (/^https?:/i.test(dane.linkURL)) shell.openExternal(dane.linkURL); },
@@ -65,6 +83,7 @@ function podepnij(wc, akcje) {
         label: 'Otwórz obraz w nowej karcie',
         click: () => akcje.nowaKarta(dane.srcURL),
       });
+      dodaj({ label: 'Kopiuj obraz', role: 'copyImage' });
       dodaj({
         label: 'Kopiuj adres obrazu',
         click: () => clipboard.writeText(dane.srcURL),

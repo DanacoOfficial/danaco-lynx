@@ -156,7 +156,7 @@ Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
 `dokumentacja/WDROZENIE-0.2.0.md`.
 
-Weryfikacja (17.09.2026): `npm test` — 10 zestawów, `przeglad-narzedzi.py` 99/0,
+Weryfikacja (17.09.2026): `npm test` — 11 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
 `uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 6/0,

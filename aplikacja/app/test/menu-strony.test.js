@@ -1,0 +1,137 @@
+// Test menu podrecznego strony BEZ Electrona: atrapa Menu zbiera pozycje,
+// zeby dalo sie sprawdzic, co operator dostaje pod prawym przyciskiem.
+// Menu ma zalezec wylacznie od tego, w co kliknal - odsylacz, obraz,
+// zaznaczenie - a pozycje zapisujace odsylacz maja siegac do modulow.
+'use strict';
+const assert = require('node:assert/strict');
+const Module = require('node:module');
+
+const pozycje = [];
+class AtrapaMenu {
+  constructor() { this.wlasne = []; }
+  append(p) { this.wlasne.push(p.opcje); pozycje.push(p.opcje); }
+  popup() { }
+}
+class AtrapaPozycja {
+  constructor(opcje) { this.opcje = opcje; }
+}
+
+const idElectron = require.resolve('electron');
+require.cache[idElectron] = new Module(idElectron);
+require.cache[idElectron].exports = {
+  Menu: AtrapaMenu,
+  MenuItem: AtrapaPozycja,
+  clipboard: { writeText() {} },
+  shell: { openExternal() {} },
+  app: { getPath: () => '/var/tmp' },
+};
+
+const menuStrony = require('../menu-strony');
+const zakladki = require('../zakladki');
+const notatki = require('../notatki');
+
+let zaliczone = 0;
+function test(nazwa, funkcja) {
+  try {
+    funkcja();
+    zaliczone += 1;
+    console.log('  OK   ' + nazwa);
+  } catch (blad) {
+    console.error('  BLAD ' + nazwa + ': ' + blad.message);
+    process.exitCode = 1;
+  }
+}
+
+/** Atrapa tresci karty: podpina sluchacza i pozwala wywolac menu. */
+function atrapaKarty() {
+  let sluchacz = null;
+  return {
+    on(_nazwa, f) { sluchacz = f; },
+    getURL: () => 'https://przyklad.pl/strona',
+    navigationHistory: { canGoBack: () => false, canGoForward: () => false },
+    reload() {}, print() {}, inspectElement() {}, downloadURL() {},
+    wywolaj(dane) { pozycje.length = 0; sluchacz({}, dane); return pozycje; },
+  };
+}
+
+const meldunki = [];
+const akcje = {
+  nowaKarta: () => 1,
+  doAI() {},
+  powiadom: (t) => meldunki.push(t),
+};
+
+function etykiety(dane) {
+  const wc = atrapaKarty();
+  menuStrony.podepnij(wc, akcje);
+  return wc.wywolaj(dane).map((o) => o.label).filter(Boolean);
+}
+
+function pozycjaPo(dane, etykieta) {
+  const wc = atrapaKarty();
+  menuStrony.podepnij(wc, akcje);
+  return wc.wywolaj(dane).find((o) => o.label === etykieta);
+}
+
+const PUSTE = { selectionText: '', editFlags: {} };
+const ODSYLACZ = { ...PUSTE, linkURL: 'https://przyklad.pl/akt', linkText: 'Akt prawny' };
+const OBRAZ = { ...PUSTE, mediaType: 'image', srcURL: 'https://przyklad.pl/o.png' };
+
+test('bez odsylacza nie ma pozycji odsylacza', () => {
+  const e = etykiety(PUSTE);
+  assert.ok(!e.includes('Dodaj odsyłacz do zakładek'));
+  assert.ok(e.includes('Kopiuj adres strony'));
+});
+
+test('odsylacz daje zakladke i liste do przeczytania', () => {
+  const e = etykiety(ODSYLACZ);
+  assert.ok(e.includes('Dodaj odsyłacz do zakładek'));
+  assert.ok(e.includes('Dodaj do listy do przeczytania'));
+});
+
+test('obraz daje kopiowanie obrazu rola copyImage', () => {
+  const p = pozycjaPo(OBRAZ, 'Kopiuj obraz');
+  assert.equal(p.role, 'copyImage');
+});
+
+test('zakladka odsylacza bierze tytul z tresci odsylacza', () => {
+  const zapisane = [];
+  const stare = zakladki.dodaj;
+  zakladki.dodaj = (url, tytul) => { zapisane.push([url, tytul]); return true; };
+  meldunki.length = 0;
+  pozycjaPo(ODSYLACZ, 'Dodaj odsyłacz do zakładek').click();
+  zakladki.dodaj = stare;
+  assert.deepEqual(zapisane, [['https://przyklad.pl/akt', 'Akt prawny']]);
+  assert.match(meldunki[0], /Dodano zakładkę/);
+});
+
+test('powtorna zakladka melduje, ze adres juz jest', () => {
+  const stare = zakladki.dodaj;
+  zakladki.dodaj = () => false;
+  meldunki.length = 0;
+  pozycjaPo(ODSYLACZ, 'Dodaj odsyłacz do zakładek').click();
+  zakladki.dodaj = stare;
+  assert.match(meldunki[0], /już w zakładkach/);
+});
+
+test('lista do przeczytania dostaje adres odsylacza', () => {
+  const zapisane = [];
+  const stare = notatki.dodajDoCzytania;
+  notatki.dodajDoCzytania = (url, tytul) => { zapisane.push([url, tytul]); return { id: 'x' }; };
+  meldunki.length = 0;
+  pozycjaPo(ODSYLACZ, 'Dodaj do listy do przeczytania').click();
+  notatki.dodajDoCzytania = stare;
+  assert.deepEqual(zapisane, [['https://przyklad.pl/akt', 'Akt prawny']]);
+  assert.match(meldunki[0], /do przeczytania/);
+});
+
+test('odsylacz bez tresci ma w tytule wlasny adres', () => {
+  const zapisane = [];
+  const stare = zakladki.dodaj;
+  zakladki.dodaj = (url, tytul) => { zapisane.push(tytul); return true; };
+  pozycjaPo({ ...PUSTE, linkURL: 'https://przyklad.pl/akt' }, 'Dodaj odsyłacz do zakładek').click();
+  zakladki.dodaj = stare;
+  assert.deepEqual(zapisane, ['https://przyklad.pl/akt']);
+});
+
+console.log('\nmenu-strony.test.js: ' + zaliczone + ' sprawdzen OK');
