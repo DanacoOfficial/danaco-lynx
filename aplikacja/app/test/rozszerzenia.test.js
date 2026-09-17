@@ -119,6 +119,40 @@ const zrodlo = utworzWtyczke(baza, 'zrodlo-wtyczka', { name: 'Moja Wtyczka', ver
   ok('zaladuj rozpakowane: kopia do userData + walidacja manifestu');
 }
 
+// --- 4b. Instalacja z archiwum .zip i .crx (naglowek Cr24 przed ZIP-em)
+{
+  const { spawnSync } = require('node:child_process');
+  const zrodlo = utworzWtyczke(baza, 'do-spakowania',
+    { manifest_version: 3, name: 'Wtyczka Z Archiwum', version: '1.0.0' });
+  const zip = path.join(baza, 'wtyczka.zip');
+  // Archiwum robi python3 (-m zipfile): w systemie bywa bez programu `zip`.
+  const pakowanie = spawnSync('python3',
+    ['-m', 'zipfile', '-c', zip, path.join(zrodlo, 'manifest.json')]);
+  if (pakowanie.error || pakowanie.status !== 0) {
+    console.log('  --   brak python3 -m zipfile, pomijam instalacje z archiwum');
+  } else {
+    const w = await R.zainstalujZPliku(zip);
+    assert.equal(w.ok, true, 'instalacja z .zip: ' + (w.blad || ''));
+    assert.equal(w.wpis.nazwa, 'Wtyczka Z Archiwum');
+
+    // CRX3: 'Cr24' + wersja + dlugosc naglowka + naglowek + ZIP.
+    const dane = fs.readFileSync(zip);
+    const naglowek = Buffer.alloc(8);
+    naglowek.write('Cr24', 0, 'latin1');
+    naglowek.writeUInt32LE(3, 4);
+    const dlugosc = Buffer.alloc(4);
+    dlugosc.writeUInt32LE(5, 0);
+    const crx = path.join(baza, 'wtyczka.crx');
+    fs.writeFileSync(crx, Buffer.concat([naglowek, dlugosc, Buffer.alloc(5), dane]));
+    const w2 = await R.zainstalujZPliku(crx);
+    assert.equal(w2.ok, true, 'instalacja z .crx: ' + (w2.blad || ''));
+
+    const w3 = await R.zainstalujZPliku(path.join(baza, 'nie-ma-takiego.zip'));
+    assert.equal(w3.ok, false);
+    ok('instalacja z archiwum: .zip, .crx z naglowkiem Cr24, brak pliku');
+  }
+}
+
 // --- 5. Usuwanie: uzytkownika (kasuje pliki) vs wbudowana (tylko wylacza)
 {
   const uzytk = R.lista().find((x) => x.nazwa === 'Moja Wtyczka');

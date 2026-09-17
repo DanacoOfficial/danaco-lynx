@@ -19,8 +19,9 @@ const PLIK_TOKENU = path.join(__dirname, '..', '..', 'ai', 'konfiguracja', 'toke
  * na sztywno - sekret w kodzie wyciekal razem z kazdym wydaniem (audyt 16.09.2026).
  */
 function _token(u) {
+  // Tylko `aiToken`: `rdzenToken` nalezy do innej uslugi (eadmin-core, port 8790)
+  // i wyslany tutaj konczyl sie odmowa uwierzytelnienia.
   if (typeof u.aiToken === 'string' && u.aiToken.trim()) return u.aiToken.trim();
-  if (typeof u.rdzenToken === 'string' && u.rdzenToken.trim()) return u.rdzenToken.trim();
   const zmienna = String(process.env.LYNX_AI_TOKEN || '').trim();
   if (zmienna) return zmienna;
   try {

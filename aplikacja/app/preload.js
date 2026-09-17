@@ -45,6 +45,12 @@ contextBridge.exposeInMainWorld('lynx', {
     stan: () => ipcRenderer.invoke('narzedzia:stan'),
     inspekcja: (x, y) => ipcRenderer.invoke('narzedzia:inspekcja', x, y),
   },
+  // Uslugi Grupy Danaco: dostepnosc rdzeni i witryn (takze dla przegladu).
+  uslugi: {
+    spis: () => ipcRenderer.invoke('uslugi:spis'),
+    stan: () => ipcRenderer.invoke('uslugi:stan'),
+  },
+
   // Rozszerzenia: powloka pokazuje ich przyciski akcji na pasku narzedzi.
   rozszerzenia: {
     lista: () => ipcRenderer.invoke('rozsz:lista'),

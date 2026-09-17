@@ -3,7 +3,9 @@
 'use strict';
 
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { session } = require('electron');
 
 let ChromeExtensions = null;
@@ -349,6 +351,59 @@ async function zaladujRozpakowane(zrodlo) {
   return { ok: true, wpis: lista().find((x) => x.sciezka === cel) };
 }
 
+/**
+ * Instaluje rozszerzenie z pliku `.zip` albo `.crx`. CRX to naglowek Cr24
+ * plus zwykly ZIP - naglowek jest odcinany, bo Electron nie instaluje CRX.
+ * Rozpakowanie idzie przez systemowe `unzip`; bez niego wraca jasny komunikat,
+ * a nie milcząca porażka.
+ */
+async function zainstalujZPliku(sciezkaPliku) {
+  const plik = String(sciezkaPliku || '');
+  if (!plik || !fs.existsSync(plik) || !fs.statSync(plik).isFile()) {
+    return { ok: false, blad: 'Wskazana ścieżka nie jest plikiem.' };
+  }
+  const tymczasowy = fs.mkdtempSync(path.join(os.tmpdir(), 'lynx-rozsz-'));
+  let zip = plik;
+  try {
+    const dane = fs.readFileSync(plik);
+    if (dane.length > 16 && dane.subarray(0, 4).toString('latin1') === 'Cr24') {
+      // CRX3: wersja (4 B), dlugosc naglowka (4 B), naglowek, potem ZIP.
+      const wersja = dane.readUInt32LE(4);
+      let poczatek;
+      if (wersja === 3) poczatek = 12 + dane.readUInt32LE(8);
+      else poczatek = 16 + dane.readUInt32LE(8) + dane.readUInt32LE(12); // CRX2
+      if (!(poczatek > 0 && poczatek < dane.length)) {
+        return { ok: false, blad: 'Plik CRX ma nierozpoznany nagłówek.' };
+      }
+      zip = path.join(tymczasowy, 'pakiet.zip');
+      fs.writeFileSync(zip, dane.subarray(poczatek));
+    }
+    const cel = path.join(tymczasowy, 'rozpakowane');
+    fs.mkdirSync(cel, { recursive: true });
+    const wynik = spawnSync('unzip', ['-qq', '-o', zip, '-d', cel], { timeout: 60000 });
+    if (wynik.error && wynik.error.code === 'ENOENT') {
+      return { ok: false, blad: 'Brak programu „unzip" - rozpakuj archiwum ręcznie'
+        + ' i użyj „Załaduj rozpakowane".' };
+    }
+    if (wynik.status !== 0) {
+      return { ok: false, blad: 'Rozpakowanie nie powiodło się (unzip: '
+        + String(wynik.status) + ').' };
+    }
+    // Archiwa bywaja zapakowane z jednym katalogiem w korzeniu.
+    let zrodlo = cel;
+    if (!fs.existsSync(path.join(cel, 'manifest.json'))) {
+      const wnetrze = _podkatalogi(cel);
+      const zManifestem = wnetrze.find((k) => fs.existsSync(path.join(k, 'manifest.json')));
+      if (zManifestem) zrodlo = zManifestem;
+    }
+    return await zaladujRozpakowane(zrodlo);
+  } catch (blad) {
+    return { ok: false, blad: 'Instalacja z pliku nie powiodła się: ' + blad.message };
+  } finally {
+    try { fs.rmSync(tymczasowy, { recursive: true, force: true }); } catch { /* katalog tymczasowy */ }
+  }
+}
+
 module.exports = {
   inicjuj,
   zaladujStartowe,
@@ -359,6 +414,7 @@ module.exports = {
   wylacz,
   usun,
   zaladujRozpakowane,
+  zainstalujZPliku,
   // Zachowana zgodnosc wsteczna (stary punkt wejscia z main.js):
   zaladujWszystkie: zaladujStartowe,
 };

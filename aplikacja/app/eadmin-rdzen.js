@@ -44,6 +44,25 @@ const DOMYSLNE_ADRESY = materialTls(null)
   ? ['wss://10.66.0.1:8790', 'wss://127.0.0.1:8790']
   : ['ws://10.66.0.1:8790', 'ws://127.0.0.1:8790'];
 
+/** Gdzie eadmin-core trzyma token domyslny na tej samej maszynie. */
+const PLIK_TOKENU_RDZENIA = path.join(__dirname, '..', '..', '..',
+  'danaco-hub', 'eadmin-core', 'konfiguracja', 'token');
+
+/**
+ * Token rdzenia eAdmin: ustawienie Operatora, zmienna srodowiskowa, plik uslugi.
+ * W pakiecie nie ma zadnego sekretu wpisanego na sztywno (audyt 16.09.2026).
+ */
+function _tokenRdzenia(u) {
+  if (typeof u.rdzenToken === 'string' && u.rdzenToken.trim()) return u.rdzenToken.trim();
+  const zmienna = String(process.env.LYNX_RDZEN_TOKEN || '').trim();
+  if (zmienna) return zmienna;
+  try {
+    const zPliku = fs.readFileSync(PLIK_TOKENU_RDZENIA, 'utf8').trim();
+    if (zPliku) return zPliku;
+  } catch { /* usluga na innej maszynie albo brak praw do pliku */ }
+  return '';
+}
+
 class KlientRdzenia {
   /**
    * @param {() => object} pobierzUstawienia  synchroniczny odczyt ustawien
@@ -188,7 +207,7 @@ class KlientRdzenia {
 
   _naOtwarcie() {
     const u = this._pobierzUstawienia() || {};
-    const token = typeof u.rdzenToken === 'string' ? u.rdzenToken : '';
+    const token = _tokenRdzenia(u);
     this._wyslijRamke({ typ: 'uwierzytelnij', token });
     this._uruchomPing();
   }

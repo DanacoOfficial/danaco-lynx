@@ -65,6 +65,7 @@
   <header>
     <h1><strong>Danaco</strong> Lynx — Rozszerzenia Chrome</h1>
     <button class="glowny" id="zaladuj">Załaduj rozpakowane…</button>
+    <button id="zainstaluj-plik">Zainstaluj z archiwum (.zip, .crx)…</button>
   </header>
   <main>
     <div class="info">
@@ -187,6 +188,17 @@
       }
       for (const w of lista) listaEl.appendChild(karta(w));
     }
+
+    // Archiwum ze sklepu albo od dostawcy: CRX ma naglowek Cr24 przed ZIP-em,
+    // proces glowny odcina go sam.
+    el('zainstaluj-plik').addEventListener('click', async () => {
+      if (!api.rozszZainstalujZPliku) return;
+      const wynik = await api.rozszZainstalujZPliku();
+      if (wynik && wynik.anulowano) return;
+      if (wynik && wynik.ok) komunikat('');
+      else if (wynik && wynik.blad) komunikat('Błąd: ' + wynik.blad);
+      odswiez();
+    });
 
     el('zaladuj').addEventListener('click', async () => {
       if (!api.rozszZaladujRozpakowane) return;

@@ -910,6 +910,19 @@ function zarejestrujIpc() {
     return { ok: true, adres };
   });
   ipcMain.handle('rozsz:usun', (_zd, sciezka) => rozszerzenia.usun(String(sciezka || '')));
+  // Instalacja z archiwum: .zip albo .crx pobrany ze sklepu.
+  ipcMain.handle('rozsz:zainstaluj-z-pliku', async () => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const wybor = await dialog.showOpenDialog(okno, {
+      title: 'Wybierz archiwum rozszerzenia (.zip albo .crx)',
+      properties: ['openFile'],
+      filters: [{ name: 'Rozszerzenie', extensions: ['zip', 'crx'] }],
+    });
+    if (wybor.canceled || !wybor.filePaths || !wybor.filePaths[0]) {
+      return { ok: false, anulowano: true };
+    }
+    return rozszerzenia.zainstalujZPliku(wybor.filePaths[0]);
+  });
   ipcMain.handle('rozsz:zaladuj-rozpakowane', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const wybor = await dialog.showOpenDialog(okno, {

@@ -49,7 +49,8 @@ const DOMYSLNE = {
   // Rdzen e-Administratora - zgodnosc wsteczna
   rdzenUrl: 'ws://10.66.0.1:8790',
   rdzenUrlZapasowy: 'ws://127.0.0.1:8790',
-  rdzenToken: '***USUNIETO-P11***',
+  // Bez wartosci domyslnej: sekret nie jedzie w pakiecie wydania.
+  rdzenToken: '',
 
   jezykRozpoznawania: 'pl-PL',  // Web Speech API (sterowanie glosem)
 

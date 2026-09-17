@@ -432,6 +432,22 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Token rdzenia AI bez sekretu w pakiecie ---
+    # Gdy usluga AI dziala, przegladarka musi sie z nia zlaczyc samym plikiem
+    # tokenu uslugi - w ustawieniach nie ma zadnego tokenu domyslnego.
+    stan_ai = ocen(ui, "window.lynx.ai.stanPolaczenia().then(s => JSON.stringify("
+                       "{stan: s.stan, nazwa: s.powitanie && s.powitanie.nazwa}))")
+    usluga_ai = 'true' == str(ocen(ui, "window.lynx.uslugi.stan().then(l => String("
+                                       "l.some(u => u.id === 'ai' && u.stan === 'dostepna')))"))
+    if usluga_ai:
+        sprawdz('rdzen AI laczy sie bez tokenu w pakiecie',
+                '"stan":"online"' in str(stan_ai), stan_ai)
+    else:
+        print('  --   usluga AI nie dziala, pomijam sprawdzenie tokenu')
+    sprawdz('ustawienia nie zawieraja tokenu domyslnego',
+            ocen(ui, "window.lynx.pobierzUstawienia().then(u => "
+                     "String(!u.aiToken && !u.rdzenToken))") == 'true')
+
     # --- Subskrypcja listy tarczy ---
     wbudowane = ocen(ui, "window.lynx.tarcza.stan().then(s => s.liczbaDomen)")
     zly = ocen(ui, "window.lynx.tarcza.aktualizujListe('ftp://przyklad.test/l.txt')"

@@ -252,6 +252,12 @@ zapisywany w dzienniku jako ostrzeżenie z instrukcją, a nie cichą odmową
 połączenia. Wcześniej `ustawienia.js` miał token operatora jako wartość
 domyślną, więc każde wydanie rozdawało działający sekret (audyt 16.09.2026).
 
+Token rdzenia e-Administratora (`rdzenToken`, port 8790) jest rozstrzygany
+osobno i **nigdy nie jest wysyłany do rdzenia AI**: ustawienie Operatora,
+zmienna `LYNX_RDZEN_TOKEN`, plik `danaco-hub/eadmin-core/konfiguracja/token`.
+To dwie różne usługi z własnymi sekretami — wysłanie tokenu eAdmina do usługi AI
+kończy się odmową uwierzytelnienia i stanem `offline` panelu.
+
 Kanał do rdzenia idzie po `ws://` bez TLS **świadomie**: usługa nasłuchuje
 wyłącznie na `127.0.0.1` i na adresie WireGuard `10.66.0.1`, a `0.0.0.0` jest
 twardo odrzucane w `serwer.py`. Ruch nie opuszcza pętli zwrotnej ani tunelu.
@@ -696,6 +702,14 @@ w `lista()`. `adresStrony(sciezka, rodzaj)` składa z tego adres
 rysuje po jednym przycisku na pasku narzędzi w `#akcje-rozszerzen` dla każdego
 załadowanego rozszerzenia z oknem akcji. Wcześniej rozszerzenie dawało się
 wyłącznie włączyć i wyłączyć (audyt 16.09.2026).
+
+**Instalacja z archiwum.** Obok „Załaduj rozpakowane…" strona ma „Zainstaluj
+z archiwum (.zip, .crx)". CRX to nagłówek `Cr24` (wersja 2 i 3) przed zwykłym
+ZIP-em — `zainstalujZPliku()` odcina nagłówek, rozpakowuje archiwum systemowym
+`unzip` do katalogu tymczasowego, schodzi do jedynego podkatalogu, jeśli
+`manifest.json` nie leży w korzeniu, i przekazuje wynik do
+`zaladujRozpakowane()`. Brak `unzip` w systemie kończy się komunikatem
+z instrukcją, nie milczeniem; katalog tymczasowy jest sprzątany zawsze.
 
 ## 6. Strony wewnętrzne
 
