@@ -250,6 +250,28 @@ class MenedzerKart {
     return this.nowaKarta(wpis.url);
   }
 
+  /**
+   * Spis kosza dla strony startowej i palety: adres, tytul i czas zamkniecia.
+   * Sam kosz zostaje nietkniety - to tylko podglad.
+   */
+  spisKosza(ile) {
+    const limit = Math.min(POJEMNOSC_KOSZA, Math.max(1, Number(ile) || 8));
+    return this.kosz.slice(0, limit).map((w) => ({
+      url: String(w.url || ''),
+      tytul: String(w.tytul || w.url || '').slice(0, 160),
+      czas: w.czas || 0,
+    }));
+  }
+
+  /** Przywraca wskazana karte z kosza (klikniecie w kafel na pulpicie). */
+  przywrocZKosza(url) {
+    const adres = String(url || '');
+    const i = this.kosz.findIndex((w) => w.url === adres);
+    if (i < 0) return null;
+    const [wpis] = this.kosz.splice(i, 1);
+    return this.nowaKarta(wpis.url);
+  }
+
   /** Otwiera kopie wskazanej karty. */
   duplikuj(id) {
     const karta = this.karty.get(id);

@@ -218,6 +218,11 @@
       </form>
     </section>
 
+    <section id="sekcja-kosz" class="ukryty">
+      <h2>Ostatnio zamknięte</h2>
+      <div class="kafle" id="kafle-kosz"></div>
+    </section>
+
     <section id="sekcja-zakladki">
       <h2>Zakładki</h2>
       <div class="kafle" id="kafle-zakladki"></div>
@@ -583,6 +588,24 @@
     rysujPulpit();
   });
 
+  // Ostatnio zamkniete karty: kosz powloki widziany ze strony startowej.
+  // Klikniecie otwiera kartę i zdejmuje wpis z kosza, zeby nie zostawal duch.
+  async function rysujKosz() {
+    if (!most.koszSpis) return;
+    const spis = await most.koszSpis(8);
+    const cel = el('kafle-kosz');
+    cel.textContent = '';
+    for (const w of spis || []) {
+      const przycisk = kafel(w.tytul, w.url);
+      przycisk.addEventListener('click', async (zd) => {
+        zd.preventDefault();
+        await most.koszPrzywroc(w.url);
+      }, { capture: true });
+      cel.appendChild(przycisk);
+    }
+    el('sekcja-kosz').classList.toggle('ukryty', !(spis && spis.length));
+  }
+
   // --- Kafle ---
   function kafel(nazwa, adres) {
     const przycisk = document.createElement('button');
@@ -699,6 +722,7 @@
 
   // Pulpit personalizowany: widzety i wlasne kafle konta aktywnego.
   rysujPulpit().catch(() => { /* brak mostu - pulpit po prostu sie nie pokaze */ });
+  rysujKosz().catch(() => { /* starsza powloka bez kosza w moscie */ });
 
   // Pulpit bywa otwarty godzinami, wiec liczby (pogoda, nieprzeczytane) same
   // sie odswiezaja co pieć minut. Pogoda i tak ma wlasna pamiec podreczna
