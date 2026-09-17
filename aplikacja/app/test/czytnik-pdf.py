@@ -100,10 +100,17 @@ def main():
     sprawdz('czytnik PDF ma wlasny cel debugowania', bool(adres), adres)
 
     if adres:
-        p = polacz(adres)
-        rodzaj = ocen(p, "document.contentType || (document.querySelector('embed')"
-                         " && document.querySelector('embed').type) || ''")
-        p.zamknij()
+        # Czytnik sklada sie z kilku dokumentow i chwile po otwarciu celem
+        # bywa jeszcze pusty wrapper - stad odpytywanie w petli.
+        rodzaj = ''
+        for _ in range(10):
+            p = polacz(adres)
+            rodzaj = ocen(p, "document.contentType + ' ' + [...document.querySelectorAll('embed')]"
+                             ".map(e => e.type).join(' ') + ' ' + location.href")
+            p.zamknij()
+            if 'pdf' in str(rodzaj).lower():
+                break
+            time.sleep(0.5)
         sprawdz('dokument karty to application/pdf', 'pdf' in str(rodzaj).lower(), rodzaj)
 
     pobrane = ocen(ui, "window.lynx.listaPobieran()"
