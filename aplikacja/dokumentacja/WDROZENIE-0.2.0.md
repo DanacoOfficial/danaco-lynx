@@ -81,12 +81,12 @@ po `ws://` na łączu WireGuard nie wymagają żadnego działania.
 
 ### 2.3. Pakiety na stronę pobrań
 
-**Nowsze pakiety `20260917i`** (AppImage, deb, instalator Windows) są zbudowane
+**Nowsze pakiety `20260917j`** (AppImage, deb, instalator Windows) są zbudowane
 i sprawdzone na *zbudowanym* pakiecie jednym poleceniem `app/test/sprawdz-pakiet.sh`
-— przegląd narzędzi 94/0, przeglądy funkcji (uchwyt podziału, spis nawigacji,
+— przegląd narzędzi 99/0, przeglądy funkcji (uchwyt podziału, spis nawigacji,
 menu sieci i zakładek, kafle i skrzynka pulpitu), przegląd stron 23/23, audyt
 konsoli bez uwag. Leżą w
-`/srv/danaco/danaco-lynx/aplikacja/wydania` razem z `SHA256SUMS-20260917i.txt`,
+`/srv/danaco/danaco-lynx/aplikacja/wydania` razem z `SHA256SUMS-20260917j.txt`,
 ale **nie są jeszcze opublikowane** na `hub.danaco-core.pl/wydania/` — publikacja
 czeka na decyzję Operatora. Niosą konta z personalizacją, pulpit z integracjami,
 menu podręczne z zapisem strony, rozszerzenia z przyciskiem akcji i instalacją
@@ -104,7 +104,9 @@ omniboksu z notatek i listy do przeczytania oraz naprawę osieroconej grupy,
 która potrafiła zapętlić przerysowanie paska kart. Wydanie `20260917i` dokłada
 zapis historii do arkusza CSV, zapis rozmowy Danaco AI jako notatki, powrót do
 100% kliknięciem w znacznik powiększenia oraz poprawiony kontrast etykiety
-nieaktywnego toru AI.
+nieaktywnego toru AI. Wydanie `20260917j` dokłada zamykanie duplikatów kart
+z menu podręcznego i palety poleceń oraz audyt dostępności powłoki w siedmiu
+stanach w zestawie sprawdzeń pakietu.
 
 Wydanie opublikowane dziś to nadal `20260916m` — leży w tym samym katalogu
 razem z `SHA256SUMS-20260916m.txt` i jest widoczne na `hub.danaco-core.pl/wydania/`:
