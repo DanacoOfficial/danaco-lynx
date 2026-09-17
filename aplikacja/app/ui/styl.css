@@ -631,7 +631,9 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   border: 1px solid transparent;
   border-radius: var(--dn-r-sm);
   font-size: var(--dn-fs-xs);
-  color: var(--dn-tekst-3);
+  /* Etykieta toru ma 11 px, wiec prog WCAG to 4.5:1 - tekst-3 schodzil na
+     4.07:1 na tle panelu (audyt 17.09.2026). */
+  color: var(--dn-tekst-2);
   overflow: hidden;
 }
 .konto-tor:hover { background: var(--dn-hover); }
