@@ -253,6 +253,14 @@ niesie pole `prywatne`, a strona pobrań dopisuje przy nim wprost, że zniknie
 z listy. Wcześniej sesja prywatna nie miała żadnej obsługi pobierania
 (audyt 16.09.2026).
 
+### Kopiowanie hasła ze schowkiem, który się czyści
+
+`lynx://hasla` ma przy każdym wpisie „Kopiuj hasło". Hasło idzie do schowka
+przez proces główny (`hasla:kopiuj`), a po **30 sekundach** schowek jest
+czyszczony — ale tylko wtedy, gdy wciąż zawiera dokładnie to hasło: jeśli
+w międzyczasie ktoś skopiował co innego, nie ruszamy jego pracy. Bez tego
+hasło zostawałoby w schowku do końca sesji systemowej.
+
 ### Przywrócenie ustawień domyślnych
 
 `lynx://ustawienia` ma przycisk „Przywróć domyślne" (z potwierdzeniem).

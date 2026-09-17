@@ -59,6 +59,8 @@ const WYSOKOSCI = {
   zwarta: { kart: 32, adresu: 38, zakladek: 26 },
 };
 const SZEROKOSC_PANELU = 400; // panel Danaco AI (px)
+/** Po tylu milisekundach czyscimy skopiowane haslo ze schowka. */
+const CZAS_SCHOWKA_MS = 30000;
 const WYSOKOSC_KONSOLI = 260; // dok konsoli i inspekcji (px)
 const SZEROKOSC_KART_PIONOWO = 240; // kolumna kart przy pasku pionowym (px)
 /** Odstep sprawdzania kart do uspienia. */
@@ -890,6 +892,20 @@ function zarejestrujIpc() {
     if (!info) return false;
     clipboard.writeText(info.url);
     return true;
+  });
+
+  // Kopiowanie hasla: schowek czysci sie sam po CZAS_SCHOWKA_MS, o ile nikt
+  // nie wstawil tam w miedzyczasie czegos innego. Bez tego haslo zostawaloby
+  // w schowku do konca sesji systemowej.
+  ipcMain.handle('hasla:kopiuj', (_zd, id) => {
+    const wynik = hasla.pobierzHaslo(String(id || ''));
+    if (!wynik.ok) return { ok: false, blad: wynik.blad };
+    clipboard.writeText(wynik.haslo);
+    const zapisane = wynik.haslo;
+    setTimeout(() => {
+      if (clipboard.readText() === zapisane) clipboard.clear();
+    }, CZAS_SCHOWKA_MS);
+    return { ok: true, sekundy: Math.round(CZAS_SCHOWKA_MS / 1000) };
   });
 
   ipcMain.handle('schowek:zapisz', (_zd, tekst) => {

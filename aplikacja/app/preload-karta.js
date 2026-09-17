@@ -23,7 +23,7 @@ const ZAKRESY = {
   pobierania: ['pobieraniaLista', 'pobieraniaPauza', 'pobieraniaWznow', 'pobieraniaAnuluj',
     'pobieraniaOtworzFolder', 'pobieraniaOtworzPlik', 'pobieraniaUsun', 'pobieraniaWyczysc',
     'naPobierania'],
-  hasla: ['haslaStan', 'haslaLista', 'haslaPobierz', 'haslaGeneruj', 'haslaUsun', 'haslaZapisz'],
+  hasla: ['haslaStan', 'haslaLista', 'haslaPobierz', 'haslaKopiuj', 'haslaGeneruj', 'haslaUsun', 'haslaZapisz'],
   rozszerzenia: ['rozszLista', 'rozszStanWarstwy', 'rozszWlacz', 'rozszWylacz', 'rozszUsun',
     'rozszZaladujRozpakowane', 'rozszOtworz', 'rozszZainstalujZPliku'],
   certyfikaty: ['dodajWyjatekCert', 'certLista', 'certUsun'],
@@ -172,6 +172,7 @@ if (window.location.protocol === 'lynx:') {
     // Menedzer hasel (lynx://hasla)
     haslaStan: () => ipcRenderer.invoke('hasla:stan'),
     haslaLista: () => ipcRenderer.invoke('hasla:lista'),
+    haslaKopiuj: (id) => ipcRenderer.invoke('hasla:kopiuj', id),
     haslaPobierz: (id) => ipcRenderer.invoke('hasla:pobierz', id),
     haslaGeneruj: (dlugosc, opcje) => ipcRenderer.invoke('hasla:generuj', dlugosc, opcje),
     haslaZapisz: (wpis) => ipcRenderer.invoke('hasla:zapisz', wpis),

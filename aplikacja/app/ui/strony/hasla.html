@@ -176,6 +176,19 @@
         if (r && r.ok) { ha.textContent = r.haslo; ha.dataset.jawne = '1'; pokaz.textContent = 'Ukryj'; }
         else komunikat('Nie można odczytać: ' + ((r && r.blad) || '?'), true);
       });
+      // Kopiowanie hasla do schowka: proces glowny czysci schowek po 30 s,
+      // zeby haslo nie zostawalo tam do konca sesji systemowej.
+      const kopiuj = document.createElement('button'); kopiuj.textContent = 'Kopiuj hasło';
+      kopiuj.addEventListener('click', async () => {
+        const r = await api.haslaKopiuj(w.id);
+        if (r && r.ok) {
+          kopiuj.textContent = 'Skopiowano (' + r.sekundy + ' s)';
+          setTimeout(() => { kopiuj.textContent = 'Kopiuj hasło'; }, 2500);
+        } else {
+          komunikat('Nie można skopiować: ' + ((r && r.blad) || '?'), true);
+        }
+      });
+
       const edytuj = document.createElement('button'); edytuj.textContent = 'Edytuj';
       edytuj.addEventListener('click', async () => {
         el('f-domena').value = w.domena; el('f-login').value = w.login;
@@ -188,7 +201,7 @@
         if (!confirm('Usunąć zapisane dane dla ' + w.domena + ' (' + (w.login || 'bez loginu') + ')?')) return;
         await api.haslaUsun(w.id); odswiez();
       });
-      akcje.append(pokaz, edytuj, usun);
+      akcje.append(pokaz, kopiuj, edytuj, usun);
       box.append(dane, akcje);
       return box;
     }
