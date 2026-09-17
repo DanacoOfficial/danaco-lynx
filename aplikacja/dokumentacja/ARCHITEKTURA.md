@@ -836,16 +836,16 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 
 | Plik | Zakres | Wymaga |
 |---|---|---|
-| `app/test/rdzen.test.js` | 41 sprawdzeń: magazyn, ustawienia, grupy, przestrzenie, notatki, tarcza (atrapa sesji), uprawnienia (atrapa handlerów), kolejka klienta AI | sam Node |
+| `app/test/rdzen.test.js` | 44 sprawdzenia: magazyn, ustawienia, grupy, przestrzenie, notatki, tarcza (atrapa sesji), uprawnienia (atrapa handlerów), kolejka klienta AI | sam Node |
 | `app/test/hasla.test.js` | 7 sprawdzeń: szyfrowanie, CRUD, generator, dopasowanie domen, odmowa zapisu bez szyfrowania | atrapa Electrona |
 | `app/test/zakladki-pliki.test.js` | 6 sprawdzeń: import z pliku Chrome (zagnieżdżenia, encje, odrzucenie `ftp:`), brak duplikatów przy powtórce, eksport i obieg w drugą stronę, czytelny błąd dla obcego pliku | sam Node |
-| `app/test/pobierania.test.js` | 7 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu | atrapy `DownloadItem` i sesji |
+| `app/test/pobierania.test.js` | 8 sprawdzeń: automatyczna ścieżka zapisu, stan `przerwane`, dane wznowienia mimo braku `done`, obie drogi wznowienia, anulowanie ręczne kontra zamknięcie programu, pobranie z karty prywatnej bez śladu w historii | atrapy `DownloadItem` i sesji |
 | `app/test/mieszana-tresc.test.js` | 11 sprawdzeń: filtr nasłuchu, dokument główny po http pomijany, treść bierna i aktywna, pierwszeństwo aktywnej, brak duplikatów hostów, rozdział kart, czyszczenie przy nawigacji, zdarzenie bez karty, adres nie do rozebrania | atrapa sesji |
 | `app/test/karty.test.js` | 7 sprawdzeń menedżera kart na atrapie `WebContentsView`: kolejność paska i przypinanie, kosz, układ podziału (proporcja, poziomy, zamiana), panel narzędzi dzielący obszar, bufor konsoli w obu kształtach zdarzenia, blokada wiersza poleceń na `lynx://`, odtworzenie sesji i przełączenie kontekstu | atrapa Electrona |
-| `app/test/rozszerzenia.test.js` | 5 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie | atrapa Electrona |
+| `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 57 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 79 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
