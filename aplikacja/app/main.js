@@ -4,6 +4,7 @@
 'use strict';
 
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const {
   app,
   BaseWindow,
@@ -305,6 +306,28 @@ function rozglosZakladki() {
 /** Przelacza zakladke dla aktywnej karty (skrot Ctrl+D / gwiazdka). */
 /** Otwiera karty z sesji poprzedniego uruchomienia (menu i paleta). */
 /** Drukowanie na drukarce systemowej - okno wyboru pokazuje Chromium. */
+/**
+ * Otwiera plik z dysku w nowej karcie. Omniboks schematu `file:` nie
+ * przepuszcza (wklejony adres moze byc cudzy), ale plik wskazany przez
+ * Operatora w oknie systemowym to jego wlasna decyzja - stad osobna droga.
+ */
+async function otworzPlikZDysku() {
+  if (!okno || !karty) return { ok: false };
+  const wybor = await dialog.showOpenDialog(okno, {
+    title: 'Otwórz plik w karcie',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Strony i dokumenty', extensions: ['html', 'htm', 'pdf', 'txt', 'md', 'json', 'xml', 'svg'] },
+      { name: 'Obrazy', extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'] },
+      { name: 'Wszystkie pliki', extensions: ['*'] },
+    ],
+  });
+  if (wybor.canceled || !wybor.filePaths.length) return { ok: false, anulowano: true };
+  const adres = pathToFileURL(wybor.filePaths[0]).href;
+  karty.nowaKarta(adres);
+  return { ok: true, adres };
+}
+
 function drukujAktywna() {
   const wc = karty && karty.aktywnaTresc();
   if (!wc) return;
@@ -550,6 +573,11 @@ function zbudujMenu() {
           label: 'Nowa karta prywatna',
           accelerator: 'CmdOrCtrl+Shift+P',
           click: () => karty && karty.nowaKarta('lynx://start', { prywatna: true }),
+        },
+        {
+          label: 'Otwórz plik…',
+          accelerator: 'CmdOrCtrl+O',
+          click: () => otworzPlikZDysku(),
         },
         { label: 'Zamknij kartę', accelerator: 'CmdOrCtrl+W', click: () => karty && karty.zamknijAktywna() },
         {
@@ -823,6 +851,7 @@ function zarejestrujIpc() {
     return wynik;
   });
   ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
+  ipcMain.handle('karta:otworz-plik', () => otworzPlikZDysku());
   ipcMain.handle('karta:podzial-stan', () => (karty ? karty.stanPodzialu() : null));
   ipcMain.handle('karta:podzial-przeciagaj', (_zd, wlacz) => (
     wlacz ? zacznijPrzeciaganiePodzialu() : (zakonczPrzeciaganiePodzialu(), false)));

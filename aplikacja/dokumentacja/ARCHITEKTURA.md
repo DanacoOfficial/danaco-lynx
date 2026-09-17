@@ -218,6 +218,12 @@ i etykietą „wycinek".
 pozostałe → wyszukiwarka (6 do wyboru, w tym Danaco LEX). Schematy `file:`,
 `data:`, `javascript:` są odrzucane.
 
+Plik z dysku otwiera się **inną drogą**: `Ctrl+O`, pozycja „Otwórz plik…"
+w menu Plik albo wpis palety poleceń otwierają okno systemowe, a wybrany plik
+trafia do nowej karty jako `file://` (`main.js:otworzPlikZDysku`). Wklejony
+adres `file:` dalej jest odrzucany — różnica jest w tym, kto wskazał plik:
+Operator w oknie wyboru, a nie cudza treść w schowku.
+
 **Skróty wyszukiwarek** (`ustawienia.js:rozpoznajSkrot`): pierwsze słowo frazy
 może wskazać wyszukiwarkę z pominięciem domyślnej — `lex`, `g`, `dd`, `b`,
 `br`, `sp`. „lex podatek VAT" idzie prosto do Danaco LEX.

@@ -1120,6 +1120,7 @@ const POLECENIA = [
   { grupa: 'karty', nazwa: 'Przypnij bieżącą kartę', akcja: () => kartaAktywna && window.lynx.przypnijKarte(kartaAktywna.id) },
   { grupa: 'karty', nazwa: 'Wycisz bieżącą kartę', akcja: () => kartaAktywna && window.lynx.wyciszKarte(kartaAktywna.id) },
   { grupa: 'karty', nazwa: 'Widok dzielony', akcja: () => window.lynx.podzial(null) },
+  { grupa: 'karty', nazwa: 'Otwórz plik z dysku', akcja: () => window.lynx.otworzPlik() },
   { grupa: 'strona', nazwa: 'Kopiuj adres strony', akcja: async () => { await window.lynx.kopiujAdres(); powiadom('Adres skopiowany.'); } },
   { grupa: 'strona', nazwa: 'Zrzut całej strony', akcja: async () => { const w = await window.lynx.zrzuty.wykonaj({ pelna: true }); powiadom(w.ok ? 'Zapisano zrzut.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
   { grupa: 'strona', nazwa: 'Zapisz stronę do PDF', akcja: async () => { const w = await window.lynx.zrzuty.pdf(); powiadom(w.ok ? 'Zapisano PDF.' : w.blad, w.ok ? 'sukces' : 'blad'); } },

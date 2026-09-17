@@ -40,6 +40,7 @@ contextBridge.exposeInMainWorld('lynx', {
   podzialUklad: (uklad) => ipcRenderer.invoke('karta:podzial-uklad', uklad),
   podzialProporcja: (udzial) => ipcRenderer.invoke('karta:podzial-proporcja', udzial),
   podzialZamien: () => ipcRenderer.invoke('karta:podzial-zamien'),
+  otworzPlik: () => ipcRenderer.invoke('karta:otworz-plik'),
   podzialStan: () => ipcRenderer.invoke('karta:podzial-stan'),
   podzialPrzeciagaj: (wlacz) => ipcRenderer.invoke('karta:podzial-przeciagaj', wlacz),
   naUchwytPodzialu: (funkcja) => nasluch('ui:podzial-uchwyt', funkcja),
