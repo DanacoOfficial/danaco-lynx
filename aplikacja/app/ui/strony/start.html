@@ -159,6 +159,13 @@
       background: none; border: 0;
     }
     button.wiadomosc { cursor: pointer; }
+    .odswiez-skrzynke {
+      margin-top: 8px; padding: 2px 8px; font: inherit; font-size: 12px;
+      color: var(--dn-tekst-2); background: none; cursor: pointer;
+      border: 1px solid var(--dn-obrys); border-radius: var(--dn-promien-1);
+    }
+    .odswiez-skrzynke:hover { color: var(--dn-tekst); }
+    .odswiez-skrzynke:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }
     button.wiadomosc:hover .temat, button.wiadomosc:focus-visible .temat { color: var(--dn-tekst); }
     .widzet .wiadomosc .kto { color: var(--dn-tekst-2); }
     .widzet .wiadomosc.nowa .kto { font-weight: 600; color: var(--dn-tekst); }
@@ -345,7 +352,19 @@
         () => most.nawiguj(adres));
       pojemnik.appendChild(kafelek);
       if (p.zrodloPoczty) {
-        most.pulpitPoczta(p.zrodloPoczty).then((w) => {
+        // Caly pulpit odrysowuje sie sam co pieć minut, ale poczta przychodzi
+        // wtedy, kiedy chce - przycisk pyta zrodlo od razu, bez czekania
+        // na budzik i bez przeladowania strony.
+        const box = document.createElement('span');
+        box.className = 'wiadomosci';
+        const odswiez = document.createElement('button');
+        odswiez.type = 'button';
+        odswiez.className = 'odswiez-skrzynke';
+        odswiez.textContent = 'Odśwież';
+        odswiez.title = 'Odśwież skrzynkę';
+        kafelek.appendChild(odswiez);
+
+        const wypelnij = (w) => {
           if (!w) return;
           if (!w.ok) {
             if (!w.brakZrodla) kafelek.querySelector('.drobne').textContent = w.blad || 'skrzynka nie odpowiada';
@@ -355,9 +374,8 @@
           kafelek.querySelector('.drobne').textContent = w.tytul || adres;
           // Podglad naglowkow: nadawca i temat ostatnich wiadomosci.
           const lista = Array.isArray(w.wiadomosci) ? w.wiadomosci : [];
-          if (!lista.length) return;
-          const box = document.createElement('span');
-          box.className = 'wiadomosci';
+          box.textContent = '';
+          if (!lista.length) { box.remove(); return; }
           for (const m of lista) {
             // Wiadomosc z adresem otwiera sie wprost z pulpitu; bez adresu
             // zostaje samym naglowkiem, bo pusty przycisk myli.
@@ -377,11 +395,15 @@
             wiersz.appendChild(kto); wiersz.appendChild(temat);
             box.appendChild(wiersz);
           }
-          kafelek.appendChild(box);
+          kafelek.insertBefore(box, odswiez);
           if (w.adresSkrzynki) {
             kafelek.querySelector('.wejscie-widzetu').onclick = () => most.nawiguj(w.adresSkrzynki);
           }
-        });
+        };
+
+        const pobierz = () => most.pulpitPoczta(p.zrodloPoczty).then(wypelnij);
+        odswiez.addEventListener('click', pobierz);
+        pobierz();
       }
     }
 

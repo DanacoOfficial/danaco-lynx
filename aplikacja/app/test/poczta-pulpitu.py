@@ -81,9 +81,18 @@ ODPOWIEDZ = {
 }
 
 
+# Kolejne odpytanie zrodla ma pokazac nowy stan skrzynki - inaczej nie widac,
+# czy przycisk naprawde pyta, czy tylko przerysowuje to samo.
+zapytania = [0]
+
+
 class Obsluga(BaseHTTPRequestHandler):
     def do_GET(self):
-        tresc = json.dumps(ODPOWIEDZ).encode('utf-8')
+        zapytania[0] += 1
+        odpowiedz = dict(ODPOWIEDZ)
+        if zapytania[0] > 1:
+            odpowiedz['nieprzeczytane'] = 7
+        tresc = json.dumps(odpowiedz).encode('utf-8')
         self.send_response(200)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(tresc)))
@@ -128,6 +137,19 @@ def main():
             == 'https://mail.danaco-core.pl/wiadomosc/1')
     sprawdz('nieprzeczytana ma wyroznienie',
             ocen(start, "document.querySelectorAll('.wiadomosc.nowa').length") == 1)
+
+    sprawdz('kafel ma przycisk odswiezenia skrzynki',
+            ocen(start, "!!document.querySelector('.odswiez-skrzynke')") is True)
+    ocen(start, "document.querySelector('.odswiez-skrzynke').click()")
+    for _ in range(10):
+        time.sleep(0.4)
+        if '7 nieprzeczytanych' in str(ocen(start, "document.querySelector('.odswiez-skrzynke').closest('.widzet').querySelector('.glowna').textContent")):
+            break
+    sprawdz('odswiezenie pyta zrodlo jeszcze raz',
+            '7 nieprzeczytanych' in str(ocen(start, "document.querySelector('.odswiez-skrzynke').closest('.widzet').querySelector('.glowna').textContent")),
+            ocen(start, "document.querySelector('.odswiez-skrzynke').closest('.widzet').querySelector('.glowna').textContent"))
+    sprawdz('odswiezenie nie mnozy naglowkow',
+            ocen(start, "document.querySelectorAll('.wiadomosc').length") == 2)
 
     ocen(start, "window.lynxWewnetrzne.kontaAktywne().then(k =>"
                 " window.lynxWewnetrzne.kontaZmien(k.id,"
