@@ -91,6 +91,36 @@ def main():
             ocen(start, "window.lynxWewnetrzne.kontaAktywne()"
                         ".then(k => k.personalizacja.pulpit.kafle.some(p => p.nazwa === 'Proba kafla'))") is True)
 
+    # Kolejnosc: dokladamy drugi kafel i przeciagamy go przed pierwszy.
+    ocen(start, "(async () => {"
+                " document.getElementById('nowy-kafel-nazwa').value = 'Druga proba';"
+                " document.getElementById('nowy-kafel-adres').value = 'druga.test';"
+                " document.getElementById('dodaj-kafel').requestSubmit();"
+                " await new Promise(r => setTimeout(r, 900)); })()")
+    time.sleep(0.6)
+    kolejnosc = ocen(start, "[...document.querySelectorAll('#kafle-moje .kafel .nazwa')]"
+                            ".map(w => w.textContent).join('|')")
+    ocen(start, "(async () => {"
+                " const spis = [...document.querySelectorAll('#kafle-moje .moj')];"
+                " const a = spis[spis.length - 1], b = spis[spis.length - 2];"
+                " const dane = new DataTransfer();"
+                " dane.setData('text/plain', 'kafel:' + a.dataset.kafel);"
+                " b.dispatchEvent(new DragEvent('drop', { bubbles: true, dataTransfer: dane }));"
+                " await new Promise(r => setTimeout(r, 900)); })()")
+    time.sleep(0.6)
+    kolejnosc2 = ocen(start, "[...document.querySelectorAll('#kafle-moje .kafel .nazwa')]"
+                             ".map(w => w.textContent).join('|')")
+    sprawdz('przeciagniecie zmienia kolejnosc kafli', kolejnosc != kolejnosc2,
+            '%s -> %s' % (kolejnosc, kolejnosc2))
+    sprawdz('przeciagniecie nie gubi kafla',
+            len(str(kolejnosc).split('|')) == len(str(kolejnosc2).split('|')), kolejnosc2)
+    ocen(start, "(async () => {"
+                " const b = [...document.querySelectorAll('#kafle-moje .moj')]"
+                "   .find(m => m.querySelector('.kafel').title === 'https://druga.test');"
+                " b.querySelector('.zdejmij').click();"
+                " await new Promise(r => setTimeout(r, 900)); })()")
+    time.sleep(0.5)
+
     ocen(start, "(async () => {"
                 " const b = [...document.querySelectorAll('#kafle-moje .moj')]"
                 "   .find(m => m.querySelector('.kafel').title === 'https://przyklad.test');"

@@ -542,6 +542,28 @@
       rysujPulpit();
     });
     box.appendChild(zdejmij);
+
+    // Przeciaganie ustawia kolejnosc kafli - pulpit ma byc wlasny, a kolejnosc
+    // dodawania rzadko jest ta, ktorej Operator chce.
+    box.draggable = true;
+    box.dataset.kafel = String(numer);
+    box.addEventListener('dragstart', (zd) => {
+      zd.dataTransfer.setData('text/plain', 'kafel:' + numer);
+    });
+    box.addEventListener('dragover', (zd) => zd.preventDefault());
+    box.addEventListener('drop', async (zd) => {
+      zd.preventDefault();
+      const dane = String(zd.dataTransfer.getData('text/plain') || '');
+      if (!dane.startsWith('kafel:')) return;
+      const skad = Number(dane.slice(6));
+      if (!Number.isInteger(skad) || skad === numer) return;
+      const nowe = wszystkie.slice();
+      const [wpis] = nowe.splice(skad, 1);
+      nowe.splice(numer, 0, wpis);
+      await most.kontaZmien(idKonta, { personalizacja: { pulpit: { kafle: nowe } } });
+      rysujPulpit();
+    });
+
     return box;
   }
 
