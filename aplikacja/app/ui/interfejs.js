@@ -908,6 +908,10 @@ window.lynx.naPobierania((lista) => {
   // jedynym sladem konca pobierania bylo zgasniecie odznaki.
   for (const p of lista || []) {
     if (p.stan !== 'ukonczone' || zgloszonePobrania.has(p.id)) continue;
+    // Zbior nie moze rosnac bez konca przy dlugiej sesji - trzymamy ostatnie 200.
+    if (zgloszonePobrania.size >= 200) {
+      zgloszonePobrania.delete(zgloszonePobrania.values().next().value);
+    }
     zgloszonePobrania.add(p.id);
     zapytajWPowiadomieniu('Pobrano: ' + (p.nazwa || p.url || 'plik'), [
       { tekst: 'Otwórz', glowny: true, akcja: () => window.lynx.otworzPobranyPlik(p.id) },
