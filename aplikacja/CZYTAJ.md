@@ -159,7 +159,7 @@ nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze
 Weryfikacja (17.09.2026): `npm test` — 11 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
 `uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
-`menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,
+`menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0, `otwarcie-pliku.py` 7/0,
 audyt konsoli powłoki i 23 stron bez błędów i ostrzeżeń, audyt dostępności
 291 formantów bez usterki, audyt kontrastu 2634 węzłów na progu WCAG AA. Te same przeglądy przechodzi
 **zbudowany pakiet** (`wydania/…-20260917j.AppImage`) — sprawdzany jednym

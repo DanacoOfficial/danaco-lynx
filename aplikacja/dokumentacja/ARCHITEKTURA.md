@@ -222,7 +222,10 @@ Plik z dysku otwiera się **inną drogą**: `Ctrl+O`, pozycja „Otwórz plik…
 w menu Plik albo wpis palety poleceń otwierają okno systemowe, a wybrany plik
 trafia do nowej karty jako `file://` (`main.js:otworzPlikZDysku`). Wklejony
 adres `file:` dalej jest odrzucany — różnica jest w tym, kto wskazał plik:
-Operator w oknie wyboru, a nie cudza treść w schowku.
+Operator w oknie wyboru, a nie cudza treść w schowku. Tą samą drogą idzie
+**plik upuszczony na pasek powłoki** (do pięciu naraz): ścieżkę daje
+`webUtils.getPathForFile` w preloadzie, a proces główny i tak sprawdza, czy
+wskazuje istniejący plik — katalog ani byle ciąg do karty nie trafi.
 
 **Skróty wyszukiwarek** (`ustawienia.js:rozpoznajSkrot`): pierwsze słowo frazy
 może wskazać wyszukiwarkę z pominięciem domyślnej — `lex`, `g`, `dd`, `b`,
@@ -1037,12 +1040,13 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/menu-zakladek.py` | 6 sprawdzeń menu paska zakładek: pięć pozycji wpisu, kopiowanie adresu, osobne menu pustego miejsca, dodanie bieżącej strony, ukrycie paska | jw. |
 | `app/test/spis-nawigacji.py` | 6 sprawdzeń spisu nawigacji pod prawym przyciskiem strzałek: wpisy wstecz i w przód, menu z pozycjami, skok o kilka stron, odsiew indeksu spoza zakresu | przeglądarka z portem CDP |
 | `app/test/kalendarz-pulpitu.py` | 5 sprawdzeń kafla kalendarza na własnym źródle JSON (lokalny serwer w teście): licznik wydarzeń, tytuł, wejście w wydarzenie, odsiew adresu spoza `http(s)`, miejsce obok godziny | przeglądarka z portem CDP |
+| `app/test/otwarcie-pliku.py` | 7 sprawdzeń otwierania pliku z dysku: plik trafia do karty jako `file://`, karta dochodzi do paska, tytuł pochodzi z pliku, a nieistniejąca ścieżka, katalog i pusta ścieżka są odrzucane | przeglądarka z portem CDP |
 | `app/test/poczta-pulpitu.py` | 9 sprawdzeń podglądu skrzynki na własnym źródle JSON (lokalny serwer w teście): licznik nieprzeczytanych, nagłówki wiadomości, wejście w wiadomość, odsiew adresu spoza `http(s)`, wyróżnienie nieprzeczytanej, przycisk odświeżenia, ponowne odpytanie źródła i brak mnożenia nagłówków | przeglądarka z portem CDP |
 | `app/test/uchwyt-podzialu.py` | 9 sprawdzeń uchwytu widoku dzielonego: szczelina i jej szerokość, wędrówka uchwytu za proporcją, układ poziomy, obsługa klawiatury, start przeciągania, zniknięcie po zdjęciu podziału | jw. |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 99/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 9/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `podpowiedzi-omniboksu.py` 5/0, `zwijanie-grup.py` 7/0, `rozmowa-do-notatki.py` 6/0, `otwarcie-pliku.py` 7/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |

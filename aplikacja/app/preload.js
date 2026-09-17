@@ -4,7 +4,7 @@
 // wylacznie waska, jawnie zdefiniowana powierzchnie API.
 'use strict';
 
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 /** Rejestruje nasluch kanalu i zwraca funkcje odpinajaca. */
 function nasluch(kanal, funkcja) {
@@ -41,6 +41,12 @@ contextBridge.exposeInMainWorld('lynx', {
   podzialProporcja: (udzial) => ipcRenderer.invoke('karta:podzial-proporcja', udzial),
   podzialZamien: () => ipcRenderer.invoke('karta:podzial-zamien'),
   otworzPlik: () => ipcRenderer.invoke('karta:otworz-plik'),
+  // Sciezka upuszczonego pliku: w sandboxie `File.path` juz nie istnieje,
+  // wiec droge do dysku daje wylacznie webUtils procesu preload.
+  sciezkaUpuszczonego: (plik) => {
+    try { return webUtils.getPathForFile(plik) || ''; } catch { return ''; }
+  },
+  otworzSciezke: (sciezka) => ipcRenderer.invoke('karta:otworz-sciezke', sciezka),
   podzialStan: () => ipcRenderer.invoke('karta:podzial-stan'),
   podzialPrzeciagaj: (wlacz) => ipcRenderer.invoke('karta:podzial-przeciagaj', wlacz),
   naUchwytPodzialu: (funkcja) => nasluch('ui:podzial-uchwyt', funkcja),

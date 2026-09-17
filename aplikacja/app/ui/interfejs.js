@@ -22,6 +22,8 @@ const przyciskDalej = el('przycisk-dalej');
 const panelAI = el('panel-ai');
 const znacznikPowiekszenia = el('znacznik-powiekszenia');
 const paskiZnajdz = el('pasek-znajdz');
+/** Ile plikow naraz otwiera upuszczenie na pasek - reszta to pomylka. */
+const LIMIT_UPUSZCZONYCH = 5;
 
 let adresMaFokus = false;
 let karty = [];
@@ -717,6 +719,24 @@ el('przycisk-start').addEventListener('click', async () => {
   window.lynx.nawiguj(u.stronaStartowa || 'lynx://start');
 });
 el('przycisk-podzial').addEventListener('click', () => window.lynx.podzial(null));
+
+// Plik upuszczony na pasek powloki otwiera sie w nowej karcie. Obszar strony
+// nalezy do samej strony, wiec celem jest pasek - jedyne miejsce powloki,
+// ktore widzi upuszczenie.
+el('pasek-gorny').addEventListener('dragover', (zd) => {
+  if ([...(zd.dataTransfer.types || [])].includes('Files')) zd.preventDefault();
+});
+el('pasek-gorny').addEventListener('drop', async (zd) => {
+  const pliki = [...(zd.dataTransfer.files || [])];
+  if (!pliki.length) return;
+  zd.preventDefault();
+  for (const plik of pliki.slice(0, LIMIT_UPUSZCZONYCH)) {
+    const sciezka = window.lynx.sciezkaUpuszczonego(plik);
+    if (!sciezka) continue;
+    const wynik = await window.lynx.otworzSciezke(sciezka);
+    if (!wynik || !wynik.ok) powiadom((wynik && wynik.blad) || 'Nie udało się otworzyć pliku.', 'blad');
+  }
+});
 
 // Uchwyt podzialu: mysz przeciaga proporcje, strzalki zmieniaja ja z klawiatury.
 // Polozenie uchwytu podaje proces glowny, bo to on rozklada widoki kart.

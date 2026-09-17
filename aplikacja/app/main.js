@@ -328,6 +328,24 @@ async function otworzPlikZDysku() {
   return { ok: true, adres };
 }
 
+/**
+ * Otwiera w karcie plik upuszczony na pasek powloki. Sciezka pochodzi
+ * z upuszczenia, nie z tresci strony, ale i tak sprawdzamy, czy wskazuje
+ * istniejacy plik - katalog albo byle ciag nie ma prawa trafic do karty.
+ */
+function otworzSciezkeWKarcie(sciezka) {
+  const s = String(sciezka || '');
+  if (!s || !karty) return { ok: false, blad: 'Brak ścieżki pliku.' };
+  try {
+    if (!require('node:fs').statSync(s).isFile()) return { ok: false, blad: 'To nie jest plik.' };
+  } catch {
+    return { ok: false, blad: 'Nie ma takiego pliku.' };
+  }
+  const adres = pathToFileURL(s).href;
+  karty.nowaKarta(adres);
+  return { ok: true, adres };
+}
+
 function drukujAktywna() {
   const wc = karty && karty.aktywnaTresc();
   if (!wc) return;
@@ -852,6 +870,7 @@ function zarejestrujIpc() {
   });
   ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
   ipcMain.handle('karta:otworz-plik', () => otworzPlikZDysku());
+  ipcMain.handle('karta:otworz-sciezke', (_zd, sciezka) => otworzSciezkeWKarcie(sciezka));
   ipcMain.handle('karta:podzial-stan', () => (karty ? karty.stanPodzialu() : null));
   ipcMain.handle('karta:podzial-przeciagaj', (_zd, wlacz) => (
     wlacz ? zacznijPrzeciaganiePodzialu() : (zakonczPrzeciaganiePodzialu(), false)));
