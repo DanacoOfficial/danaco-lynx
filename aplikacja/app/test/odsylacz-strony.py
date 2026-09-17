@@ -92,7 +92,7 @@ def main():
             == '[Skróty](lynx://skroty)')
     sprawdz('nawiasy kwadratowe w tytule nie rozbijaja skladni',
             ocen(ui, "window.lynxPowloka.odsylacz('Wyrok [I CSK 1/20]', 'https://lex.test/1')")
-            == '[Wyrok  I CSK 1/20](https://lex.test/1)')
+            == '[Wyrok I CSK 1/20](https://lex.test/1)')
     sprawdz('brak tytulu zostawia sam adres w nawiasie',
             ocen(ui, "window.lynxPowloka.odsylacz('', 'https://lex.test/2')")
             == '[https://lex.test/2](https://lex.test/2)')

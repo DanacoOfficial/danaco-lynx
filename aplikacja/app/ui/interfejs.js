@@ -210,8 +210,22 @@ function renderujKarty(lista) {
  * Strona jako odsylacz Markdown: [tytul](adres). Nawiasy kwadratowe w tytule
  * rozbijaja skladnie, wiec zamieniamy je na odstep.
  */
+/**
+ * Wszystkie otwarte karty jako lista odsylaczy Markdown. Karty prywatne
+ * zostaja poza lista: ich adresy nie maja prawa wyjechac w schowku razem
+ * ze zwyklymi. Kolejnosc jest ta sama, co na pasku.
+ */
+function spisKartMarkdown(lista) {
+  return lista
+    .filter((k) => !k.prywatna && k.url)
+    .map((k) => '- ' + odsylaczMarkdown(k.tytul, k.url))
+    .join('\n');
+}
+
 function odsylaczMarkdown(tytul, url) {
-  const nazwa = String(tytul || url || '').replace(/[[\]]/g, ' ').trim();
+  // Biale znaki sklejamy w pojedyncza spacje: tytul z lamaniem wiersza
+  // rozbilby liste odsylaczy na dwa punkty.
+  const nazwa = String(tytul || url || '').replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim();
   return '[' + nazwa + '](' + String(url || '') + ')';
 }
 
@@ -1155,6 +1169,12 @@ const POLECENIA = [
   { grupa: 'karty', nazwa: 'Wycisz bieżącą kartę', akcja: () => kartaAktywna && window.lynx.wyciszKarte(kartaAktywna.id) },
   { grupa: 'karty', nazwa: 'Widok dzielony', akcja: () => window.lynx.podzial(null) },
   { grupa: 'karty', nazwa: 'Otwórz plik z dysku', akcja: () => window.lynx.otworzPlik() },
+  { grupa: 'karty', nazwa: 'Kopiuj wszystkie karty jako listę odsyłaczy', akcja: async () => {
+    const tekst = spisKartMarkdown(karty);
+    if (!tekst) { powiadom('Nie ma czego kopiować.', 'blad'); return; }
+    await window.lynx.kopiujTekst(tekst);
+    powiadom('Skopiowano odsyłaczy: ' + tekst.split('\n').length);
+  } },
   { grupa: 'strona', nazwa: 'Kopiuj adres strony', akcja: async () => { await window.lynx.kopiujAdres(); powiadom('Adres skopiowany.'); } },
   { grupa: 'strona', nazwa: 'Zrzut całej strony', akcja: async () => { const w = await window.lynx.zrzuty.wykonaj({ pelna: true }); powiadom(w.ok ? 'Zapisano zrzut.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
   { grupa: 'strona', nazwa: 'Zapisz stronę do PDF', akcja: async () => { const w = await window.lynx.zrzuty.pdf(); powiadom(w.ok ? 'Zapisano PDF.' : w.blad, w.ok ? 'sukces' : 'blad'); } },
@@ -1506,7 +1526,8 @@ function zapytajWPowiadomieniu(tekst, akcje) {
 // Powierzchnia powloki dla przegladu maszynowego: te same funkcje, ktorych
 // uzywaja pytania o uprawnienia i o zapis hasla. Nie daje zadnych uprawnien
 // ponad to, co ma juz kod powloki.
-window.lynxPowloka = { pytanie: zapytajWPowiadomieniu, powiadom, odsylacz: odsylaczMarkdown };
+window.lynxPowloka = { pytanie: zapytajWPowiadomieniu, powiadom, odsylacz: odsylaczMarkdown,
+  spisKart: spisKartMarkdown };
 
 // Propozycja zapisu danych logowania. Strona wyslala je po formularzu, ale NIC
 // nie jest zapisane, dopoki nie padnie zgoda tutaj - baner w samej stronie ginal
