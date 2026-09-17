@@ -58,8 +58,10 @@
           <textarea id="pole-tresc" placeholder="Treść notatki…"></textarea>
         </label>
         <p id="zrodlo-notatki" class="drobne"></p>
+        <p id="meldunek-pliku" class="drobne" role="status"></p>
         <div class="naglowek-akcje">
           <button id="zapisz" class="glowny">Zapisz</button>
+          <button id="do-pliku">Zapisz jako plik .md</button>
           <button id="usun" class="niebezpieczny">Usuń</button>
         </div>
       </div>
@@ -152,6 +154,7 @@
     el('pole-tresc').value = '';
     el('pole-etykiety').value = '';
     el('zrodlo-notatki').textContent = '';
+    el('meldunek-pliku').textContent = '';
     rysujListe();
     el('pole-tytul').focus();
   }
@@ -171,6 +174,16 @@
     else await most.notatkiDodaj(dane);
     czysc();
     await wczytaj(el('szukaj').value);
+  });
+
+  // Notatka ma dawac sie wyniesc z przegladarki: plik .md czyta sie i bez niej.
+  el('do-pliku').addEventListener('click', async () => {
+    const meldunek = el('meldunek-pliku');
+    if (!wybrana) { meldunek.textContent = 'Najpierw wybierz notatkę z listy.'; return; }
+    const w = await most.notatkiDoPliku(wybrana.id);
+    if (w && w.anulowano) { meldunek.textContent = ''; return; }
+    meldunek.textContent = w && w.ok ? 'Zapisano: ' + w.sciezka
+      : ((w && w.blad) || 'Nie udało się zapisać pliku.');
   });
 
   el('usun').addEventListener('click', async () => {

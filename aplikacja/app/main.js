@@ -1159,6 +1159,26 @@ function zarejestrujIpc() {
     }
   });
 
+  // Notatka do pliku .md - notatka ma dawac sie wyniesc z przegladarki,
+  // a Markdown czyta sie i bez niej.
+  ipcMain.handle('notatki:do-pliku', async (_zd, id) => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const dokument = notatki.doMarkdown(String(id || ''));
+    if (!dokument) return { ok: false, blad: 'Nie ma takiej notatki.' };
+    const wybor = await dialog.showSaveDialog(okno, {
+      title: 'Zapisz notatkę jako plik',
+      defaultPath: path.join(app.getPath('documents'), notatki.nazwaPliku(dokument.notatka.tytul)),
+      filters: [{ name: 'Dokument Markdown', extensions: ['md'] }],
+    });
+    if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
+    try {
+      require('node:fs').writeFileSync(wybor.filePath, dokument.tekst, 'utf8');
+      return { ok: true, sciezka: wybor.filePath };
+    } catch (blad) {
+      return { ok: false, blad: blad.message };
+    }
+  });
+
   // Zakladki
   ipcMain.handle('zakladki:lista', () => zakladki.lista());
   ipcMain.handle('zakladki:czy', (_zd, url) => zakladki.czyZakladka(String(url || '')));

@@ -350,7 +350,12 @@ odrzucany. Obsługa w `lynx://ustawienia`, sekcja „Dane przeglądania".
 ### Notatnik, lista do przeczytania, zrzuty
 
 `notatki.js` — notatki z etykietami i adresem źródła; tryb czytnika zapisuje
-artykuł jednym przyciskiem. Lista do przeczytania z oznaczaniem.
+artykuł jednym przyciskiem. Lista do przeczytania z oznaczaniem. Notatkę
+da się **wynieść z przeglądarki jako plik `.md`** (przycisk „Zapisz jako plik
+.md" w edytorze): nagłówek z tytułem, pod nim wiersz źródła, daty i etykiet,
+dalej nietknięta treść. Nazwa pliku powstaje z tytułu — bez znaków
+diakrytycznych i bez znaków, na które krzywi się którykolwiek system plików
+(`notatki.js:doMarkdown`, `notatki.js:nazwaPliku`).
 `zrzuty.js` — **zrzut całej strony**, nie tylko widocznego obszaru: `capturePage`
 łapie wyłącznie to, co widać w oknie, więc sięgamy po protokół debugowania
 Chromium i `Page.captureScreenshot` z `captureBeyondViewport` (zmierzone:
@@ -1032,6 +1037,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/dane.test.js` | 6 sprawdzeń przenosin profilu: eksport liczy konta, plik niesie personalizację, w pliku nie ma ciągu `token`, import melduje konta, wnosi personalizację i nie mnoży kont przy powtórce | sam Node |
 | `app/test/pulpit.test.js` | 10 sprawdzeń składania danych widżetów bez sieci (atrapa `electron.net`): prognoza godzinowa od najbliższej godziny, pominięcie pozycji bez liczby, limit czterech godzin, opis kodu pogody, odsiew adresu wiadomości spoza `http(s)`, limit pięciu wiadomości, a dla kalendarza: zastępnik pustego tytułu, odsiew adresu i limit pięciu wydarzeń | sam Node |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
+| `app/test/notatki.test.js` | 8 sprawdzeń zapisu notatki do pliku `.md`: nagłówek z tytułem, wiersz źródła i etykiet, nietknięta treść, brak pustego wiersza źródła, nieznane id bez dokumentu, nazwa pliku bez znaków diakrytycznych, nazwa zastępcza i przycięcie | sam Node |
 | `app/test/menu-strony.test.js` | 10 sprawdzeń menu podręcznego strony na atrapie Electrona: brak pozycji odsyłacza bez odsyłacza, zakładka i lista do przeczytania przy odsyłaczu, `copyImage` przy obrazie, tytuł z treści odsyłacza, meldunek o powtórce, adres w tytule przy odsyłaczu bez treści, tłumaczenie z trybem `tlumacz`, cytat z odsyłaczem do źródła | sam Node |
 | `app/test/przeglad-narzedzi.py` | 99 sprawdzeń: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu, znacznik powiększenia jako przycisk powrotu do 100%, zamykanie duplikatów kart | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 9 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zmiana kolejności przeciąganiem, zdjęcie kafla | przegladarka z portem CDP |

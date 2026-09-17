@@ -87,7 +87,38 @@ function usunZCzytania(id) {
   return true;
 }
 
+/**
+ * Notatka jako dokument Markdown: tytul naglowkiem, pod nim wiersz zrodla
+ * i etykiet, dalej sama tresc. Plik ma byc czytelny takze wtedy, gdy trafi
+ * do pisma albo do repozytorium kancelarii, wiec naglowek jest krotki.
+ */
+function doMarkdown(id) {
+  const n = magazyn.dane.notatki.find((x) => x.id === id);
+  if (!n) return null;
+  const wiersze = ['# ' + (n.tytul || 'Notatka'), ''];
+  const meta = [];
+  if (n.url) meta.push('Źródło: ' + n.url);
+  if (n.utworzona) meta.push('Utworzona: ' + n.utworzona.slice(0, 16).replace('T', ' '));
+  if (n.etykiety && n.etykiety.length) meta.push('Etykiety: ' + n.etykiety.join(', '));
+  if (meta.length) wiersze.push(meta.join('  \n'), '');
+  wiersze.push(String(n.tresc || ''), '');
+  return { notatka: n, tekst: wiersze.join('\n') };
+}
+
+/** Nazwa pliku z tytulu notatki: same znaki, ktore przezyja kazdy system. */
+function nazwaPliku(tytul) {
+  const czysty = String(tytul || 'notatka')
+    // Kreskowane l nie ma postaci rozlozonej, wiec normalizacja go nie zdejmie.
+    .replace(/ł/g, 'l').replace(/Ł/g, 'L')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .toLowerCase();
+  return (czysty || 'notatka') + '.md';
+}
+
 module.exports = {
-  inicjuj, lista, dodaj, zmien, usun,
+  inicjuj, lista, dodaj, zmien, usun, doMarkdown, nazwaPliku,
   listaCzytania, dodajDoCzytania, oznaczPrzeczytana, usunZCzytania,
 };
