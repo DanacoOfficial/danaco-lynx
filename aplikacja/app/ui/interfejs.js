@@ -188,6 +188,10 @@ function menuKarty(karta, x, y) {
     { nazwa: karta.przypieta ? 'Odepnij kartę' : 'Przypnij kartę',
       akcja: () => window.lynx.przypnijKarte(karta.id) },
     { nazwa: 'Duplikuj kartę', akcja: () => window.lynx.duplikujKarte(karta.id) },
+    { nazwa: 'Kopiuj adres karty', akcja: async () => {
+      await window.lynx.kopiujTekst(karta.url || '');
+      powiadom('Skopiowano adres karty');
+    } },
     { nazwa: karta.wyciszona ? 'Wyłącz wyciszenie' : 'Wycisz kartę',
       akcja: () => window.lynx.wyciszKarte(karta.id) },
     { nazwa: 'Uśpij kartę', akcja: () => window.lynx.uspijKarte(karta.id) },
