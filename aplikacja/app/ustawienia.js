@@ -26,12 +26,7 @@ const SKROTY_WYSZUKIWAREK = {
   lex: 'lex', l: 'lex',
 };
 
-/**
- * Wyszukiwarki wlasne Operatora: `[{klucz, nazwa, adres}]` w ustawieniach.
- * Klucz sluzy tez za skrot omniboksu, wiec musi byc krotki i literowy.
- * Adres jest przedrostkiem - fraza doklejana jest na koncu, jak przy
- * wyszukiwarkach wbudowanych.
- */
+/** Wyszukiwarki wlasne: klucz jest zarazem skrotem omniboksu, adres przedrostkiem. */
 function _wlasne() {
   const lista = Array.isArray(dane.wyszukiwarkiWlasne) ? dane.wyszukiwarkiWlasne : [];
   const wynik = {};
@@ -120,8 +115,6 @@ const KLUCZE_LOGICZNE = new Set([
 const KLUCZE_WYLICZENIOWE = {
   motyw: ['ciemny', 'jasny', 'systemowy'],
   gestoscInterfejsu: ['zwykla', 'zwarta'],
-  // `wyszukiwarkaKlucz` sprawdzany jest osobno, bo lista rosnie o wlasne
-  // wyszukiwarki Operatora.
 };
 
 let sciezkaPliku = null;
@@ -160,8 +153,7 @@ function zapisz(czesc) {
   if (!czesc || typeof czesc !== 'object') return pobierzWszystkie();
   for (const klucz of Object.keys(DOMYSLNE)) {
     if (!(klucz in czesc)) continue;
-    // Klucz wyszukiwarki ma wlasne sprawdzenie nizej (lista pelna z wlasnymi),
-    // wiec nie wolno go przepuscic ogolna galezia tekstowa.
+    // Klucz wyszukiwarki ma wlasne sprawdzenie nizej - lista rosnie o wlasne.
     if (klucz === 'wyszukiwarkaKlucz') continue;
     if (KLUCZE_LOGICZNE.has(klucz)) {
       dane[klucz] = Boolean(czesc[klucz]);
@@ -183,8 +175,7 @@ function zapisz(czesc) {
       dane[klucz] = czesc[klucz];
     }
   }
-  // Wybor z listy nadpisuje adres; wlasny adres zostaje przy tym samym kluczu.
-  // Sprawdzenie idzie po liscie pelnej, zeby dalo sie wybrac wyszukiwarke wlasna.
+  // Wybor z listy pelnej nadpisuje adres; wlasny adres zostaje przy kluczu.
   if (typeof czesc.wyszukiwarkaKlucz === 'string') {
     const wszystkie = wyszukiwarki();
     if (wszystkie[czesc.wyszukiwarkaKlucz]) {
