@@ -139,6 +139,10 @@ class MenedzerKart {
       contextIsolation: true, // BEZPIECZENSTWO
       nodeIntegration: false, // BEZPIECZENSTWO
       sandbox: true,
+      // Wbudowany czytnik PDF Chromium. W Electronie domyslnie wylaczony,
+      // wiec pismo w PDF nie otwieralo sie w karcie, tylko szlo do pobran.
+      // To nie sa wtyczki NPAPI/PPAPI - tych Chromium nie ma juz wcale.
+      plugins: true,
     };
     // Karta prywatna dostaje osobna sesje w pamieci (bez trwalego profilu).
     if (o.prywatna && this.opcje.sesjaPrywatna) {

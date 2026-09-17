@@ -63,6 +63,7 @@ python3 test/rozmowa-do-notatki.py # zapis rozmowy AI do notatnika
 python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
 python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
 python3 test/otwarcie-pliku.py     # plik z dysku w karcie (Ctrl+O, upuszczenie)
+python3 test/czytnik-pdf.py        # PDF otwiera się w karcie, nie w pobraniach
 python3 test/pasek-kart.py         # kółko myszy i zamykanie kart na lewo
 python3 test/zakres-historii.py    # zakres dat na stronie historii
 python3 test/czytnik-wyglad.py     # krój i szerokość kolumny w czytniku
@@ -177,7 +178,7 @@ Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
 `uchwyt-podzialu.py` 11/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,
-`otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0,
+`otwarcie-pliku.py` 7/0, `czytnik-pdf.py` 4/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0,
 `czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, `menedzer-zadan.py` 4/0, `paleta-przestrzeni.py` 3/0, `spis-kart-odsylacze.py` 7/0, `kafel-notatnika.py` 4/0, audyt konsoli powłoki
 i 23 stron bez błędów i ostrzeżeń, audyt stanów pustych i audyt szerokości 23 stron bez uwag,
 audyt dostępności powłoki 214 formantów i stron 194 formanty bez usterki,
