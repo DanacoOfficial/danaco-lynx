@@ -12,12 +12,15 @@
     html, body { min-height: 100%; background: var(--dn-tlo); color: var(--dn-tekst);
       font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
     header { position: sticky; top: 0; background: var(--dn-powierzchnia); border-bottom: 2px solid var(--dn-akcent);
-      padding: 18px 28px; z-index: 5; display: flex; align-items: center; gap: 16px; }
+      padding: 18px 28px; z-index: 5; display: flex; align-items: center; gap: 16px;
+      /* Widok dzielony scisnie pasek do polowy szerokosci - przyciski schodza nizej. */
+      flex-wrap: wrap; }
     header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: 1; }
     header h1 strong { color: var(--dn-akcent-txt); }
     button { font: inherit; cursor: pointer; border-radius: 8px; }
-    .glowny { background: var(--dn-akcent); color: var(--dn-powierzchnia-2); font-weight: 700; border: none; padding: 9px 18px; }
-    .glowny:hover { background: var(--dn-akcent-txt); }
+    /* Barwy przycisku glownego pochodza z wspolny.css (granat marki);
+       zloto pod jasnym tekstem nie spelnialo progu AA w motywie jasnym. */
+    .glowny { padding: 9px 18px; }
     main { max-width: 900px; margin: 0 auto; padding: 24px 28px 60px; }
     .info { background: var(--dn-powierzchnia-2); border-left: 3px solid var(--dn-ostrz-fg); border-radius: 8px;
       padding: 12px 16px; color: var(--dn-tekst-2); font-size: 13px; margin-bottom: 20px; }

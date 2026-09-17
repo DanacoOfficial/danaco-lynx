@@ -12,7 +12,9 @@
     html, body { min-height: 100%; background: var(--dn-tlo); color: var(--dn-tekst);
       font: 14px/1.5 "Segoe UI", "Ubuntu", system-ui, sans-serif; }
     header { position: sticky; top: 0; background: var(--dn-powierzchnia); border-bottom: 2px solid var(--dn-akcent);
-      padding: 18px 28px; display: flex; align-items: center; gap: 16px; z-index: 5; }
+      padding: 18px 28px; display: flex; align-items: center; gap: 16px; z-index: 5;
+      /* Widok dzielony scisnie pasek do polowy szerokosci - pola schodza nizej. */
+      flex-wrap: wrap; }
     header h1 { font-size: 18px; font-weight: 600; letter-spacing: 1px; flex: 1; }
     header h1 strong { color: var(--dn-akcent-txt); }
     #szukaj { height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid var(--dn-obrys);

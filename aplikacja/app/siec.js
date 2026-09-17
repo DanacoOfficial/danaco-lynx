@@ -38,14 +38,21 @@ function _rozmiar(naglowki) {
 /** Ile naglowkow odpowiedzi trzymamy na zadanie (podglad, nie archiwum). */
 const LIMIT_NAGLOWKOW = 24;
 
+// Naglowki z sekretem sesji. Podglad sieci trafia do powloki i do zrzutow,
+// wiec wartosci tych naglowkow nie maja prawa opuscic procesu glownego.
+const NAGLOWKI_UKRYTE = new Set(['cookie', 'set-cookie', 'authorization', 'proxy-authorization']);
+const ZNACZNIK_UKRYCIA = '[ukryte]';
+
 /** Skraca naglowki do pary nazwa->wartosc i przycina ich liczbe. */
 function _skrocNaglowki(naglowki) {
   const wynik = {};
   let ile = 0;
   for (const [nazwa, wartosc] of Object.entries(naglowki || {})) {
     if (ile >= LIMIT_NAGLOWKOW) break;
-    wynik[String(nazwa).slice(0, 60)] =
-      String(Array.isArray(wartosc) ? wartosc.join(', ') : wartosc).slice(0, 300);
+    const klucz = String(nazwa).slice(0, 60);
+    wynik[klucz] = NAGLOWKI_UKRYTE.has(klucz.toLowerCase())
+      ? ZNACZNIK_UKRYCIA
+      : String(Array.isArray(wartosc) ? wartosc.join(', ') : wartosc).slice(0, 300);
     ile += 1;
   }
   return wynik;

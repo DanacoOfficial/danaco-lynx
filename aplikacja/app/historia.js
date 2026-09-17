@@ -102,19 +102,23 @@ function _dzien(wartosc) {
 function lista(opcje = {}) {
   const fraza = String(opcje.fraza || '').toLowerCase().trim();
   const limit = Number.isFinite(opcje.limit) ? Number(opcje.limit) : 500;
-  let wynik = [...wpisy].reverse();
   // Zakres dat podaje strona jako RRRR-MM-DD. Dzien "do" liczy sie caly,
   // wiec porownujemy sama date wpisu, nie znacznik z godzina.
   const od = _dzien(opcje.od);
   const doDnia = _dzien(opcje.do);
-  if (od) wynik = wynik.filter((w) => String(w.czas).slice(0, 10) >= od);
-  if (doDnia) wynik = wynik.filter((w) => String(w.czas).slice(0, 10) <= doDnia);
-  if (fraza) {
-    wynik = wynik.filter(
-      (w) => w.url.toLowerCase().includes(fraza) || (w.tytul || '').toLowerCase().includes(fraza),
-    );
+  // Idziemy od konca i konczymy po zebraniu limitu - podpowiedzi omniboksu
+  // wolaja to po kazdym znaku, a kopia i odwrocenie 5000 wpisow byly zbedne.
+  const wynik = [];
+  for (let i = wpisy.length - 1; i >= 0 && wynik.length < limit; i -= 1) {
+    const w = wpisy[i];
+    const dzien = String(w.czas).slice(0, 10);
+    if (od && dzien < od) continue;
+    if (doDnia && dzien > doDnia) continue;
+    if (fraza && !w.url.toLowerCase().includes(fraza)
+      && !(w.tytul || '').toLowerCase().includes(fraza)) continue;
+    wynik.push(w);
   }
-  return wynik.slice(0, limit);
+  return wynik;
 }
 
 /**

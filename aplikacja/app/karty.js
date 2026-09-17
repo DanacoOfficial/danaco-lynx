@@ -398,6 +398,8 @@ class MenedzerKart {
   uspij(id) {
     const k = this.karty.get(id);
     if (!k || k.uspiona || k.przypieta || k.id === this.aktywnaId) return;
+    // Druga karta podzialu jest widoczna caly czas, wiec usypianiu nie podlega.
+    if (k.id === this.podzialId) return;
     if (!/^https?:/i.test(k.url)) return;
     // Tytul zapamietany osobno: inaczej uspione karty nazwalyby sie "Start".
     k.urlUspiony = k.url;
@@ -909,6 +911,17 @@ class MenedzerKart {
   _podepnijZdarzenia(karta) {
     const wc = karta.widok.webContents;
 
+    // Identyfikator zapamietany z gory: po zniszczeniu webContents nie da sie
+    // go juz odczytac, a bufory diagnostyczne trzymane per tresc zostawaly
+    // w pamieci, gdy karta znikala inaczej niz przez zamknijKarte.
+    const idTresci = wc.id;
+    wc.once('destroyed', () => {
+      mieszanaTresc.wyczysc(idTresci);
+      if (this.opcje && typeof this.opcje.zwolnijBufory === 'function') {
+        this.opcje.zwolnijBufory(idTresci);
+      }
+    });
+
     // Pelny ekran zadany przez strone (odtwarzacz wideo): powloka musi zniknac,
     // inaczej obraz zostaje przyciety paskiem kart.
     wc.on('enter-html-full-screen', () => this._zglosPelnyEkran(true));
@@ -946,6 +959,10 @@ class MenedzerKart {
     wc.on('page-favicon-updated', (_zd, adresy) => {
       const adres = Array.isArray(adresy) && adresy.length ? adresy[0] : null;
       if (!adres) { karta.favikona = null; this._wyslijStan(); return; }
+      // Karta prywatna ikony nie pobiera: favikony.pobierz idzie sesja domyslna,
+      // wiec zadanie niosloby ciasteczka profilu glownego, a odpowiedz ladowala
+      // w pamieci podrecznej sesji trwalej.
+      if (karta.prywatna) { karta.favikona = null; this._wyslijStan(); return; }
       // Ikone sciaga proces glowny i podaje jako data: URI (powloka nie moze).
       favikony.pobierz(adres).then((dane) => {
         if (!this.karty.has(karta.id)) return;

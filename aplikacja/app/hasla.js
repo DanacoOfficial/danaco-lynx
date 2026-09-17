@@ -30,7 +30,10 @@ function _utrwal() {
   try {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
     // Zapis 0600 - tylko wlasciciel (dodatkowa warstwa poza szyfrowaniem tresci).
-    fs.writeFileSync(sciezkaPliku, JSON.stringify(dane, null, 2), { encoding: 'utf8', mode: 0o600 });
+    // Przez plik tymczasowy i rename, bo przerwany zapis niszczyl caly magazyn.
+    const tmp = sciezkaPliku + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(dane, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, sciezkaPliku);
     try { fs.chmodSync(sciezkaPliku, 0o600); } catch { /* np. Windows */ }
   } catch (blad) {
     dz.ostrzezenie('Blad zapisu:', blad.message);

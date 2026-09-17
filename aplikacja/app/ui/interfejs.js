@@ -57,6 +57,131 @@ async function odswiezGrupy() {
 inicjujPowiadomienia(el('powiadomienia'));
 
 // PASEK KART
+// Podpis opisuje wszystko, co wezel karty pokazuje - rozny podpis znaczy, ze
+// wezel trzeba zbudowac od nowa.
+let ukladKart = '';
+const podpisyKart = new Map();
+
+function podpisKarty(karta) {
+  const grupa = karta.grupa ? grupy.get(karta.grupa) : null;
+  return [karta.aktywna, karta.przypieta, karta.uspiona, karta.prywatna, karta.laduje,
+    karta.favikona, karta.gra, karta.wyciszona, karta.tytul, karta.url, karta.grupa,
+    grupa ? grupa.nazwa : '', grupa ? grupa.barwa : ''].join('\u0001');
+}
+
+function budujWezelKarty(karta) {
+  const wezel = document.createElement('div');
+  wezel.className = 'karta';
+  wezel.classList.toggle('aktywna', karta.aktywna);
+  wezel.classList.toggle('przypieta', karta.przypieta);
+  wezel.classList.toggle('uspiona', karta.uspiona);
+  wezel.classList.toggle('prywatna', karta.prywatna);
+  wezel.setAttribute('role', 'tab');
+  wezel.setAttribute('aria-selected', String(karta.aktywna));
+  // Wzorzec tablist: fokus dostaje karta aktywna, po reszcie chodza strzalki.
+  // Bez tego pasek mial role ARIA, ale nie dalo sie po nim chodzic klawiatura
+  // (audyt 16.09.2026).
+  wezel.tabIndex = karta.aktywna ? 0 : -1;
+  wezel.draggable = true;
+  wezel.dataset.id = String(karta.id);
+  wezel.title = karta.url || karta.tytul;
+  const grupa = karta.grupa ? grupy.get(karta.grupa) : null;
+  if (grupa) {
+    wezel.dataset.grupa = karta.grupa;
+    wezel.style.setProperty('--barwa-grupy', BARWY_GRUP[grupa.barwa] || BARWY_GRUP.granat);
+    wezel.title = grupa.nazwa + ' — ' + (karta.url || karta.tytul);
+    const kropka = document.createElement('span');
+    kropka.className = 'kropka-grupy';
+    wezel.appendChild(kropka);
+  }
+
+  if (karta.laduje) {
+    const wskaznik = document.createElement('span');
+    wskaznik.className = 'wskaznik-ladowania';
+    wezel.appendChild(wskaznik);
+  } else if (karta.favikona) {
+    const ikona = document.createElement('img');
+    ikona.className = 'favikona';
+    ikona.src = karta.favikona;
+    ikona.alt = '';
+    // Favikona z sieci bywa niedostepna - wtedy po prostu znika.
+    ikona.addEventListener('error', () => ikona.remove());
+    wezel.appendChild(ikona);
+  }
+
+  if (karta.gra || karta.wyciszona) {
+    const glosnik = document.createElement('span');
+    glosnik.className = 'glosnik' + (karta.wyciszona ? ' wyciszony' : '');
+    glosnik.title = karta.wyciszona ? 'Karta wyciszona' : 'Karta odtwarza dźwięk';
+    glosnik.addEventListener('click', (zd) => {
+      zd.stopPropagation();
+      window.lynx.wyciszKarte(karta.id);
+    });
+    wezel.appendChild(glosnik);
+  }
+
+  const tytul = document.createElement('span');
+  tytul.className = 'tytul';
+  tytul.textContent = karta.tytul;
+  wezel.appendChild(tytul);
+
+  if (!karta.przypieta) {
+    const zamknij = document.createElement('button');
+    zamknij.className = 'zamknij';
+    zamknij.title = 'Zamknij kartę';
+    zamknij.setAttribute('aria-label', 'Zamknij kartę ' + karta.tytul);
+    zamknij.addEventListener('click', (zd) => {
+      zd.stopPropagation();
+      window.lynx.zamknijKarte(karta.id);
+    });
+    wezel.appendChild(zamknij);
+  }
+
+  wezel.addEventListener('click', () => window.lynx.przelaczKarte(karta.id));
+  wezel.addEventListener('keydown', (zd) => {
+    const kroki = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (zd.key === 'Enter' || zd.key === ' ') {
+      zd.preventDefault();
+      window.lynx.przelaczKarte(karta.id);
+      return;
+    }
+    if (zd.key === 'Delete' && !karta.przypieta) {
+      zd.preventDefault();
+      window.lynx.zamknijKarte(karta.id);
+      return;
+    }
+    const krok = kroki[zd.key];
+    if (!krok && zd.key !== 'Home' && zd.key !== 'End') return;
+    zd.preventDefault();
+    const biezace = karty;
+    const indeks = biezace.findIndex((k) => k.id === karta.id);
+    const cel = zd.key === 'Home' ? 0
+      : zd.key === 'End' ? biezace.length - 1
+      : Math.min(biezace.length - 1, Math.max(0, indeks + krok));
+    const sasiad = listaKart.children[cel];
+    if (sasiad && biezace[cel]) { sasiad.focus(); window.lynx.przelaczKarte(biezace[cel].id); }
+  });
+  // Srodkowy przycisk myszy zamyka karte - zwyczaj przegladarek.
+  wezel.addEventListener('auxclick', (zd) => {
+    if (zd.button === 1 && !karta.przypieta) window.lynx.zamknijKarte(karta.id);
+  });
+  wezel.addEventListener('contextmenu', (zd) => {
+    zd.preventDefault();
+    menuKarty(karta, zd.clientX, zd.clientY);
+  });
+  wezel.addEventListener('dragstart', (zd) => {
+    zd.dataTransfer.setData('text/plain', String(karta.id));
+  });
+  wezel.addEventListener('dragover', (zd) => zd.preventDefault());
+  wezel.addEventListener('drop', (zd) => {
+    zd.preventDefault();
+    const zrodlo = Number(zd.dataTransfer.getData('text/plain'));
+    const docelowy = karty.findIndex((k) => k.id === karta.id);
+    if (zrodlo && docelowy >= 0) window.lynx.przeniesKarte(zrodlo, docelowy);
+  });
+  return wezel;
+}
+
 function renderujKarty(lista) {
   karty = lista;
   kartaAktywna = lista.find((k) => k.aktywna) || null;
@@ -73,136 +198,53 @@ function renderujKarty(lista) {
   }
   doczytanoGrupy = false;
 
-  listaKart.textContent = '';
-
   // Zwinieta grupa zajmuje w pasku jeden zetonik zamiast wszystkich kart -
   // przy kilkunastu sprawach naraz to jedyny sposob, zeby pasek byl czytelny.
   // Karta aktywna zostaje widoczna, zeby operator nie zgubil miejsca pracy.
   const zwiniete = new Set([...grupy.values()].filter((g) => g.zwinieta).map((g) => g.id));
   const zetonyGrup = new Set();
+  const pozycje = [];
 
   for (const karta of lista) {
     if (karta.grupa && zwiniete.has(karta.grupa) && !karta.aktywna) {
-      if (!zetonyGrup.has(karta.grupa)) {
-        zetonyGrup.add(karta.grupa);
-        listaKart.appendChild(zetonGrupy(karta.grupa, lista));
-      }
+      if (zetonyGrup.has(karta.grupa)) continue;
+      zetonyGrup.add(karta.grupa);
+      pozycje.push({ grupa: karta.grupa });
       continue;
     }
-    const wezel = document.createElement('div');
-    wezel.className = 'karta';
-    wezel.classList.toggle('aktywna', karta.aktywna);
-    wezel.classList.toggle('przypieta', karta.przypieta);
-    wezel.classList.toggle('uspiona', karta.uspiona);
-    wezel.classList.toggle('prywatna', karta.prywatna);
-    wezel.setAttribute('role', 'tab');
-    wezel.setAttribute('aria-selected', String(karta.aktywna));
-    // Wzorzec tablist: fokus dostaje karta aktywna, po reszcie chodza strzalki.
-    // Bez tego pasek mial role ARIA, ale nie dalo sie po nim chodzic klawiatura
-    // (audyt 16.09.2026).
-    wezel.tabIndex = karta.aktywna ? 0 : -1;
-    wezel.draggable = true;
-    wezel.dataset.id = String(karta.id);
-    wezel.title = karta.url || karta.tytul;
-    const grupa = karta.grupa ? grupy.get(karta.grupa) : null;
-    if (grupa) {
-      wezel.dataset.grupa = karta.grupa;
-      wezel.style.setProperty('--barwa-grupy', BARWY_GRUP[grupa.barwa] || BARWY_GRUP.granat);
-      wezel.title = grupa.nazwa + ' — ' + (karta.url || karta.tytul);
-      const kropka = document.createElement('span');
-      kropka.className = 'kropka-grupy';
-      wezel.appendChild(kropka);
+    pozycje.push({ karta });
+  }
+
+  // Pasek budujemy od zera wylacznie przy zmianie zestawu albo kolejnosci
+  // pozycji. Przy zwyklej zmianie stanu (tytul, ladowanie, dzwiek) podmieniamy
+  // pojedyncze wezly - pelne czyszczenie przy kazdym zdarzeniu gubilo fokus
+  // i odtwarzalo komplet nasluchow (audyt 17.09.2026).
+  const sekwencja = pozycje.map((p) => (p.grupa ? 'g' + p.grupa : 'k' + p.karta.id)).join(',');
+  if (sekwencja !== ukladKart) {
+    listaKart.textContent = '';
+    podpisyKart.clear();
+    ukladKart = sekwencja;
+  }
+
+  pozycje.forEach((p, i) => {
+    const stary = listaKart.children[i] || null;
+    if (p.grupa) {
+      const zeton = zetonGrupy(p.grupa, lista);
+      if (stary) listaKart.replaceChild(zeton, stary);
+      else listaKart.appendChild(zeton);
+      return;
     }
-
-    if (karta.laduje) {
-      const wskaznik = document.createElement('span');
-      wskaznik.className = 'wskaznik-ladowania';
-      wezel.appendChild(wskaznik);
-    } else if (karta.favikona) {
-      const ikona = document.createElement('img');
-      ikona.className = 'favikona';
-      ikona.src = karta.favikona;
-      ikona.alt = '';
-      // Favikona z sieci bywa niedostepna - wtedy po prostu znika.
-      ikona.addEventListener('error', () => ikona.remove());
-      wezel.appendChild(ikona);
-    }
-
-    if (karta.gra || karta.wyciszona) {
-      const glosnik = document.createElement('span');
-      glosnik.className = 'glosnik' + (karta.wyciszona ? ' wyciszony' : '');
-      glosnik.title = karta.wyciszona ? 'Karta wyciszona' : 'Karta odtwarza dźwięk';
-      glosnik.addEventListener('click', (zd) => {
-        zd.stopPropagation();
-        window.lynx.wyciszKarte(karta.id);
-      });
-      wezel.appendChild(glosnik);
-    }
-
-    const tytul = document.createElement('span');
-    tytul.className = 'tytul';
-    tytul.textContent = karta.tytul;
-    wezel.appendChild(tytul);
-
-    if (!karta.przypieta) {
-      const zamknij = document.createElement('button');
-      zamknij.className = 'zamknij';
-      zamknij.title = 'Zamknij kartę';
-      zamknij.setAttribute('aria-label', 'Zamknij kartę ' + karta.tytul);
-      zamknij.addEventListener('click', (zd) => {
-        zd.stopPropagation();
-        window.lynx.zamknijKarte(karta.id);
-      });
-      wezel.appendChild(zamknij);
-    }
-
-    wezel.addEventListener('click', () => window.lynx.przelaczKarte(karta.id));
-    wezel.addEventListener('keydown', (zd) => {
-      const kroki = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-      if (zd.key === 'Enter' || zd.key === ' ') {
-        zd.preventDefault();
-        window.lynx.przelaczKarte(karta.id);
-        return;
-      }
-      if (zd.key === 'Delete' && !karta.przypieta) {
-        zd.preventDefault();
-        window.lynx.zamknijKarte(karta.id);
-        return;
-      }
-      const krok = kroki[zd.key];
-      if (!krok && zd.key !== 'Home' && zd.key !== 'End') return;
-      zd.preventDefault();
-      const indeks = lista.indexOf(karta);
-      const cel = zd.key === 'Home' ? 0
-        : zd.key === 'End' ? lista.length - 1
-        : Math.min(lista.length - 1, Math.max(0, indeks + krok));
-      const sasiad = listaKart.children[cel];
-      if (sasiad) { sasiad.focus(); window.lynx.przelaczKarte(lista[cel].id); }
-    });
-    // Srodkowy przycisk myszy zamyka karte - zwyczaj przegladarek.
-    wezel.addEventListener('auxclick', (zd) => {
-      if (zd.button === 1 && !karta.przypieta) window.lynx.zamknijKarte(karta.id);
-    });
-    wezel.addEventListener('contextmenu', (zd) => {
-      zd.preventDefault();
-      menuKarty(karta, zd.clientX, zd.clientY);
-    });
-    wezel.addEventListener('dragstart', (zd) => {
-      zd.dataTransfer.setData('text/plain', String(karta.id));
-    });
-    wezel.addEventListener('dragover', (zd) => zd.preventDefault());
-    wezel.addEventListener('drop', (zd) => {
-      zd.preventDefault();
-      const zrodlo = Number(zd.dataTransfer.getData('text/plain'));
-      if (zrodlo) window.lynx.przeniesKarte(zrodlo, lista.indexOf(karta));
-    });
-
-    listaKart.appendChild(wezel);
+    const podpis = podpisKarty(p.karta);
+    if (stary && podpisyKart.get(p.karta.id) === podpis) return;
+    podpisyKart.set(p.karta.id, podpis);
+    const wezel = budujWezelKarty(p.karta);
+    if (stary) listaKart.replaceChild(wezel, stary);
+    else listaKart.appendChild(wezel);
     // Aktywna karta ma byc widoczna takze wtedy, gdy pasek sie przewinal.
-    if (karta.aktywna && typeof wezel.scrollIntoView === 'function') {
+    if (p.karta.aktywna && typeof wezel.scrollIntoView === 'function') {
       wezel.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
-  }
+  });
 
   if (kartaAktywna) aktualizujPasekAdresu(kartaAktywna);
 }
@@ -459,14 +501,19 @@ function aktualizujPasekAdresu(karta) {
   klodka.className = 'klodka-' + (karta.bezpieczenstwo || 'nieznana');
   ustawIkone(klodka, IKONY_KLODKI[karta.bezpieczenstwo] || IKONY_KLODKI.nieznana);
   klodka.title = opisy[karta.bezpieczenstwo] || opisy.nieznana;
+  // Czytnik ekranu ma slyszec stan polaczenia, nie sama nazwe przycisku.
+  klodka.setAttribute('aria-label', 'Informacje o stronie: ' + klodka.title);
 
   const jestZakladka = Boolean(karta.zakladka);
   gwiazdka.classList.toggle('aktywna', jestZakladka);
   gwiazdka.title = jestZakladka ? 'Usuń z zakładek (Ctrl+D)' : 'Dodaj do zakładek (Ctrl+D)';
+  gwiazdka.setAttribute('aria-label', gwiazdka.title);
+  gwiazdka.setAttribute('aria-pressed', String(jestZakladka));
 
   const powiekszenie = Math.round((karta.powiekszenie || 1) * 100);
   znacznikPowiekszenia.textContent = powiekszenie + '%';
   znacznikPowiekszenia.title = 'Powiększenie ' + powiekszenie + '% — kliknięcie wraca do 100%';
+  znacznikPowiekszenia.setAttribute('aria-label', znacznikPowiekszenia.title);
   znacznikPowiekszenia.classList.toggle('ukryty', powiekszenie === 100);
 
   // Tryb czytnika ma sens wylacznie na stronach http(s).
@@ -660,11 +707,15 @@ poleAdresu.addEventListener('keydown', (zd) => {
 
 function rysujPodpowiedzi() {
   podpowiedzi.textContent = '';
-  if (!podpowiedziPozycje.length) { podpowiedzi.classList.add('ukryty'); return; }
+  if (!podpowiedziPozycje.length) { schowajPodpowiedzi(); return; }
   podpowiedziPozycje.forEach((p, i) => {
     const wezel = document.createElement('div');
     wezel.className = 'podpowiedz' + (i === wybranaPodpowiedz ? ' wybrana' : '');
     wezel.setAttribute('role', 'option');
+    // Pole adresu wskazuje wybrana pozycje po identyfikatorze - bez tego
+    // czytnik ekranu nie wiedzial, co jest podswietlone strzalkami.
+    wezel.id = 'podpowiedz-' + i;
+    wezel.setAttribute('aria-selected', String(i === wybranaPodpowiedz));
 
     const rodzaj = document.createElement('span');
     rodzaj.className = 'rodzaj';
@@ -689,6 +740,9 @@ function rysujPodpowiedzi() {
     podpowiedzi.appendChild(wezel);
   });
   podpowiedzi.classList.remove('ukryty');
+  poleAdresu.setAttribute('aria-expanded', 'true');
+  if (wybranaPodpowiedz >= 0) poleAdresu.setAttribute('aria-activedescendant', 'podpowiedz-' + wybranaPodpowiedz);
+  else poleAdresu.removeAttribute('aria-activedescendant');
 }
 
 /**
@@ -703,6 +757,8 @@ function idzDoPodpowiedzi(cel) {
 
 function schowajPodpowiedzi() {
   podpowiedzi.classList.add('ukryty');
+  poleAdresu.setAttribute('aria-expanded', 'false');
+  poleAdresu.removeAttribute('aria-activedescendant');
   podpowiedziPozycje = [];
   wybranaPodpowiedz = -1;
 }
@@ -1080,6 +1136,11 @@ const przyciskTarcza = el('przycisk-tarcza');
 przyciskTarcza.addEventListener('click', async (zd) => {
   zd.stopPropagation();
   if (!przelaczWarstwe('panel-tarczy', przyciskTarcza)) return;
+  await rysujPanelTarczy();
+});
+
+/** Tresc panelu tarczy: podsumowanie, przelacznik i lista domen. */
+async function rysujPanelTarczy() {
   const dane = await window.lynx.tarcza.podsumowanie();
   el('tarcza-podsumowanie').textContent = dane.razem
     ? 'Na tej witrynie zablokowano ' + dane.razem + ' żądań.'
@@ -1099,10 +1160,14 @@ przyciskTarcza.addEventListener('click', async (zd) => {
     li.append(opis, ile);
     lista.appendChild(li);
   }
-});
+}
 el('tarcza-wlaczona').addEventListener('change', async () => {
   const aktywna = await window.lynx.tarcza.przelaczWitryne();
+  // Stan bierzemy z wyniku, nie z klikniecia: przelacznik i panel maja pokazywac
+  // to, co naprawde zapisala tarcza.
+  el('tarcza-wlaczona').checked = aktywna;
   powiadom(aktywna ? 'Tarcza włączona na tej witrynie.' : 'Tarcza wyłączona na tej witrynie.');
+  await rysujPanelTarczy();
 });
 
 /** Odznaka tarczy na pasku - liczba zablokowanych zadan biezacej witryny. */
@@ -1164,7 +1229,7 @@ window.lynx.naPobierania((lista) => {
     zapytajWPowiadomieniu('Pobrano: ' + (p.nazwa || p.url || 'plik'), [
       { tekst: 'Otwórz', glowny: true, akcja: () => window.lynx.otworzPobranyPlik(p.id) },
       { tekst: 'Katalog', akcja: () => window.lynx.otworzFolderPobrania(p.id) },
-      { tekst: 'Zamknij', akcja: () => {} },
+      { tekst: 'Zamknij', odmowa: true, akcja: () => {} },
     ]);
   }
   // Stany pochodza z pobierania.js: 'w-toku' | 'wstrzymane' | 'ukonczone' |
@@ -1188,18 +1253,40 @@ function otworzWyszukiwarkeKart() {
   if (!przelaczWarstwe('panel-kart', przyciskListaKart)) return;
   const pole = el('kart-szukaj');
   pole.value = '';
+  wybranaKarta = -1;
   rysujListeKart('');
   pole.focus();
 }
 
-el('kart-szukaj').addEventListener('input', (zd) => rysujListeKart(zd.target.value));
+let trafieniaKart = [];
+let wybranaKarta = -1;
+el('kart-szukaj').addEventListener('input', (zd) => {
+  wybranaKarta = -1;
+  rysujListeKart(zd.target.value);
+});
 
 function rysujListeKart(fraza) {
   const cel = el('kart-lista');
+  const pole = el('kart-szukaj');
   cel.textContent = '';
-  for (const k of karty) {
-    if (!pasuje(k.tytul + ' ' + k.url, fraza)) continue;
+  trafieniaKart = karty.filter((k) => pasuje(k.tytul + ' ' + k.url, fraza));
+  if (wybranaKarta >= trafieniaKart.length) wybranaKarta = trafieniaKart.length - 1;
+  if (!trafieniaKart.length) {
+    const pusty = document.createElement('li');
+    pusty.className = 'drobne';
+    pusty.textContent = 'Brak kart pasujących do frazy.';
+    cel.appendChild(pusty);
+    pole.removeAttribute('aria-activedescendant');
+    return;
+  }
+  trafieniaKart.forEach((k, i) => {
     const li = document.createElement('li');
+    // Lista jest obslugiwana strzalkami, wiec musi byc polem wyboru dla
+    // czytnika ekranu, a pole szukania musi wskazywac wybrana pozycje.
+    li.id = 'karta-poz-' + i;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', String(i === wybranaKarta));
+    li.classList.toggle('wybrana', i === wybranaKarta);
     const opis = document.createElement('div');
     opis.className = 'opis';
     const tytul = document.createElement('strong');
@@ -1208,13 +1295,34 @@ function rysujListeKart(fraza) {
     adres.textContent = k.url;
     opis.append(tytul, adres);
     li.appendChild(opis);
-    li.addEventListener('click', () => {
-      el('panel-kart').classList.add('ukryty');
-      window.lynx.przelaczKarte(k.id);
-    });
+    li.addEventListener('click', () => wybierzKarteZListy(k.id));
     cel.appendChild(li);
-  }
+  });
+  if (wybranaKarta >= 0) pole.setAttribute('aria-activedescendant', 'karta-poz-' + wybranaKarta);
+  else pole.removeAttribute('aria-activedescendant');
 }
+
+function wybierzKarteZListy(id) {
+  el('panel-kart').classList.add('ukryty');
+  window.lynx.przelaczKarte(id);
+}
+
+el('kart-szukaj').addEventListener('keydown', (zd) => {
+  const kroki = { ArrowDown: 1, ArrowUp: -1 };
+  const krok = kroki[zd.key];
+  if (krok) {
+    zd.preventDefault();
+    if (!trafieniaKart.length) return;
+    wybranaKarta = Math.min(trafieniaKart.length - 1, Math.max(0, wybranaKarta + krok));
+    rysujListeKart(el('kart-szukaj').value);
+    return;
+  }
+  if (zd.key === 'Enter') {
+    zd.preventDefault();
+    const wybor = trafieniaKart[wybranaKarta] || trafieniaKart[0];
+    if (wybor) wybierzKarteZListy(wybor.id);
+  }
+});
 
 // PASEK ZNAJDOWANIA NA STRONIE
 const znajdzPole = el('znajdz-pole');
@@ -1584,7 +1692,7 @@ window.lynx.naFokusAdres(() => { poleAdresu.focus(); poleAdresu.select(); });
 // Zapytanie o uprawnienie strony: decyzja zapada tutaj, domyslnie odmowa.
 window.lynx.naUprawnienie((zapytanie) => {
   zapytajWPowiadomieniu(zapytanie.origin + ' prosi o dostęp: ' + zapytanie.etykieta, [
-    { tekst: 'Odmów', akcja: () => window.lynx.uprawnienia.rozstrzygnij(zapytanie.klucz, false, true) },
+    { tekst: 'Odmów', odmowa: true, akcja: () => window.lynx.uprawnienia.rozstrzygnij(zapytanie.klucz, false, true) },
     { tekst: 'Zezwól', glowny: true,
       akcja: () => window.lynx.uprawnienia.rozstrzygnij(zapytanie.klucz, true, true) },
   ]);
@@ -1614,6 +1722,8 @@ function zapytajWPowiadomieniu(tekst, akcje) {
     const przycisk = document.createElement('button');
     przycisk.className = a.glowny ? 'glowny' : 'drugorzedny';
     przycisk.textContent = a.tekst;
+    // Escape ma zamknac pytanie decyzja odmowna - stad jawne oznaczenie.
+    if (a.odmowa) przycisk.dataset.odmowa = '1';
     przycisk.addEventListener('click', () => { wezel.remove(); a.akcja(); });
     rzad.appendChild(przycisk);
   }
@@ -1641,7 +1751,7 @@ window.lynx.naPropozycjeHasla(async (p) => {
   zapytajWPowiadomieniu(
     'Zapisać dane logowania dla ' + p.domena + (p.login ? ' (' + p.login + ')' : '') + '?',
     [
-      { tekst: 'Nie zapisuj', akcja: () => window.lynx.hasla.odrzucPropozycje() },
+      { tekst: 'Nie zapisuj', odmowa: true, akcja: () => window.lynx.hasla.odrzucPropozycje() },
       { tekst: 'Zapisz', glowny: true, akcja: async () => {
         const w = await window.lynx.hasla.zapiszPropozycje();
         powiadom(w && w.ok ? 'Zapisano dane logowania dla ' + p.domena
@@ -1701,22 +1811,25 @@ function rysujKonsole() {
     konsolaLista.append(pusty);
     return;
   }
-  for (const w of widoczne) {
-    const li = document.createElement('li');
-    li.className = klasaPoziomu(w.poziom);
-    const tresc = document.createElement('span');
-    tresc.className = 'konsola-tresc';
-    tresc.textContent = w.tekst;
-    li.append(tresc);
-    if (w.zrodlo) {
-      const zrodlo = document.createElement('span');
-      zrodlo.className = 'drobne konsola-zrodlo';
-      zrodlo.textContent = w.zrodlo.replace(/^.*\//, '') + (w.linia ? ':' + w.linia : '');
-      li.append(zrodlo);
-    }
-    konsolaLista.append(li);
-  }
+  for (const w of widoczne) konsolaLista.append(wierszKonsoli(w));
   konsolaLista.scrollTop = konsolaLista.scrollHeight;
+}
+
+/** Pojedynczy wiersz konsoli - uzywany przy rysowaniu calosci i przy dopisaniu. */
+function wierszKonsoli(w) {
+  const li = document.createElement('li');
+  li.className = klasaPoziomu(w.poziom);
+  const tresc = document.createElement('span');
+  tresc.className = 'konsola-tresc';
+  tresc.textContent = w.tekst;
+  li.append(tresc);
+  if (w.zrodlo) {
+    const zrodlo = document.createElement('span');
+    zrodlo.className = 'drobne konsola-zrodlo';
+    zrodlo.textContent = w.zrodlo.replace(/^.*\//, '') + (w.linia ? ':' + w.linia : '');
+    li.append(zrodlo);
+  }
+  return li;
 }
 
 async function odswiezKonsole() {
@@ -1738,8 +1851,16 @@ async function przelaczKonsole(wymus) {
 window.lynx.konsola.naWpis((nowe) => {
   if (!Array.isArray(nowe)) return;
   if (!nowe.length) { wpisyKonsoli = []; rysujKonsole(); return; }
+  // Lista rosnie o nowe wiersze zamiast byc budowana od zera - przy buforze
+  // 400 wpisow kazdy komunikat kosztowal pelne przeliczenie ukladu doku.
+  const bylyWidoczne = wpisyKonsoli.some(czyWpisPasuje);
   wpisyKonsoli.push(...nowe);
-  if (!dokKonsoli.classList.contains('ukryty')) rysujKonsole();
+  if (dokKonsoli.classList.contains('ukryty')) return;
+  if (!bylyWidoczne) { rysujKonsole(); return; }
+  const dopisywane = nowe.filter(czyWpisPasuje);
+  if (!dopisywane.length) return;
+  for (const w of dopisywane) konsolaLista.append(wierszKonsoli(w));
+  konsolaLista.scrollTop = konsolaLista.scrollHeight;
 });
 window.lynx.konsola.naPanel((stan) => {
   dokKonsoli.classList.toggle('ukryty', !stan.otwarta);
@@ -1780,13 +1901,15 @@ async function rysujSiec() {
   const [zadania, suma] = await Promise.all([
     window.lynx.siec.lista(), window.lynx.siec.podsumowanie(),
   ]);
-  siecPodsumowanie.textContent = suma.zadan
+  const podsumowanie = suma.zadan
     ? `${suma.zadan} zapytań · ${rozmiarCzytelnie(suma.rozmiar)} · ${suma.bledow} błędów`
     : 'brak zapytań dla tej karty';
   siecLista.textContent = '';
   const fraza = konsolaFiltr.value.trim().toLowerCase();
+  let trafien = 0;
   for (const z of zadania.slice().reverse()) {
     if (fraza && !String(z.url).toLowerCase().includes(fraza)) continue;
+    trafien += 1;
     const tr = document.createElement('tr');
     if (z.blad || z.status >= 400) tr.className = 'wpis-blad';
     const kom = (tekst, klasa) => {
@@ -1851,20 +1974,29 @@ async function rysujSiec() {
     });
     siecLista.append(tr);
   }
+  // Podsumowanie po petli: przy wlaczonym filtrze musi mowic o tym, co widac.
+  siecPodsumowanie.textContent = fraza ? podsumowanie + ` · po filtrze: ${trafien}` : podsumowanie;
+  if (fraza && !trafien) siecLista.append(wierszBezTrafien(6));
 }
 
 // ---- Zakladka "Magazyn": ciasteczka i magazyny strony ----
 const magazynWidok = el('magazyn-widok');
 const magazynLista = el('magazyn-lista');
 
-async function rysujMagazyn() {
-  const spis = await window.lynx.magazynStrony.spis();
-  const wiersze = [
+/** Spis magazynu strony jako plaska lista wierszy tabeli. */
+async function wierszeMagazynu(gotowySpis) {
+  const spis = gotowySpis || await window.lynx.magazynStrony.spis();
+  return [
     ...spis.ciastka.map((c) => ({ rodzaj: 'ciastko', nazwa: c.nazwa, wartosc: c.wartosc,
       opis: c.domena + c.sciezka + (c.tylkoHttp ? ' · httpOnly' : '') })),
     ...spis.lokalny.map((w) => ({ rodzaj: 'lokalny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'localStorage' })),
     ...spis.sesyjny.map((w) => ({ rodzaj: 'sesyjny', nazwa: w.nazwa, wartosc: w.wartosc, opis: 'sessionStorage' })),
   ];
+}
+
+async function rysujMagazyn() {
+  const spis = await window.lynx.magazynStrony.spis();
+  const wiersze = await wierszeMagazynu(spis);
   // Obciecie listy musi byc widoczne - inaczej 200 kluczy udaje caly magazyn.
   const obciete = [];
   if ((spis.lokalnyOgolem || 0) > spis.lokalny.length) {
@@ -1873,15 +2005,17 @@ async function rysujMagazyn() {
   if ((spis.sesyjnyOgolem || 0) > spis.sesyjny.length) {
     obciete.push(`sessionStorage ${spis.sesyjny.length}/${spis.sesyjnyOgolem}`);
   }
-  el('magazyn-podsumowanie').textContent = wiersze.length
+  const podsumowanie = wiersze.length
     ? `${spis.ciastka.length} ciasteczek · ${spis.lokalny.length} kluczy localStorage · `
       + `${spis.sesyjny.length} sessionStorage`
       + (obciete.length ? ` · pokazano część: ${obciete.join(', ')}` : '')
     : 'ta strona nic nie trzyma w przeglądarce';
   magazynLista.textContent = '';
   const fraza = konsolaFiltr.value.trim().toLowerCase();
+  let trafien = 0;
   for (const w of wiersze) {
     if (fraza && !(w.nazwa + ' ' + w.wartosc).toLowerCase().includes(fraza)) continue;
+    trafien += 1;
     const tr = document.createElement('tr');
     const kom = (tekst, klasa) => {
       const td = document.createElement('td');
@@ -1902,6 +2036,21 @@ async function rysujMagazyn() {
     tr.append(akcje);
     magazynLista.append(tr);
   }
+  // Podsumowanie po petli: przy wlaczonym filtrze musi mowic o tym, co widac.
+  el('magazyn-podsumowanie').textContent = fraza
+    ? podsumowanie + ` · po filtrze: ${trafien}` : podsumowanie;
+  if (fraza && !trafien) magazynLista.append(wierszBezTrafien(4));
+}
+
+/** Wiersz zastepczy w tabeli doku, gdy filtr nic nie znalazl. */
+function wierszBezTrafien(kolumn) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = kolumn;
+  td.className = 'drobne';
+  td.textContent = 'brak trafień dla filtra';
+  tr.append(td);
+  return tr;
 }
 
 function pokazZakladkeDoku(nazwa) {
@@ -1946,6 +2095,12 @@ konsolaFiltr.addEventListener('input', rysujKonsole);
 konsolaPoziom.addEventListener('change', rysujKonsole);
 el('konsola-wyczysc').addEventListener('click', async () => {
   if (zakladkaDoku === 'siec') { await window.lynx.siec.wyczysc(); await rysujSiec(); return; }
+  if (zakladkaDoku === 'magazyn') {
+    const wynik = await window.lynx.wyczyscDaneWitryny();
+    powiadom(wynik.ok ? 'Wyczyszczono dane: ' + wynik.origin : wynik.blad, wynik.ok ? 'sukces' : 'blad');
+    await rysujMagazyn();
+    return;
+  }
   await window.lynx.konsola.wyczysc();
   wpisyKonsoli = [];
   rysujKonsole();
@@ -1957,6 +2112,8 @@ el('konsola-kopiuj').addEventListener('click', async () => {
     const zadania = await window.lynx.siec.lista();
     tekst = zadania.map((z) => [z.metoda, z.blad || z.status, z.rodzaj,
       z.rozmiar, z.czasMs + ' ms', z.url].join('\t')).join('\n');
+  } else if (zakladkaDoku === 'magazyn') {
+    tekst = (await wierszeMagazynu()).map((w) => [w.rodzaj, w.nazwa, w.wartosc].join('\t')).join('\n');
   } else {
     tekst = wpisyKonsoli.filter(czyWpisPasuje)
       .map((w) => '[' + w.poziom + '] ' + w.tekst + (w.zrodlo ? ' (' + w.zrodlo + ':' + w.linia + ')' : ''))
@@ -1979,6 +2136,11 @@ el('konsola-ai').addEventListener('click', async () => {
     if (!zle.length) { powiadom('Brak nieudanych zapytań do analizy.', 'blad'); return; }
     material = zle.map((z) => (z.blad || z.status) + ' ' + z.metoda + ' ' + z.url).join('\n');
     polecenie = 'Przeanalizuj nieudane zapytania sieciowe tej strony i podpowiedz przyczynę.';
+  } else if (zakladkaDoku === 'magazyn') {
+    const wiersze = await wierszeMagazynu();
+    if (!wiersze.length) { powiadom('Ta strona nic nie trzyma w przeglądarce.', 'blad'); return; }
+    material = wiersze.slice(0, 40).map((w) => w.rodzaj + ' ' + w.nazwa + ' = ' + w.wartosc).join('\n');
+    polecenie = 'Przeanalizuj dane, które ta strona trzyma w przeglądarce, i oceń ich wrażliwość.';
   } else {
     const bledy = wpisyKonsoli.filter((w) => klasaPoziomu(w.poziom) === 'wpis-blad').slice(-20);
     if (!bledy.length) { powiadom('Brak błędów konsoli do analizy.', 'blad'); return; }
@@ -2043,6 +2205,14 @@ document.addEventListener('keydown', (zd) => {
     // Menu kartowe jest tworzone dynamicznie, wiec nie ma go w tablicy warstw.
     const menuKart = document.getElementById('menu-kontekstowe');
     if (menuKart) { menuKart.remove(); return; }
+    // Pytanie o uprawnienie albo o zapis hasla zostaje na ekranie do decyzji -
+    // Escape jest ta decyzja odmowna, inaczej dalo sie je zamknac tylko myszka.
+    const pytanie = document.querySelector('#powiadomienia [data-trwale]');
+    if (pytanie) {
+      const odmowa = pytanie.querySelector('button[data-odmowa]');
+      if (odmowa) odmowa.click(); else pytanie.remove();
+      return;
+    }
     if (!dokKonsoli.classList.contains('ukryty')
         && document.activeElement && dokKonsoli.contains(document.activeElement)) {
       przelaczKonsole(false);

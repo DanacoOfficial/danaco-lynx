@@ -133,6 +133,12 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   font-weight: var(--dn-fw-semibold);
 }
 [data-theme="dark"] .glowny { color: var(--dn-tekst); }
+/* Motyw "systemowy" zdejmuje data-theme, wiec barwy ciemne przychodza sama
+   preferencja systemu - odwrocony tekst nie ma wtedy kto naprawic. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .glowny,
+  :root:not([data-theme]) .od-uzytkownika { color: var(--dn-tekst); }
+}
 .glowny:hover { background: var(--dn-marka-hover); }
 
 .drugorzedny {
@@ -553,7 +559,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   border-radius: var(--dn-r-pill);
   white-space: nowrap;
 }
-.zeton-grupy:hover { background: var(--dn-powierzchnia-3, var(--dn-powierzchnia-2)); }
+.zeton-grupy:hover { background: var(--dn-powierzchnia-2); }
 
 /* Uchwyt widoku dzielonego - lezy w szczelinie miedzy widokami kart, wiec
    jako jedyny element powloki jest tam widoczny i klikalny. */
@@ -1046,7 +1052,7 @@ html.pelny-ekran body > *:not(#powiadomienia) { display: none !important; }
 #siec-tabela th { position: sticky; top: 0; background: var(--dn-panel); }
 #siec-tabela .siec-naglowki td {
   white-space: pre-wrap;
-  font-family: var(--dn-font-mono, monospace);
+  font-family: var(--dn-ff-mono);
   font-size: var(--dn-fs-xs);
   color: var(--dn-tekst-2);
   background: var(--dn-powierzchnia-2);

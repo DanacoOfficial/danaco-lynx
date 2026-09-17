@@ -30,6 +30,9 @@ html, body {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  /* Tytul i rzad akcji nie miesciy sie w jednej linii przy widoku dzielonym
+     i powiekszeniu 200% - akcje maja zejsc pod tytul. */
+  flex-wrap: wrap;
   gap: var(--dn-od-4);
   padding-bottom: var(--dn-od-4);
   margin-bottom: var(--dn-od-6);
@@ -161,6 +164,9 @@ label.przelacznik input { width: auto; }
 .lista .akcje { display: flex; flex-wrap: wrap; gap: var(--dn-od-1); flex: 0 1 auto; }
 
 /* --- Tabela --- */
+/* Naglowki wersalikami podnosza minimalna szerokosc tabeli ponad waskie okno:
+   opakowanie przewija ja poziomo zamiast rozpychac cala strone. */
+.tabela-przewijana { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-size: var(--dn-fs-sm); }
 th, td { padding: var(--dn-od-2) var(--dn-od-3); text-align: left; border-bottom: 1px solid var(--dn-obrys-subtelny); }
 th { color: var(--dn-tekst-2); font-weight: var(--dn-fw-semibold); font-size: var(--dn-fs-xs); text-transform: uppercase; letter-spacing: var(--dn-ls-caps); }
@@ -207,6 +213,12 @@ kbd {
   border-radius: var(--dn-r-xs);
   background: var(--dn-powierzchnia-2);
   color: var(--dn-tekst-2);
+}
+
+/* Jeden wspolny prog stron wewnetrznych: polowa ekranu w widoku dzielonym
+   albo powiekszenie 200% - marginesy strony ustepuja tresci. */
+@media (max-width: 860px) {
+  .strona { padding: var(--dn-od-6) var(--dn-od-4) var(--dn-od-10); }
 }
 
 @media (prefers-reduced-motion: reduce) {

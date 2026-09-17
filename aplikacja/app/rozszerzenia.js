@@ -312,14 +312,17 @@ async function usun(sciezka) {
     _zapiszStan();
     return true;
   }
+  let skasowane = true;
   if (wUzytkownika) {
     try { fs.rmSync(w.sciezka, { recursive: true, force: true }); } catch (blad) {
       _log('warn', 'Nie udalo sie skasowac katalogu:', blad.message);
+      skasowane = false;
     }
   }
   wpisy.delete(w.sciezka);
   _zapiszStan();
-  return true;
+  // Gdy pliki zostaly na dysku, nie melduj powodzenia - strona pokaze porazke.
+  return skasowane;
 }
 
 /** Instaluje wtyczke z rozpakowanego katalogu: kopiuje, rejestruje, laduje. */

@@ -35,7 +35,8 @@
       <button id="klodka" class="klodka-nieznana" title="Stan połączenia" aria-label="Informacje o stronie"></button>
       <input id="pole-adresu" type="text" spellcheck="false" autocomplete="off"
              placeholder="Wyszukaj lub wpisz adres — Ctrl+L"
-             aria-label="Pasek adresu" aria-autocomplete="list" aria-controls="podpowiedzi">
+             aria-label="Pasek adresu" aria-autocomplete="list" aria-controls="podpowiedzi"
+             aria-expanded="false">
       <button id="znacznik-powiekszenia" class="ukryty" title="Kliknięcie wraca do 100%"
               aria-label="Poziom powiększenia — kliknięcie wraca do 100%">100%</button>
       <button id="przycisk-czytnik" class="ikona w-omniboksie ukryty" title="Tryb czytnika (Ctrl+Alt+R)" aria-label="Tryb czytnika">▤</button>
@@ -85,6 +86,7 @@
   <button data-strona="lynx://rozszerzenia" role="menuitem"><span>Rozszerzenia</span></button>
   <button data-strona="lynx://certyfikaty" role="menuitem"><span>Wyjątki certyfikatów</span></button>
   <button data-strona="lynx://uprawnienia" role="menuitem"><span>Uprawnienia stron</span></button>
+  <button data-strona="lynx://tarcza" role="menuitem"><span>Tarcza prywatności</span></button>
   <hr>
   <button data-akcja="konsola" role="menuitem"><span>Konsola strony</span><kbd>Ctrl+Shift+J</kbd></button>
   <button data-akcja="narzedzia" role="menuitem"><span>Narzędzia deweloperskie</span><kbd>F12</kbd></button>
@@ -95,6 +97,8 @@
   <button data-akcja="motyw" role="menuitem"><span>Przełącz motyw</span></button>
   <hr>
   <button data-strona="lynx://ustawienia" role="menuitem"><span>Ustawienia</span><kbd>Ctrl+,</kbd></button>
+  <button data-strona="lynx://skroty" role="menuitem"><span>Skróty klawiszowe</span></button>
+  <button data-strona="lynx://informacje" role="menuitem"><span>O programie</span></button>
 </div>
 
 <!-- Panel informacji o stronie (klodka) -->
@@ -127,8 +131,9 @@
 
 <!-- Wyszukiwarka kart -->
 <div id="panel-kart" class="ukryty popover szeroki" role="dialog" aria-label="Wyszukiwarka kart">
-  <input id="kart-szukaj" type="text" placeholder="Szukaj wśród otwartych kart…" aria-label="Szukaj kart">
-  <ul id="kart-lista" class="lista-zwiezla"></ul>
+  <input id="kart-szukaj" type="text" placeholder="Szukaj wśród otwartych kart…" aria-label="Szukaj kart"
+         aria-autocomplete="list" aria-controls="kart-lista">
+  <ul id="kart-lista" class="lista-zwiezla" role="listbox" aria-label="Otwarte karty"></ul>
 </div>
 
 <!-- Paleta polecen -->

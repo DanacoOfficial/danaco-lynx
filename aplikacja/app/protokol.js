@@ -42,7 +42,8 @@ const ZASOBY = {
 // CSP stron wewnetrznych: skrypty i style wylacznie wlasne (inline w pliku
 // albo z bialej listy zasobow), zero polaczen wychodzacych.
 const CSP = "default-src 'none'; style-src 'self' 'unsafe-inline'; "
-  + "img-src 'self' data:; script-src 'unsafe-inline'; font-src 'self'";
+  + "img-src 'self' data:; script-src 'unsafe-inline'; font-src 'self'; "
+  + "frame-ancestors 'none'";
 
 /** Rejestracja uprzywilejowanego schematu - wywolac PRZED app.ready. */
 function zarejestrujSchemat() {

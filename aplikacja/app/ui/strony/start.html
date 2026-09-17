@@ -20,6 +20,12 @@
       letter-spacing: 2px;
     }
     #zegar .data { font-size: var(--dn-fs-sm); color: var(--dn-tekst-3); }
+    /* Przy niskim oknie albo powiekszeniu 200% czolo strony siega gory -
+       zegar wyjety z ukladu wchodzilby na tytul i pole wyszukiwania. */
+    /* Zegar chowa sie dopiero, gdy naprawde nie ma na niego miejsca: niskie
+       okno (powiekszenie 200%) albo bardzo waska kolumna - przy 860 px znikal
+       takze na zwyklym waskim oknie (przeglad zmian 17.09.2026). */
+    @media (max-height: 560px), (max-width: 620px) { #zegar { display: none; } }
 
     main { max-width: 900px; margin: 0 auto; padding: 12vh var(--dn-od-6) var(--dn-od-12); }
     .czolo { text-align: center; margin-bottom: var(--dn-od-8); }
@@ -162,7 +168,7 @@
     .odswiez-skrzynke {
       margin-top: 8px; padding: 2px 8px; font: inherit; font-size: 12px;
       color: var(--dn-tekst-2); background: none; cursor: pointer;
-      border: 1px solid var(--dn-obrys); border-radius: var(--dn-promien-1);
+      border: 1px solid var(--dn-obrys); border-radius: var(--dn-r-xs);
     }
     .odswiez-skrzynke:hover { color: var(--dn-tekst); }
     .odswiez-skrzynke:focus-visible { outline: 2px solid var(--dn-zloto-500); outline-offset: 2px; }

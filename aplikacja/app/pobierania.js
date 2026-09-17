@@ -21,6 +21,10 @@ let historia = [];
 let licznikId = 0;
 /** Id anulowane przez uzytkownika - reszta 'cancelled' to zamkniecie programu. */
 const anulowaneRecznie = new Set();
+// Sesje juz obsluzone. Bez tego kazde przelaczenie konta dokladalo kolejnego
+// sluchacza 'will-download' do tej samej sesji i jedno pobranie liczylo sie
+// wielokrotnie (audyt 17.09.2026).
+const sesjePodpiete = new WeakSet();
 
 function inicjuj(katalogUserData, funkcjaRozglos) {
   sciezkaPliku = path.join(katalogUserData, 'pobierania.json');
@@ -50,7 +54,10 @@ function _utrwal() {
       .map((r) => r.stan)
       .filter((st) => st.stan === 'przerwane' && !st.prywatne);
     const doZapisu = [...historia, ...zawieszone].slice(-500);
-    fs.writeFileSync(sciezkaPliku, JSON.stringify(doZapisu, null, 0), 'utf8');
+    // Zapis atomowy: przerwany zapis nie ma prawa zostawic obcietego pliku.
+    const tmp = sciezkaPliku + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(doZapisu, null, 0), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, sciezkaPliku);
   } catch (blad) {
     dz.ostrzezenie('Blad zapisu:', blad.message);
   }
@@ -105,7 +112,12 @@ function _wolnaSciezka(katalog, nazwa) {
  *   widoczne w menedzerze, dopoki trwa, ale nie trafia do pliku historii.
  */
 function podepnijSesje(ses, opcje = {}) {
-  if (!sesja) sesja = ses;
+  // Wznawianie chodzi po sesji zwyklej: sesja prywatna ginie razem z karta,
+  // a jej pobrania i tak nie trafiaja do historii. Bez tego warunku podpiecie
+  // sesji prywatnej przestawialo wznawianie na sesje, ktorej za chwile nie ma.
+  if (!opcje.prywatna || !sesja) sesja = ses;
+  if (sesjePodpiete.has(ses)) return;
+  sesjePodpiete.add(ses);
   const prywatna = Boolean(opcje.prywatna);
   ses.on('will-download', (_zdarzenie, item) => {
     const id = ++licznikId;

@@ -66,6 +66,9 @@ const DOMYSLNE = {
   aiToken: '',
   torDomyslny: 'core',
   aiKontekstDomyslnie: false,   // czy dolaczac tresc strony bez pytania
+  // Zgoda na wyslanie tokenu jawnym ws:// do adresu SPOZA sieci prywatnej.
+  // Petla lokalna i tunel WireGuard nie wymagaja tej zgody.
+  aiTokenPoJawnymWs: false,
 
   // Rdzen e-Administratora - zgodnosc wsteczna
   rdzenUrl: 'ws://10.66.0.1:8790',
@@ -123,7 +126,7 @@ const KLUCZE_LOGICZNE = new Set([
   'historiaWlaczona', 'paskaZakladek', 'tarczaWlaczona', 'tylkoHttps',
   'czyscPrzyZamknieciu', 'przywracajSesje', 'uspianieKart', 'kartyPionowo',
   'pytajGdzieZapisac', 'pisowniaWlaczona',
-  'aiKontekstDomyslnie',
+  'aiKontekstDomyslnie', 'aiTokenPoJawnymWs',
 ]);
 
 /** Klucze o zamknietym zbiorze wartosci. */

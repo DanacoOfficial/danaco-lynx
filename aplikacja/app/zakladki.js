@@ -30,7 +30,10 @@ function _utrwal() {
   if (!sciezkaPliku) return;
   try {
     fs.mkdirSync(path.dirname(sciezkaPliku), { recursive: true });
-    fs.writeFileSync(sciezkaPliku, JSON.stringify(pozycje, null, 2), 'utf8');
+    // Zapis atomowy z prawami wlasciciela - jak w magazynie wspolnym.
+    const tmp = sciezkaPliku + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(pozycje, null, 2), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, sciezkaPliku);
   } catch (blad) {
     dz.ostrzezenie('Blad zapisu:', blad.message);
   }

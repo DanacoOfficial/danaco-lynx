@@ -30,6 +30,7 @@
     "files": [
       "**/*",
       "!tls/**",
+      "!konfiguracja-wydania/**",
       "!rozszerzenia/**",
       "!test/**",
       "!build/**",
@@ -38,13 +39,6 @@
       "!**/*.log"
     ],
     "extraResources": [
-      {
-        "from": "konfiguracja-wydania",
-        "to": "konfiguracja-wydania",
-        "filter": [
-          "token"
-        ]
-      },
       {
         "from": "rozszerzenia",
         "to": "rozszerzenia",

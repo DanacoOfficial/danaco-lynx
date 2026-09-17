@@ -91,6 +91,16 @@ function materialTls(ustawienia) {
 // podnoszenie schematu zrywalo polaczenie z usluga, ktora TLS nie ma.
 const DOMYSLNE_ADRESY = ['ws://10.66.0.1:8791', 'ws://127.0.0.1:8791'];
 
+/**
+ * Adresy, po ktorych token moze isc jawnym ws://: petla lokalna i sieci
+ * prywatne (RFC 1918, link-local, ULA IPv6) - w tym tunel WireGuard wdrozenia.
+ */
+const ADRESY_LOKALNE = [
+  /^127\./, /^localhost$/, /^::1$/,
+  /^10\./, /^192\.168\./, /^172\.(1[6-9]|2\d|3[01])\./,
+  /^169\.254\./, /^f[cd][0-9a-f]{2}:/, /^fe80:/,
+];
+
 class KlientAI {
   /**
    * @param {() => object} pobierzUstawienia synchroniczny odczyt ustawien
@@ -260,9 +270,35 @@ class KlientAI {
     ws.addEventListener('error', () => { /* po bledzie i tak przyjdzie 'close' */ });
   }
 
+  /**
+   * Czy wolno wyslac token na biezacy adres. Po ws:// token idzie jawnym
+   * tekstem, wiec w sieci publicznej wymaga jawnej zgody Operatora. Petla
+   * lokalna i adresy prywatne (w tym tunel WireGuard 10.66.0.0/16, ktorym
+   * chodzi wdrozenie) sa dozwolone: ruch i tak nie wychodzi poza lacze
+   * szyfrowane tunelem albo poza sama stacje.
+   */
+  _tokenDozwolony(ustawieniaAI) {
+    const adres = String(this._aktywnyAdres || '');
+    if (!/^ws:\/\//i.test(adres)) return true;
+    let host = '';
+    try { host = new URL(adres).hostname.toLowerCase().replace(/^\[|\]$/g, ''); }
+    catch { return false; }
+    if (ADRESY_LOKALNE.some((wzor) => wzor.test(host))) return true;
+    return Boolean(ustawieniaAI && ustawieniaAI.aiTokenPoJawnymWs);
+  }
+
   _naOtwarcie() {
     const u = this._pobierzUstawienia() || {};
     const token = _token(u);
+    if (token && !this._tokenDozwolony(u)) {
+      this._wyslijDoUI({ typ: 'blad', kod: 'token_po_jawnym_ws',
+        komunikat: 'Token rdzenia AI nie zostal wyslany: adres ' + this._aktywnyAdres
+          + ' to ws:// poza petla lokalna. Wlacz zgode w ustawieniach albo uzyj wss://.' });
+      // Sesja bez tokenu i tak zostanie odrzucona przez rdzen - zamykamy ja
+      // od razu, zamiast utrzymywac martwe polaczenie z pingiem.
+      try { this._ws.close(); } catch { /* juz zamkniete */ }
+      return;
+    }
     if (!token) {
       dz.ostrzezenie('brak tokenu rdzenia AI - ustaw go na lynx://ustawienia'
         + ' albo w zmiennej LYNX_AI_TOKEN');

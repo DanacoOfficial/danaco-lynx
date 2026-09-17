@@ -281,13 +281,41 @@ function przelaczPanel(wymus) {
   if (widokUI) widokUI.webContents.send('ui:panel', { otwarty: panelOtwarty });
 }
 
-// Rozglaszanie zdarzenia do wszystkich zywych rendererow (powloka UI + karty).
-// Renderery bez zarejestrowanego nasluchu (zwykle strony WWW) ignoruja komunikat
-// - preload-karta.js nie udostepnia im API.
+// Rozglaszanie zdarzenia do powloki UI i stron wewnetrznych lynx://.
+// BEZPIECZENSTWO: kanaly niosa dane osobiste (zakladki, konto, ustawienia),
+// wiec nie moga trafiac do rendererow stron WWW - brak nasluchu po tamtej
+// stronie nie jest zabezpieczeniem (audyt 17.09.2026).
 function rozglos(kanal, dane) {
   for (const wc of webContents.getAllWebContents()) {
-    if (!wc.isDestroyed()) wc.send(kanal, dane);
+    if (rendererWewnetrzny(wc)) wc.send(kanal, dane);
   }
+}
+
+/** Powloka UI (wczytana z pliku) albo strona wewnetrzna lynx://. */
+function rendererWewnetrzny(wc) {
+  if (!wc || wc.isDestroyed()) return false;
+  if (widokUI && !widokUI.webContents.isDestroyed() && wc === widokUI.webContents) return true;
+  try { return /^lynx:\/\//i.test(wc.getURL() || ''); } catch { return false; }
+}
+
+/** Ramka nadawcy nalezy do powloki albo do strony lynx://. */
+function ramkaZaufana(zdarzenie) {
+  const ramka = zdarzenie && zdarzenie.senderFrame;
+  if (ramka && /^lynx:\/\//i.test(ramka.url || '')) return true;
+  return Boolean(zdarzenie && widokUI && !widokUI.webContents.isDestroyed()
+    && zdarzenie.sender === widokUI.webContents);
+}
+
+// BEZPIECZENSTWO: kanaly hasel, konsoli, rozszerzen i eksportu danych przyjmuja
+// wywolanie tylko od powloki i stron lynx://. Sam preload stron WWW ich nie
+// wystawia, ale wstrzykniety skrypt siegal do ipcRenderer (audyt 17.09.2026).
+function obsluzWewnetrzny(kanal, funkcja) {
+  ipcMain.handle(kanal, (zdarzenie, ...argumenty) => {
+    if (!ramkaZaufana(zdarzenie)) {
+      return { ok: false, blad: 'Kanal dostepny tylko dla stron Lynx.' };
+    }
+    return funkcja(zdarzenie, ...argumenty);
+  });
 }
 
 function doUI(kanal, dane) {
@@ -790,6 +818,9 @@ function zbudujMenu() {
           click: () => {
             if (!karty) return;
             const uklad = karty.ukladPodzialu();
+            // Powloka przeklada uchwyt tylko na 'ui:podzial-uchwyt' - bez tego
+            // pasek zostawal w starej osi (audyt 17.09.2026).
+            wyslijUchwytPodzialu();
             doUI('ui:powiadomienie', { rodzaj: 'zwykle',
               tekst: 'Podział: ' + (uklad === 'poziom' ? 'jeden nad drugim' : 'obok siebie') });
           },
@@ -928,7 +959,7 @@ function zarejestrujIpc() {
   ipcMain.handle('narzedzia:przelacz', (_zd, tryb) => karty && karty.przelaczNarzedzia(tryb));
   ipcMain.handle('narzedzia:stan', () => Boolean(karty && karty.czyNarzedzia()));
   ipcMain.handle('narzedzia:inspekcja', (_zd, x, y) => karty && karty.inspekcja(x, y));
-  ipcMain.handle('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
+  obsluzWewnetrzny('konsola:wykonaj', (_zd, kod) => (karty ? karty.wykonajSkrypt(kod) : null));
   ipcMain.handle('konsola:panel', (_zd, wymus) => przelaczKonsole(wymus));
   ipcMain.handle('konsola:panel-stan', () => konsolaOtwarta);
   // Widzety pulpitu: pogoda i skrzynka (strony lynx:// nie wychodza do sieci).
@@ -1094,7 +1125,7 @@ function zarejestrujIpc() {
   // Kopiowanie hasla: schowek czysci sie sam po CZAS_SCHOWKA_MS, o ile nikt
   // nie wstawil tam w miedzyczasie czegos innego. Bez tego haslo zostawaloby
   // w schowku do konca sesji systemowej.
-  ipcMain.handle('hasla:kopiuj', (_zd, id) => {
+  obsluzWewnetrzny('hasla:kopiuj', (_zd, id) => {
     const wynik = hasla.pobierzHaslo(String(id || ''));
     if (!wynik.ok) return { ok: false, blad: wynik.blad };
     clipboard.writeText(wynik.haslo);
@@ -1299,13 +1330,13 @@ function zarejestrujIpc() {
   ipcMain.handle('pobierania:wyczysc', () => pobierania.wyczysc());
 
   // Rozszerzenia Chrome
-  ipcMain.handle('rozsz:lista', () => rozszerzenia.lista());
-  ipcMain.handle('rozsz:stan-warstwy', () => rozszerzenia.stanWarstwy());
-  ipcMain.handle('rozsz:wlacz', (_zd, sciezka) => rozszerzenia.wlacz(String(sciezka || '')));
-  ipcMain.handle('rozsz:wylacz', (_zd, sciezka) => rozszerzenia.wylacz(String(sciezka || '')));
+  obsluzWewnetrzny('rozsz:lista', () => rozszerzenia.lista());
+  obsluzWewnetrzny('rozsz:stan-warstwy', () => rozszerzenia.stanWarstwy());
+  obsluzWewnetrzny('rozsz:wlacz', (_zd, sciezka) => rozszerzenia.wlacz(String(sciezka || '')));
+  obsluzWewnetrzny('rozsz:wylacz', (_zd, sciezka) => rozszerzenia.wylacz(String(sciezka || '')));
   // Otwarcie strony rozszerzenia: okna akcji albo strony opcji. Bez tego
   // rozszerzenia dawalo sie tylko wlaczyc, nie dawalo sie ich uzyc.
-  ipcMain.handle('rozsz:otworz', async (_zd, sciezka, rodzaj) => {
+  obsluzWewnetrzny('rozsz:otworz', async (_zd, sciezka, rodzaj) => {
     const adres = rozszerzenia.adresStrony(String(sciezka || ''),
       rodzaj === 'opcje' ? 'opcje' : 'akcja');
     if (!adres) {
@@ -1316,9 +1347,9 @@ function zarejestrujIpc() {
     if (karty) karty.nowaKarta(adres);
     return { ok: true, adres };
   });
-  ipcMain.handle('rozsz:usun', (_zd, sciezka) => rozszerzenia.usun(String(sciezka || '')));
+  obsluzWewnetrzny('rozsz:usun', (_zd, sciezka) => rozszerzenia.usun(String(sciezka || '')));
   // Instalacja z archiwum: .zip albo .crx pobrany ze sklepu.
-  ipcMain.handle('rozsz:zainstaluj-z-pliku', async () => {
+  obsluzWewnetrzny('rozsz:zainstaluj-z-pliku', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const wybor = await dialog.showOpenDialog(okno, {
       title: 'Wybierz archiwum rozszerzenia (.zip albo .crx)',
@@ -1330,7 +1361,7 @@ function zarejestrujIpc() {
     }
     return rozszerzenia.zainstalujZPliku(wybor.filePaths[0]);
   });
-  ipcMain.handle('rozsz:zaladuj-rozpakowane', async () => {
+  obsluzWewnetrzny('rozsz:zaladuj-rozpakowane', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const wybor = await dialog.showOpenDialog(okno, {
       title: 'Wybierz rozpakowany katalog rozszerzenia (z manifest.json)',
@@ -1343,12 +1374,12 @@ function zarejestrujIpc() {
   });
 
   // Menedzer hasel
-  ipcMain.handle('hasla:stan', () => hasla.stanSzyfrowania());
-  ipcMain.handle('hasla:lista', () => hasla.lista());
-  ipcMain.handle('hasla:pobierz', (_zd, id) => hasla.pobierzHaslo(String(id || '')));
-  ipcMain.handle('hasla:generuj', (_zd, dlugosc, opcje) => hasla.generujHaslo(dlugosc, opcje || {}));
-  ipcMain.handle('hasla:usun', (_zd, id) => hasla.usun(String(id || '')));
-  ipcMain.handle('hasla:zapisz', (_zd, wpis) => hasla.zapisz(wpis || {}));
+  obsluzWewnetrzny('hasla:stan', () => hasla.stanSzyfrowania());
+  obsluzWewnetrzny('hasla:lista', () => hasla.lista());
+  obsluzWewnetrzny('hasla:pobierz', (_zd, id) => hasla.pobierzHaslo(String(id || '')));
+  obsluzWewnetrzny('hasla:generuj', (_zd, dlugosc, opcje) => hasla.generujHaslo(dlugosc, opcje || {}));
+  obsluzWewnetrzny('hasla:usun', (_zd, id) => hasla.usun(String(id || '')));
+  obsluzWewnetrzny('hasla:zapisz', (_zd, wpis) => hasla.zapisz(wpis || {}));
 
   // Agent formularzy (preload-karta.js na stronach WWW)
   // BEZPIECZENSTWO: domena JEST WYPROWADZANA Z RZECZYWISTEGO URL nadawcy,
@@ -1540,7 +1571,7 @@ function zarejestrujIpc() {
   });
 
   // Przeniesienie pracy na inny komputer. Plik NIE zawiera hasel ani tokenow.
-  ipcMain.handle('dane:eksportuj', async () => {
+  obsluzWewnetrzny('dane:eksportuj', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const stempel = new Date().toISOString().slice(0, 10);
     const wybor = await dialog.showSaveDialog(okno, {
@@ -1551,7 +1582,7 @@ function zarejestrujIpc() {
     if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
     return dane.eksportuj(wybor.filePath);
   });
-  ipcMain.handle('dane:importuj', async () => {
+  obsluzWewnetrzny('dane:importuj', async () => {
     if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
     const wybor = await dialog.showOpenDialog(okno, {
       title: 'Wskaz plik danych Danaco Lynx',
@@ -1569,7 +1600,7 @@ function zarejestrujIpc() {
     return wynik;
   });
 
-  ipcMain.handle('witryna:wyczysc-wszystko', async () => {
+  obsluzWewnetrzny('witryna:wyczysc-wszystko', async () => {
     try {
       await session.defaultSession.clearStorageData();
       await session.defaultSession.clearCache();

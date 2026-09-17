@@ -26,8 +26,9 @@
       background: var(--dn-tlo); border: 1px solid var(--dn-obrys); border-radius: 8px; color: var(--dn-tekst); font: inherit; outline: none; }
     input:focus { border-color: var(--dn-akcent-txt); }
     button { font: inherit; cursor: pointer; border-radius: 8px; }
-    .glowny { background: var(--dn-akcent); color: var(--dn-powierzchnia-2); font-weight: 700; border: none; padding: 9px 18px; }
-    .glowny:hover { background: var(--dn-akcent-txt); }
+    /* Barwy przycisku glownego pochodza z wspolny.css (granat marki);
+       zloto pod jasnym tekstem nie spelnialo progu AA w motywie jasnym. */
+    .glowny { padding: 9px 18px; }
     .drugi { background: transparent; border: 1px solid var(--dn-obrys); color: var(--dn-tekst); padding: 8px 14px; }
     .drugi:hover { border-color: var(--dn-akcent-txt); }
     .rzad { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }

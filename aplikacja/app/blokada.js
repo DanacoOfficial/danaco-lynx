@@ -56,6 +56,9 @@ const magazyn = new Magazyn('tarcza.json', {
 
 /** Licznik zablokowanych zadan per host strony (pamiec procesu, nie plik). */
 const licznik = new Map();
+/** Ile witryn trzymamy w liczniku i ile domen w bilansie trwalym. */
+const MAKS_WITRYN = 50;
+const MAKS_DOMEN_LACZNIE = 500;
 let zbiorDomen = new Set();
 
 function inicjuj(katalogUserData) {
@@ -70,10 +73,14 @@ function _przelicz() {
 
 /** Host zadania pasuje do listy, gdy jest rowny domenie albo jej poddomena. */
 function _pasuje(host) {
-  const h = String(host || '').toLowerCase();
-  if (zbiorDomen.has(h)) return true;
-  for (const domena of zbiorDomen) {
-    if (h.endsWith('.' + domena)) return true;
+  // Sprawdzamy kolejne sufiksy hosta zamiast przechodzic cala liste domen:
+  // koszt zalezy od liczby etykiet nazwy, a nie od rozmiaru listy blokad.
+  let h = String(host || '').toLowerCase();
+  while (h) {
+    if (zbiorDomen.has(h)) return true;
+    const kropka = h.indexOf('.');
+    if (kropka < 0) return false;
+    h = h.slice(kropka + 1);
   }
   return false;
 }
@@ -105,6 +112,11 @@ function podepnijSesje(sesja) {
     if (!magazyn.dane.wlaczona) { oddzwon({ cancel: false }); return; }
 
     const klucz = hostStrony || 'nieznana';
+    // Bilans sluzy biezacemu przegladaniu, wiec najstarsze witryny wypadaja -
+    // inaczej mapa rosla przez cala prace programu (audyt 17.09.2026).
+    if (!licznik.has(klucz) && licznik.size >= MAKS_WITRYN) {
+      licznik.delete(licznik.keys().next().value);
+    }
     const wpis = licznik.get(klucz) || { razem: 0, domeny: {} };
     wpis.razem += 1;
     wpis.domeny[hostZadania] = (wpis.domeny[hostZadania] || 0) + 1;
@@ -122,12 +134,23 @@ function podepnijSesje(sesja) {
   });
 }
 
+/** Przycina bilans trwaly do najczestszych domen - plik nie moze rosnac bez konca. */
+function _przytnijLacznie() {
+  const lacznie = magazyn.dane.domenyLacznie;
+  if (!lacznie) return;
+  const pary = Object.entries(lacznie);
+  if (pary.length <= MAKS_DOMEN_LACZNIE) return;
+  pary.sort((a, b) => b[1] - a[1]);
+  magazyn.dane.domenyLacznie = Object.fromEntries(pary.slice(0, MAKS_DOMEN_LACZNIE));
+}
+
 /** Odlozony zapis bilansu - licznik nie moze pisac po dysku przy kazdym zadaniu. */
 let timerZapisu = null;
 function _zaplanujZapis() {
   if (timerZapisu) return;
   timerZapisu = setTimeout(() => {
     timerZapisu = null;
+    _przytnijLacznie();
     magazyn.utrwal();
   }, 30000);
   if (typeof timerZapisu.unref === 'function') timerZapisu.unref();
@@ -136,6 +159,7 @@ function _zaplanujZapis() {
 /** Natychmiastowy zapis bilansu (zamkniecie programu, zmiana konta). */
 function utrwalTeraz() {
   if (timerZapisu) { clearTimeout(timerZapisu); timerZapisu = null; }
+  _przytnijLacznie();
   magazyn.utrwal();
 }
 
