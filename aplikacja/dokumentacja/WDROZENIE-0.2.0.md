@@ -81,12 +81,12 @@ po `ws://` na łączu WireGuard nie wymagają żadnego działania.
 
 ### 2.3. Pakiety na stronę pobrań
 
-**Nowsze pakiety `20260917f`** (AppImage, deb, instalator Windows) są zbudowane
+**Nowsze pakiety `20260917g`** (AppImage, deb, instalator Windows) są zbudowane
 i sprawdzone na *zbudowanym* pakiecie jednym poleceniem `app/test/sprawdz-pakiet.sh`
 — przegląd narzędzi 94/0, przeglądy funkcji (uchwyt podziału, spis nawigacji,
 menu sieci i zakładek, kafle i skrzynka pulpitu), przegląd stron 23/23, audyt
 konsoli bez uwag. Leżą w
-`/srv/danaco/danaco-lynx/aplikacja/wydania` razem z `SHA256SUMS-20260917f.txt`,
+`/srv/danaco/danaco-lynx/aplikacja/wydania` razem z `SHA256SUMS-20260917g.txt`,
 ale **nie są jeszcze opublikowane** na `hub.danaco-core.pl/wydania/` — publikacja
 czeka na decyzję Operatora. Niosą konta z personalizacją, pulpit z integracjami,
 menu podręczne z zapisem strony, rozszerzenia z przyciskiem akcji i instalacją
@@ -94,7 +94,10 @@ z archiwum, subskrypcję listy tarczy, token rdzenia AI wyjęty z kodu, a od
 `20260917f` także uchwyt proporcji widoku dzielonego, spis nawigacji pod prawym
 przyciskiem strzałek, menu podręczne podglądu sieci i paska zakładek, własne
 kafle dodawane wprost z pulpitu, wejście w wiadomość ze skrzynki i prognozę
-godzinową w kaflu pogody.
+godzinową w kaflu pogody. Wydanie `20260917g` dokłada kalendarz na pulpicie,
+zgłoszenie końca pobierania, przenosiny profilu razem z kontami i ich
+personalizacją, próg usypiania kart do wyboru oraz kopiowanie strony jako
+odsyłacza `[tytuł](adres)`.
 
 Wydanie opublikowane dziś to nadal `20260916m` — leży w tym samym katalogu
 razem z `SHA256SUMS-20260916m.txt` i jest widoczne na `hub.danaco-core.pl/wydania/`:
