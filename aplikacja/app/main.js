@@ -918,6 +918,14 @@ function zarejestrujIpc() {
     return wynik;
   });
 
+  ipcMain.handle('ustawienia:domyslne', () => {
+    const wynik = ustawienia.przywrocDomyslne();
+    zastosujMotyw();
+    rozmiesc();
+    rozglos('ui:ustawienia-zmiana', wynik);
+    return wynik;
+  });
+
   // Certyfikaty
   ipcMain.handle('cert:dodaj-wyjatek', (zdarzenie, host, url) => {
     const wynik = certyfikaty.dodajWyjatek(String(host || ''));

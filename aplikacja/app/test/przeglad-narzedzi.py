@@ -432,6 +432,19 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Przywrocenie ustawien domyslnych ---
+    ocen(ui, "window.lynx.zapiszUstawienia({gestoscInterfejsu: 'zwarta'})")
+    time.sleep(0.6)
+    ocen(ui, "window.lynx.nowaKarta('lynx://ustawienia')")
+    time.sleep(3)
+    ust = polacz(cel('lynx://ustawienia'))
+    ocen(ust, "window.lynxWewnetrzne.ustawieniaDomyslne()")
+    time.sleep(1)
+    po_domyslnych = ocen(ui, "window.lynx.pobierzUstawienia()"
+                             ".then(u => JSON.stringify({g: u.gestoscInterfejsu, t: Boolean(u.aiToken)}))")
+    sprawdz('przywrocenie domyslnych zeruje wyglad', '"g":"zwykla"' in str(po_domyslnych),
+            po_domyslnych)
+
     # --- Naglowki zadania w podgladzie sieci ---
     ocen(ui, "window.lynx.nawiguj('http://127.0.0.1:%s/json/version')" % PORT)
     time.sleep(2.5)

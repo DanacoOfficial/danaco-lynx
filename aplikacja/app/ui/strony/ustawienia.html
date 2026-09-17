@@ -225,6 +225,7 @@
 
       <div class="zapis-pasek">
         <span class="rozciag drobne" id="stan-zapisu">Zmiany zapisują się po kliknięciu.</span>
+        <button id="domyslne" class="niebezpieczny">Przywróć domyślne</button>
         <button id="zapisz" class="glowny">Zapisz ustawienia</button>
       </div>
     </div>
@@ -315,6 +316,16 @@
     const u = await most.ustawieniaPobierz();
     const opis = (u._wyszukiwarki || {})[el('wyszukiwarkaKlucz').value];
     if (opis) el('wyszukiwarka').value = opis.adres;
+  });
+
+  // Przywrocenie domyslnych nie rusza tokenow ani adresow uslug - inaczej
+  // zerowanie wygladu odcinaloby przegladarke od rdzenia AI.
+  el('domyslne').addEventListener('click', async () => {
+    if (!confirm('Przywrócić ustawienia domyślne? Tokeny i adresy usług zostaną bez zmian.')) return;
+    await most.ustawieniaDomyslne();
+    await wczytaj();
+    el('stan-zapisu').textContent = 'Przywrócono ustawienia domyślne '
+      + new Date().toLocaleTimeString('pl-PL');
   });
 
   el('zapisz').addEventListener('click', async () => {

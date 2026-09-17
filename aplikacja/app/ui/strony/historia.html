@@ -30,7 +30,7 @@
     .wpis:hover { background: var(--dn-powierzchnia); }
     .wpis:focus-within { background: var(--dn-powierzchnia); }
     .wpis .tresc:focus-visible { outline: 2px solid var(--dn-akcent-txt); outline-offset: 2px; }
-    .wpis:focus-within .usun { opacity: 1; }
+    .wpis:focus-within .usun, .wpis:focus-within .kopiuj-wpis { opacity: 1; }
     .uwaga { margin-top: 16px; padding: 10px 14px; border: 1px dashed var(--dn-obrys);
       border-radius: 8px; color: var(--dn-tekst-3); font-size: 13px; }
     #pasek-cofniecia { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
@@ -46,8 +46,8 @@
     .wpis .tresc { flex: 1; overflow: hidden; cursor: pointer; }
     .wpis .tytul { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .wpis .adres { font-size: 12px; color: var(--dn-tekst-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .wpis .usun { flex: none; width: 28px; height: 28px; padding: 0; opacity: 0; }
-    .wpis:hover .usun { opacity: 1; }
+    .wpis .usun, .wpis .kopiuj-wpis { flex: none; width: 28px; height: 28px; padding: 0; opacity: 0; }
+    .wpis:hover .usun, .wpis:hover .kopiuj-wpis { opacity: 1; }
     .pusto { color: var(--dn-tekst-3); font-style: italic; padding: 40px 0; text-align: center; }
   </style>
 </head>
@@ -138,7 +138,7 @@
         const kopiuj = document.createElement('button');
         kopiuj.textContent = '⧉';
         kopiuj.title = 'Kopiuj adres';
-        kopiuj.className = 'usun';
+        kopiuj.className = 'kopiuj-wpis';
         kopiuj.setAttribute('aria-label', 'Kopiuj adres: ' + (w.tytul || w.url));
         kopiuj.addEventListener('click', () => api.kopiujTekst && api.kopiujTekst(w.url));
         wpis.appendChild(kopiuj);

@@ -146,6 +146,24 @@ function _utrwal() {
 }
 
 function pobierz(klucz) { return dane[klucz]; }
+
+/**
+ * Przywraca wartosci domyslne. Token rdzenia AI i adresy uslug zostaja:
+ * Operator wpisal je raz na stacje, a zerowanie ustawien wyglądu nie ma
+ * prawa odciac przegladarki od rdzenia.
+ */
+function przywrocDomyslne() {
+  const zachowane = {
+    aiToken: dane.aiToken, rdzenToken: dane.rdzenToken,
+    aiUrl: dane.aiUrl, aiUrlZapasowy: dane.aiUrlZapasowy, rdzenUrl: dane.rdzenUrl,
+  };
+  dane = { ...DOMYSLNE };
+  for (const [klucz, wartosc] of Object.entries(zachowane)) {
+    if (typeof wartosc === 'string' && wartosc) dane[klucz] = wartosc;
+  }
+  _utrwal();
+  return pobierzWszystkie();
+}
 function pobierzWszystkie() { return { ...dane, _wyszukiwarki: wyszukiwarki() }; }
 
 /** Zapisuje czesciowa aktualizacje - tylko znane klucze. */
@@ -187,6 +205,6 @@ function zapisz(czesc) {
   return pobierzWszystkie();
 }
 
-module.exports = { inicjuj, pobierz, pobierzWszystkie, zapisz, DOMYSLNE, WYSZUKIWARKI,
+module.exports = { inicjuj, pobierz, pobierzWszystkie, zapisz, przywrocDomyslne, DOMYSLNE, WYSZUKIWARKI,
   wyszukiwarki,
   SKROTY_WYSZUKIWAREK, rozpoznajSkrot };

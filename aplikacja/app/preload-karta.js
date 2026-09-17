@@ -28,7 +28,7 @@ const ZAKRESY = {
     'rozszZaladujRozpakowane', 'rozszOtworz', 'rozszZainstalujZPliku'],
   certyfikaty: ['dodajWyjatekCert', 'certLista', 'certUsun'],
   'ostrzezenie-cert': ['dodajWyjatekCert'],
-  ustawienia: ['ustawieniaPobierz', 'ustawieniaZapisz', 'daneEksportuj', 'daneImportuj',
+  ustawienia: ['ustawieniaPobierz', 'ustawieniaZapisz', 'ustawieniaDomyslne', 'daneEksportuj', 'daneImportuj',
     'wyczyscWszystko'],
   notatki: ['notatkiLista', 'notatkiDodaj', 'notatkiZmien', 'notatkiUsun',
     'czytanieLista', 'czytanieDodaj', 'czytanieOznacz', 'czytanieUsun'],
@@ -156,6 +156,7 @@ if (window.location.protocol === 'lynx:') {
 
     // Ustawienia
     ustawieniaPobierz: () => ipcRenderer.invoke('ustawienia:pobierz'),
+    ustawieniaDomyslne: () => ipcRenderer.invoke('ustawienia:domyslne'),
     ustawieniaZapisz: (czesc) => ipcRenderer.invoke('ustawienia:zapisz', czesc),
 
     // Rozszerzenia Chrome (menedzer lynx://rozszerzenia)
