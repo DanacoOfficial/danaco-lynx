@@ -414,6 +414,15 @@ def main():
     widzety = ocen(ui, "window.lynx.konta.aktywne().then(k => k ? 1 : 0)")
     sprawdz('konto aktywne dostepne dla pulpitu', widzety == 1, widzety)
 
+    # --- Kafle pulpitu: wszystkie widzety konta ---
+    ocen(ui, "window.lynx.nowaKarta('lynx://start')")
+    time.sleep(4)
+    strona_start = polacz(cel('lynx://start'))
+    kafle = ocen(strona_start, "JSON.stringify([...document.querySelectorAll('.widzet .tytul')]"
+                               ".map(e => e.textContent))")
+    for nazwa in ('Pogoda', 'Skrzynka', 'YouTube', 'Danaco LEX', 'Usługi Danaco'):
+        sprawdz('pulpit ma kafel: ' + nazwa, nazwa in str(kafle), kafle)
+
     # --- Uslugi Grupy Danaco ---
     spis = ocen(ui, "window.lynx.nowaKarta('lynx://danaco').then(() => true)")
     sprawdz('strona uslug otwiera sie', spis is True, spis)
