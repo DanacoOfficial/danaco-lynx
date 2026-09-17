@@ -327,9 +327,11 @@ def main():
                 ocen(strona, "window.lynxWewnetrzne.zakladkiZmien(%d,{folder:'Proba folderu'})"
                              ".then(x => x)" % idz) is True)
         time.sleep(0.8)
-        sprawdz('folder pojawia sie w spisie folderow',
-                'Proba folderu' in str(ocen(strona, "window.lynxWewnetrzne.zakladkiFoldery()"
-                                                    ".then(f => JSON.stringify(f))")))
+        # Spis folderow strona sklada z samych zakladek - mostek nie wystawia
+        # osobnego kanalu, zeby nie trzymac powierzchni, ktorej nikt nie wola.
+        sprawdz('folder pojawia sie przy zakladce',
+                'Proba folderu' in str(ocen(strona, "window.lynxWewnetrzne.zakladkiLista()"
+                                                    ".then(l => JSON.stringify(l))")))
         folderow = ocen(ui, "(async () => { await new Promise(r => setTimeout(r, 800));"
                             " return document.querySelectorAll('.folder-pasek').length })()")
         sprawdz('pasek zakladek pokazuje folder jako jeden przycisk',
