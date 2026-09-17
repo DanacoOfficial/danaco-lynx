@@ -92,6 +92,25 @@
       tr.appendChild(tdPid);
 
       const tdAkcje = document.createElement('td');
+      // Menedzer zadan pokazuje, ktora karta zjada pamiec - wiec ma tez
+      // pozwolic do niej przejsc albo ja zamknac, bez szukania w pasku.
+      if (p.kartaId != null) {
+        const przejdz = document.createElement('button');
+        przejdz.textContent = 'Przejdź';
+        przejdz.title = 'Przełącz na tę kartę';
+        przejdz.addEventListener('click', () => most.zadaniaPrzelaczKarte(p.kartaId));
+        tdAkcje.appendChild(przejdz);
+
+        const zamknij = document.createElement('button');
+        zamknij.className = 'niebezpieczny';
+        zamknij.textContent = 'Zamknij kartę';
+        zamknij.addEventListener('click', async () => {
+          zamknij.disabled = true;
+          await most.zadaniaZamknijKarte(p.kartaId);
+          wczytaj();
+        });
+        tdAkcje.appendChild(zamknij);
+      }
       if (p.kartaId != null && !p.uspiona) {
         const usypij = document.createElement('button');
         usypij.textContent = 'Uśpij kartę';

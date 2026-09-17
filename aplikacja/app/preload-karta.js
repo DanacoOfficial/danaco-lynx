@@ -43,7 +43,7 @@ const ZAKRESY = {
     'tarczaDodajDomene', 'tarczaUsunDomene', 'tarczaAktualizujListe', 'tarczaUsunZrodlo'],
   'dane-witryn': ['daneWitrynSpis', 'daneWitrynWyczysc', 'wyczyscDaneWitryny', 'wyczyscWszystko',
     'powiekszeniaSpis', 'powiekszeniaZapomnij'],
-  zadania: ['zadaniaSpis', 'zadaniaUspijKarte'],
+  zadania: ['zadaniaSpis', 'zadaniaUspijKarte', 'zadaniaPrzelaczKarte', 'zadaniaZamknijKarte'],
   ai: ['aiStanPolaczenia', 'aiOdswiezStan', 'aiKonta', 'aiPolacz', 'ustawieniaPobierz'],
   aplikacje: ['aplikacjeLista', 'aplikacjeZainstaluj', 'aplikacjeUsun', 'aplikacjeUruchom'],
   danaco: ['uslugiSpis', 'uslugiStan', 'aplikacjeZainstaluj', 'aplikacjeUruchom'],
@@ -151,6 +151,8 @@ if (window.location.protocol === 'lynx:') {
     // Menedzer zadan
     zadaniaSpis: () => ipcRenderer.invoke('zadania:spis'),
     zadaniaUspijKarte: (id) => ipcRenderer.invoke('karta:uspij', id),
+    zadaniaPrzelaczKarte: (id) => ipcRenderer.invoke('karta:przelacz', id),
+    zadaniaZamknijKarte: (id) => ipcRenderer.invoke('karta:zamknij', id),
 
     // Dane witryn
     daneWitrynSpis: () => ipcRenderer.invoke('dane-witryn:spis'),

@@ -67,6 +67,7 @@ python3 test/pasek-kart.py         # kółko myszy i zamykanie kart na lewo
 python3 test/zakres-historii.py    # zakres dat na stronie historii
 python3 test/czytnik-wyglad.py     # krój i szerokość kolumny w czytniku
 python3 test/spis-powiekszen.py    # zapamiętane powiększenia witryn
+python3 test/menedzer-zadan.py     # przejście do karty i jej zamknięcie
 python3 test/audyt-pustych-stron.py # stany puste 23 stron lynx://
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
 python3 test/audyt-kontrastu.py    # kontrast powłoki, oba motywy
@@ -167,7 +168,7 @@ Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99
 `uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,
 `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0,
-`czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, audyt konsoli powłoki
+`czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, `menedzer-zadan.py` 4/0, audyt konsoli powłoki
 i 23 stron bez błędów i ostrzeżeń, audyt stanów pustych 23 stron bez uwag,
 audyt dostępności powłoki 214 formantów i stron 194 formanty bez usterki,
 audyt kontrastu 1454 węzłów stron i 36 pomiarów powłoki na progu WCAG AA.
