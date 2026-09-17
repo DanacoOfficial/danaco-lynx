@@ -5,25 +5,25 @@ description: >-
   weryfikacja sum kontrolnych, wymóg tunelu WireGuard, moduł Danaco AI.
 product: Danaco Core CRS
 version: v0.2.0
-date: 16.09.2026
+date: 17.09.2026
 mark: Danaco Core CRS
 ---
 
-# Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-16)
+# Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-17)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260916m.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260917a.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260916m.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260916m.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260916m.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260917a.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260917a.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260917a.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260916m.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260916m.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260917a.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260917a.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,7 +31,7 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260916m.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260917a.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
@@ -80,10 +80,14 @@ Konfiguracja peera stacji roboczej jest opisana w instrukcji wydania 0.1.0
 
 ## Token dostępu
 
-**Nic nie trzeba wpisywać.** Wydanie wewnętrzne ma wbudowany token klienta
+**Nic nie trzeba wpisywać.** Wydanie wewnętrzne niesie token klienta
 `operator-lynx` (decyzja Operatora o instalacji bezobsługowej, jak przy wydaniu
-`20260730b`). Pole tokenu w `lynx://ustawienia` → Danaco AI zostaje na wypadek,
-gdyby token trzeba było wymienić.
+`20260730b`). Od wydania `20260917a` token nie jest stałą w kodzie: leży
+w pliku `konfiguracja-wydania/token`, wstrzykiwanym przy budowie pakietu, więc
+nie ma go w repozytorium. Kolejność źródeł po stronie programu: pole
+w `lynx://ustawienia` → Danaco AI, zmienna `LYNX_AI_TOKEN`, plik
+`ai-token` w katalogu profilu, plik wydania. Wymiana tokenu na stacji: wpisz
+nowy w `lynx://ustawienia` albo połóż plik `ai-token` w katalogu profilu.
 
 ## Pierwsze uruchomienie
 
