@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Przestrzenie robocze w palecie polecen: spis i przelaczenie sprawy."""
+import os
+import sys
+import time
+
+import json
+import socket
+import urllib.request
+
+sys.path.insert(0, os.environ.get('LYNX_AI_KATALOG') or os.path.normpath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'ai')))
+import ws_protokol  # noqa: E402
+
+PORT = os.environ.get('LYNX_PORT', '9222')
+licznik_id = [900]
+stan = {'zaliczone': 0, 'bledy': []}
+
+
+def cel(fragment):
+    for t in json.load(urllib.request.urlopen('http://127.0.0.1:%s/json' % PORT)):
+        if fragment in t['url']:
+            return t['webSocketDebuggerUrl']
+    raise SystemExit('nie ma celu: ' + fragment)
+
+
+def polacz(url):
+    s = socket.create_connection(('127.0.0.1', int(PORT)), timeout=120)
+    st = ws_protokol.uzgodnij_klient(s, '127.0.0.1:' + PORT, url.split(PORT, 1)[1])
+    return ws_protokol.PolaczenieWS(s, st, maskuj=True)
+
+
+def ocen(p, wyrazenie):
+    licznik_id[0] += 1
+    ident = licznik_id[0]
+    p.wyslij_json({'id': ident, 'method': 'Runtime.evaluate',
+                   'params': {'expression': wyrazenie, 'awaitPromise': True,
+                              'returnByValue': True}})
+    while True:
+        r = p.odbierz_json()
+        if r is None:
+            return None
+        if r.get('id') == ident:
+            wynik = r.get('result', {})
+            if 'exceptionDetails' in wynik:
+                return {'blad': str(wynik['exceptionDetails'])[:200]}
+            return wynik.get('result', {}).get('value')
+
+
+def sprawdz(nazwa, warunek, szczegol=''):
+    if warunek:
+        stan['zaliczone'] += 1
+        print('  OK   %s' % nazwa)
+    else:
+        stan['bledy'].append(nazwa)
+        print('  BLAD %s %s' % (nazwa, szczegol))
+
+
+def podsumuj():
+    print('\nZaliczone: %d, bledy: %d' % (stan['zaliczone'], len(stan['bledy'])))
+    for b in stan['bledy']:
+        print('  - ' + b)
+    return 1 if stan['bledy'] else 0
+
+
+def main():
+    ui = polacz(cel('ui/index.html'))
+    ocen(ui, "window.lynx.nowaKarta('https://example.com/sprawa-proba')")
+    time.sleep(2.5)
+    nazwa = 'Proba palety'
+    ocen(ui, "window.lynx.przestrzenie.zapisz('%s')" % nazwa)
+    time.sleep(0.8)
+
+    # Paleta doczytuje spis przestrzeni przy otwarciu - stad droga przez
+    # wykonajAkcje('paleta'), a nie przez recznie pokazana nakladke.
+    ocen(ui, "document.querySelector('#menu-podreczne [data-akcja=\"paleta\"]').click()")
+    time.sleep(1.2)
+
+    def pozycje():
+        return ocen(ui, "[...document.querySelectorAll('#paleta-lista li')]"
+                        ".map(w => w.textContent).join(' | ')")
+
+    sprawdz('paleta otwiera sie', bool(pozycje()), pozycje())
+    ocen(ui, "(() => { const p = document.getElementById('paleta-pole');"
+             " p.value = 'Przełącz na'; p.dispatchEvent(new Event('input', { bubbles: true })) })()")
+    time.sleep(0.8)
+    sprawdz('paleta wymienia zapisana przestrzen', nazwa in str(pozycje()), pozycje())
+
+    ocen(ui, "document.querySelector('#paleta-lista li').click()")
+    time.sleep(2.0)
+    sprawdz('przelaczenie melduje otwarte karty',
+            'Przestrzeń' in str(ocen(ui, "document.getElementById('powiadomienia').textContent")),
+            ocen(ui, "document.getElementById('powiadomienia').textContent"))
+
+    # Sprzatanie: zdejmujemy przestrzen proby.
+    ocen(ui, "window.lynx.przestrzenie.lista().then(s => {"
+             " const p = s.find(x => x.nazwa === '%s');"
+             " if (p) window.lynx.przestrzenie.usun(p.id) })" % nazwa)
+    ocen(ui, "window.lynx.nawiguj('lynx://start')")
+    return podsumuj()
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -68,6 +68,7 @@ python3 test/zakres-historii.py    # zakres dat na stronie historii
 python3 test/czytnik-wyglad.py     # krój i szerokość kolumny w czytniku
 python3 test/spis-powiekszen.py    # zapamiętane powiększenia witryn
 python3 test/menedzer-zadan.py     # przejście do karty i jej zamknięcie
+python3 test/paleta-przestrzeni.py # przestrzenie robocze w palecie poleceń
 python3 test/audyt-pustych-stron.py # stany puste 23 stron lynx://
 python3 test/audyt-szerokosci-stron.py # brak przewijania w poziomie przy 620 px
 python3 test/audyt-szerokosci-powloki.py # powłoka zwężona do 700 px
@@ -172,7 +173,7 @@ Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99
 `uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,
 `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0,
-`czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, `menedzer-zadan.py` 4/0, audyt konsoli powłoki
+`czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, `menedzer-zadan.py` 4/0, `paleta-przestrzeni.py` 3/0, audyt konsoli powłoki
 i 23 stron bez błędów i ostrzeżeń, audyt stanów pustych i audyt szerokości 23 stron bez uwag,
 audyt dostępności powłoki 214 formantów i stron 194 formanty bez usterki,
 audyt kontrastu 1454 węzłów stron i 36 pomiarów powłoki na progu WCAG AA.

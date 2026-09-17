@@ -849,7 +849,7 @@ async function wykonajAkcje(nazwa) {
   switch (nazwa) {
     case 'nowa-karta': window.lynx.nowaKarta('lynx://start'); break;
     case 'nowa-karta-prywatna': window.lynx.nowaKarta('lynx://start', { prywatna: true }); break;
-    case 'paleta': paleta.otworz(); break;
+    case 'paleta': doczytajPrzestrzenie(); paleta.otworz(); break;
     case 'konsola': await przelaczKonsole(); break;
     case 'zainstaluj-aplikacje': {
       const w = await window.lynx.aplikacje.zainstaluj();
@@ -1191,11 +1191,29 @@ const paleta = new Paleta({
   polecenia: POLECENIA,
   doAI: (tekst) => { window.lynx.przelaczPanel(true); panel.wyslij(tekst); },
 });
+// Przestrzenie robocze w palecie: zmiana sprawy to najczestsza rzecz, po
+// ktora sie do niej siega, a spis trzyma proces glowny - odswiezamy go po
+// kazdym otwarciu palety, zeby nowa przestrzen byla od razu widoczna.
+let przestrzenieSpis = [];
+async function doczytajPrzestrzenie() {
+  try { przestrzenieSpis = await window.lynx.przestrzenie.lista() || []; }
+  catch { przestrzenieSpis = []; }
+}
+doczytajPrzestrzenie();
+
 paleta.ustawDynamiczne(() => karty.map((k) => ({
   grupa: 'karta',
   nazwa: k.tytul,
   akcja: () => window.lynx.przelaczKarte(k.id),
-})));
+})).concat(przestrzenieSpis.map((p) => ({
+  grupa: 'przestrzeń',
+  nazwa: 'Przełącz na: ' + p.nazwa,
+  akcja: async () => {
+    const ile = await window.lynx.przestrzenie.otworz(p.id, { przelacz: true });
+    powiadom(ile ? 'Przestrzeń „' + p.nazwa + '": otwarto kart ' + ile
+      : 'Przestrzeń „' + p.nazwa + '" jest pusta.', ile ? 'sukces' : 'blad');
+  },
+}))));
 
 // Wysokosc paska gornego trafia do zmiennej CSS: warstwy podreczne, panel AI
 // i pasek znajdowania kotwicza sie do niej zamiast do sumy stalych wysokosci.
@@ -1434,7 +1452,7 @@ if (!RozpoznawanieMowy) przyciskMik.title = 'Dyktowanie niedostępne';
 // ZDARZENIA Z PROCESU GLOWNEGO
 window.lynx.naPowiadomienie((p) => powiadom(p.tekst, p.rodzaj));
 window.lynx.naOtworzZnajdz(otworzZnajdz);
-window.lynx.naOtworzPalete(() => paleta.otworz());
+window.lynx.naOtworzPalete(() => { doczytajPrzestrzenie(); paleta.otworz(); });
 window.lynx.naOtworzKarty(otworzWyszukiwarkeKart);
 window.lynx.naFokusAdres(() => { poleAdresu.focus(); poleAdresu.select(); });
 
