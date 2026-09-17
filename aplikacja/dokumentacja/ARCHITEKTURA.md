@@ -242,6 +242,16 @@ Strona przestrzeni ma dwa przyciski: **Dołóż karty** (dawne zachowanie) oraz
 karty (przypięte zostają). Bez tego przestrzeń tylko dosypywała karty do stosu
 i nie była zmianą kontekstu (audyt 16.09.2026).
 
+### Pobieranie z karty prywatnej
+
+Sesja kart prywatnych (`lynx-prywatna`) ma teraz własną obsługę
+`will-download`: pobranie trafia do menedżera i widać jego postęp, ale po
+zakończeniu **nie** idzie ani do historii pobrań, ani do `pobierania.json` —
+tak samo, jak karta prywatna nie zostawia wpisu w historii przeglądania. Wpis
+niesie pole `prywatne`, a strona pobrań dopisuje przy nim wprost, że zniknie
+z listy. Wcześniej sesja prywatna nie miała żadnej obsługi pobierania
+(audyt 16.09.2026).
+
 ### Token rdzenia AI nie jest wpisany w pakiet
 
 Do wydania nie trafia żaden sekret. `ai-rdzen.js` rozstrzyga token w tej
@@ -740,7 +750,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `lynx://konta` | konta użytkownika: zakładanie, przełączanie, barwa akcentu, wstążka narzędzi, układ pulpitu |
 | `lynx://danaco` | usługi Grupy Danaco z bieżącą dostępnością (Hub, LEX, Mail, witryna, rdzenie AI i Pilota) |
 | `lynx://ai` | stan rdzenia Danaco AI i czterech torów: zajętość, liczba biegów, model, wyczerpany limit konta, ostatni błąd (podgląd, bez wydawania poleceń) |
-| `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge |
+| `lynx://historia` `lynx://zakladki` `lynx://pobierania` | rdzeń przeglądania; historia czyści się zakresem czasu, zakładki wymieniają się z Chrome/Firefox/Edge; pobranie z karty prywatnej jest widoczne w trakcie i opisane jako „karta prywatna (bez wpisu w historii)" |
 | `lynx://hasla` `lynx://rozszerzenia` `lynx://certyfikaty` | menedżery; strona rozszerzeń daje „Otwórz panel" (okno akcji z manifestu) i „Opcje" (`options_ui.page`/`options_page`) |
 | `lynx://ustawienia` | ustawienia w sześciu sekcjach ze spisem bocznym |
 | `lynx://skroty` | pełen wykaz skrótów klawiszowych |

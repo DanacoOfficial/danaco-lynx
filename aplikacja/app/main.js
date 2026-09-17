@@ -1240,6 +1240,10 @@ app.whenReady().then(async () => {
   blokada.podepnijSesje(sesjaPrywatna);
   mieszanaTresc.podepnijSesje(sesjaPrywatna);
   uprawnienia.podepnijSesje(sesjaPrywatna);
+  // Pobranie z karty prywatnej tez ma byc widoczne w menedzerze - dotad nie
+  // mialo zadnej obslugi (audyt 16.09.2026) - ale nie idzie do historii.
+  pobierania.podepnijSesje(sesjaPrywatna, { prywatna: true });
+  siec.podepnijSesje(sesjaPrywatna);
 
   // Rozszerzenia Chrome: inicjalizacja trwalosci stanu + ladowanie startowe.
   // W aplikacji spakowanej (asar) katalog rozszerzenia/ jest wynoszony jako

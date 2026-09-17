@@ -47,7 +47,7 @@ function _utrwal() {
     // Chromium nie zawsze domyka przerwane pobranie zdarzeniem `done`.
     const zawieszone = [...aktywne.values()]
       .map((r) => r.stan)
-      .filter((st) => st.stan === 'przerwane');
+      .filter((st) => st.stan === 'przerwane' && !st.prywatne);
     const doZapisu = [...historia, ...zawieszone].slice(-500);
     fs.writeFileSync(sciezkaPliku, JSON.stringify(doZapisu, null, 0), 'utf8');
   } catch (blad) {
@@ -89,9 +89,15 @@ function _wolnaSciezka(katalog, nazwa) {
   return kandydat;
 }
 
-/** Podpina obsluge pobierania do sesji Electrona. */
-function podepnijSesje(ses) {
+/**
+ * Podpina obsluge pobierania do sesji Electrona.
+ * @param {import('electron').Session} ses sesja
+ * @param {{prywatna?: boolean}} [opcje] sesja karty prywatnej: pobranie jest
+ *   widoczne w menedzerze, dopoki trwa, ale nie trafia do pliku historii.
+ */
+function podepnijSesje(ses, opcje = {}) {
   if (!sesja) sesja = ses;
+  const prywatna = Boolean(opcje.prywatna);
   ses.on('will-download', (_zdarzenie, item) => {
     const id = ++licznikId;
     // Zapis bez okna dialogowego, kolizje nazw rozwiazuje przyrostek liczbowy.
@@ -110,6 +116,7 @@ function podepnijSesje(ses) {
       odebrane: 0,
       stan: 'w-toku',        // w-toku | wstrzymane | ukonczone | anulowane | blad
       czasStart: new Date().toISOString(),
+      prywatne: prywatna,
     };
     aktywne.set(id, { item, stan });
     _powiadom();
@@ -122,7 +129,7 @@ function podepnijSesje(ses) {
       stan.stan = item.isPaused() ? 'wstrzymane' : (przerwane ? 'przerwane' : 'w-toku');
       _zapamietajWznowienie(stan, item);
       // Zapis od razu: `done` moze juz nie przyjsc.
-      if (przerwane) _utrwal();
+      if (przerwane && !prywatna) _utrwal();
       _powiadom();
     });
 
@@ -143,8 +150,10 @@ function podepnijSesje(ses) {
       }
       aktywne.delete(id);
       anulowaneRecznie.delete(id);
-      if (!historia.some((p) => p.id === id)) historia.push({ ...stan });
-      _utrwal();
+      // Pobranie z karty prywatnej nie zostawia sladu w historii ani w pliku -
+      // to ta sama zasada, co brak wpisu w historii przegladania.
+      if (!prywatna && !historia.some((p) => p.id === id)) historia.push({ ...stan });
+      if (!prywatna) _utrwal();
       _powiadom();
     });
   });

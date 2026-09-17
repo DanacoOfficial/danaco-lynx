@@ -129,5 +129,18 @@ ses._will({}, trzeci);
 m.anuluj(1);
 assert.equal(m.lista()[0].stan, 'anulowane');
 
+// --- 8. Pobranie z karty prywatnej: widoczne w trakcie, bez sladu po koncu --
+fs.writeFileSync(path.join(katalog, 'pobierania.json'), '[]');
+({ m } = nowyMenedzer());
+const sesPrywatna = atrapaSesji();
+m.podepnijSesje(sesPrywatna, { prywatna: true });
+const skryty = atrapaItem('prywatna.bin', 500);
+sesPrywatna._will({}, skryty);
+assert.equal(m.lista()[0].prywatne, true, 'wpis oznaczony jako prywatny');
+skryty.wyemituj('done', 'completed');
+assert.equal(m.lista().length, 0, 'po zakonczeniu nie ma wpisu w historii');
+assert.equal(fs.readFileSync(path.join(katalog, 'pobierania.json'), 'utf8'), '[]',
+  'plik historii nietkniety');
+
 fs.rmSync(katalog, { recursive: true, force: true });
-console.log('pobierania.test.js: 7 sprawdzen OK');
+console.log('pobierania.test.js: 8 sprawdzen OK');

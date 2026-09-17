@@ -85,7 +85,11 @@
       const zrodlo = document.createElement('div'); zrodlo.className = 'zrodlo'; zrodlo.textContent = p.url;
       const status = document.createElement('div'); status.className = 'status ' + p.stan;
       const rozmiarTekst = p.calkowite > 0 ? rozmiar(odebrane) + ' / ' + rozmiar(p.calkowite) : rozmiar(odebrane);
-      status.textContent = (ETYKIETY[p.stan] || p.stan) + ' — ' + rozmiarTekst + (p.stan === 'w-toku' ? ' (' + proc + '%)' : '');
+      // Pobranie z karty prywatnej zniknie z listy po zakonczeniu - mowimy
+      // o tym wprost, zeby nie wygladalo na zgubione.
+      status.textContent = (ETYKIETY[p.stan] || p.stan) + ' — ' + rozmiarTekst
+        + (p.stan === 'w-toku' ? ' (' + proc + '%)' : '')
+        + (p.prywatne ? ' · karta prywatna (bez wpisu w historii)' : '');
       info.appendChild(nazwa); info.appendChild(zrodlo); info.appendChild(status);
       nag.appendChild(info);
       el.appendChild(nag);
