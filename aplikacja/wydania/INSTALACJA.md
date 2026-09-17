@@ -11,19 +11,19 @@ mark: Danaco Core CRS
 
 # Danaco Lynx 0.2.0 — instalacja (wydanie 2026-09-17)
 
-Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260917e.txt`.
+Pakiety w tym katalogu. Weryfikacja: `sha256sum -c SHA256SUMS-20260917m.txt`.
 
 | Plik | System |
 |---|---|
-| `Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage` | Linux x64 (uniwersalny) |
-| `danaco-lynx_0.2.0_amd64_20260917e.deb` | Debian/Ubuntu x64 |
-| `Danaco-Lynx-0.2.0-win-x64-setup-20260917e.exe` | Windows x64 |
+| `Danaco-Lynx-0.2.0-linux-x64-20260917m.AppImage` | Linux x64 (uniwersalny) |
+| `danaco-lynx_0.2.0_amd64_20260917m.deb` | Debian/Ubuntu x64 |
+| `Danaco-Lynx-0.2.0-win-x64-setup-20260917m.exe` | Windows x64 |
 
 ## Linux — AppImage
 
 ```bash
-chmod +x Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage
-./Danaco-Lynx-0.2.0-linux-x64-20260917e.AppImage
+chmod +x Danaco-Lynx-0.2.0-linux-x64-20260917m.AppImage
+./Danaco-Lynx-0.2.0-linux-x64-20260917m.AppImage
 ```
 
 Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flagę.
@@ -31,10 +31,30 @@ Na maszynie bez FUSE dodaj `--appimage-extract-and-run` jako **pierwszą** flag�
 ## Linux — deb
 
 ```bash
-sudo apt install ./danaco-lynx_0.2.0_amd64_20260917e.deb
+sudo apt install ./danaco-lynx_0.2.0_amd64_20260917m.deb
 ```
 
 Aplikacja pojawi się w menu jako „Danaco Lynx" (polecenie `danaco-lynx`).
+
+## Co nowego w wydaniu 2026-09-17
+
+- **Plik z dysku otwiera się w karcie** — `Ctrl+O`, pozycja „Otwórz plik…"
+  w menu Plik albo upuszczenie pliku na pasek powłoki (do pięciu naraz).
+- **Własny katalog pobranych plików** i opcjonalne pytanie o miejsce zapisu
+  przy każdym pobraniu (ustawienia → Pobieranie).
+- **Menu podręczne odsyłacza** odkłada adres wprost do zakładek albo na listę
+  do przeczytania; zaznaczenie da się przetłumaczyć w panelu Danaco AI
+  i skopiować jako cytat z odsyłaczem do źródła.
+- **Notatka zapisuje się jako plik `.md`** — nagłówek, źródło, data, etykiety
+  i treść, gotowe do wklejenia do pisma.
+- **Historia filtruje zakresem dat** — ten sam filtr trafia do arkusza CSV.
+- **Pasek kart pod myszą**: kółko przechodzi między kartami, menu podręczne
+  zamyka też karty na lewo od wskazanej, a duplikaty zamyka jedno polecenie.
+- **Tryb czytnika pamięta wygląd** (rozmiar pisma, krój, szerokość kolumny),
+  a strona danych witryn pokazuje **spis zapamiętanych powiększeń** z opcją
+  zdjęcia każdego z nich.
+- **Skrzynka na pulpicie ma przycisk „Odśwież"**, kalendarz i prognozę
+  godzinową, a strona startowa — własne kafle przeciągane myszą.
 
 ## Co nowego w wydaniu 2026-09-16
 
