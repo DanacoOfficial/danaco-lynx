@@ -568,6 +568,14 @@ stałą (`SZEROKOSC_KART_PIONOWO`) i nie liczy już wiersza kart do wysokości
 paska górnego — obie liczby muszą pozostać zgodne, tak samo jak wysokości
 wierszy w `WYSOKOSCI`.
 
+### Ostatnio zamknięte na stronie startowej
+
+Kosz powłoki (25 kart, `Ctrl+Shift+T`) ma teraz widok: strona startowa czyta
+`karty.spisKosza(8)` i pokazuje sekcję **Ostatnio zamknięte**. Kliknięcie kafla
+otwiera kartę przez `karty.przywrocZKosza(url)` — wpis znika z kosza, więc ta
+sama strona nie zostaje w nim jako duch. Bez zamkniętych kart sekcja się nie
+pokazuje.
+
 ### Kalendarz na pulpicie
 
 Kafel kalendarza czyta własne źródło JSON konta (`zrodloKalendarza`) tą samą
@@ -991,6 +999,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-narzedzi.py` | 94 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu | przeglądarka z portem CDP |
 | `app/test/kafle-pulpitu.py` | 9 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zmiana kolejności przeciąganiem, zdjęcie kafla | przegladarka z portem CDP |
 | `app/test/zgloszenie-pobrania.py` | 6 sprawdzeń zgłoszenia końca pobierania: nasłuch listy, wejścia mostu w plik i katalog, treść zgłoszenia z trzema wejściami, trwałość do rozstrzygnięcia, zamknięcie po wyborze | przeglądarka z portem CDP |
+| `app/test/kosz-na-starcie.py` | 6 sprawdzeń sekcji „Ostatnio zamknięte” na stronie startowej: kosz po zamknięciu karty, obecność sekcji, wpisy z adresem, otwarcie karty kliknięciem | przeglądarka z portem CDP |
 | `app/test/szukanie-ustawien.py` | 6 sprawdzeń szukania w ustawieniach: pole na stronie, odsianie sekcji po frazie, meldunek z liczbą trafień, wygaszony odsyłacz spisu, komunikat o braku trafień, powrót po wyczyszczeniu | przeglądarka z portem CDP |
 | `app/test/pasek-zakladek.py` | 5 sprawdzeń przeciągania zakładek na pasku: identyfikator przy wpisie, `draggable`, zmiana kolejności po upuszczeniu, brak zgubionego wpisu, odsiew obcej treści | przeglądarka z portem CDP |
 | `app/test/odsylacz-strony.py` | 5 sprawdzeń kopiowania strony jako `[tytuł](adres)`: pozycja w menu karty, meldunek, złożenie odsyłacza, nawiasy kwadratowe w tytule, brak tytułu | przeglądarka z portem CDP |
@@ -1003,7 +1012,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 6/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 9/0, `poczta-pulpitu.py` 6/0, `kalendarz-pulpitu.py` 5/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0, `menu-zakladek.py` 6/0, `zgloszenie-pobrania.py` 6/0, `odsylacz-strony.py` 5/0, `pasek-zakladek.py` 5/0, `szukanie-ustawien.py` 6/0, `kosz-na-starcie.py` 6/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |
