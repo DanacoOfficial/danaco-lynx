@@ -18,6 +18,13 @@
     fieldset { border: 1px solid var(--dn-obrys); border-radius: 10px; margin: 16px 0; padding: 12px; }
     legend { padding: 0 6px; font-weight: 600; }
     .siatka { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+    /* Pole barwy: natywny formant bez wysokosci wyglada jak kreska. */
+    #barwy-elementow label { display: grid; grid-template-columns: 1fr auto; gap: 8px;
+      align-items: center; grid-template-areas: 'opis opis' 'pole zdejmij'; }
+    #barwy-elementow label > input[type="color"] { grid-area: pole; width: 100%; height: 34px;
+      padding: 2px; border: 1px solid var(--dn-obrys); border-radius: 8px;
+      background: var(--dn-powierzchnia); cursor: pointer; }
+    #barwy-elementow label > button { grid-area: zdejmij; }
     .kafel-wiersz { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
     .kafel-wiersz input { flex: 1; }
   </style>
