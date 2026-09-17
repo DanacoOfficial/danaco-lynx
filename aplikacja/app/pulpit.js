@@ -103,6 +103,7 @@ async function pogoda(miasto, terazMs) {
 
     const prognoza = await _pobierzJson(
       'https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,wind_speed_10m'
+      + '&hourly=temperature_2m,weather_code&forecast_days=1'
       + '&latitude=' + punkt.latitude + '&longitude=' + punkt.longitude);
     const teraz2 = prognoza && prognoza.current ? prognoza.current : null;
     if (!teraz2) return { ok: false, blad: 'Usługa pogodowa nie odpowiedziała danymi.' };
@@ -113,6 +114,7 @@ async function pogoda(miasto, terazMs) {
       temperatura: Math.round(Number(teraz2.temperature_2m)),
       wiatr: Math.round(Number(teraz2.wind_speed_10m)),
       opis: OPISY[Number(teraz2.weather_code)] || 'brak opisu',
+      godziny: _godziny(prognoza, teraz2.time),
     };
     if (teraz) pamiecPogody.set(nazwa.toLowerCase(), { czas: teraz, dane });
     return dane;
@@ -120,6 +122,32 @@ async function pogoda(miasto, terazMs) {
     dz.ostrzezenie('pogoda niedostepna:', blad.message);
     return { ok: false, blad: 'Pogoda niedostępna: ' + blad.message };
   }
+}
+
+/** Ile najblizszych godzin pokazuje kafel pogody. */
+const LICZBA_GODZIN = 4;
+
+/**
+ * Najblizsze godziny prognozy, poczawszy od godziny biezacego pomiaru.
+ * Zle zrodlo nie ma prawa wysypac kafla, wiec kazda pozycja jest sprawdzona,
+ * a brak danych oznacza pusta liste, nie wyjatek.
+ */
+function _godziny(prognoza, czasTeraz) {
+  const h = prognoza && prognoza.hourly;
+  if (!h || !Array.isArray(h.time) || !Array.isArray(h.temperature_2m)) return [];
+  let od = h.time.indexOf(String(czasTeraz || ''));
+  if (od < 0) od = 0;
+  const wynik = [];
+  for (let i = od + 1; i < h.time.length && wynik.length < LICZBA_GODZIN; i += 1) {
+    const stopnie = Number(h.temperature_2m[i]);
+    if (!Number.isFinite(stopnie)) continue;
+    wynik.push({
+      godzina: String(h.time[i]).slice(11, 16),
+      temperatura: Math.round(stopnie),
+      opis: OPISY[Number(h.weather_code && h.weather_code[i])] || '',
+    });
+  }
+  return wynik;
 }
 
 /**
@@ -176,4 +204,4 @@ function _wiadomosci(dane) {
   }));
 }
 
-module.exports = { inicjuj, pogoda, poczta };
+module.exports = { inicjuj, pogoda, poczta, godzinyZPrognozy: _godziny, wiadomosciZeZrodla: _wiadomosci };

@@ -149,6 +149,10 @@
     .widzet .drobne { display: block; color: var(--dn-tekst-2); font-size: 12px; margin-top: 4px; }
     /* Podglad skrzynki: naglowki ostatnich wiadomosci pod licznikiem. */
     .widzet .wiadomosci { display: block; margin-top: 8px; border-top: 1px solid var(--dn-obrys); }
+    .widzet .godziny { display: flex; gap: var(--dn-od-3); padding-top: 8px; }
+    .widzet .godzina { display: flex; flex-direction: column; font-size: 12px; }
+    .widzet .godzina .kiedy { color: var(--dn-tekst-2); }
+    .widzet .godzina .ile { color: var(--dn-tekst-2); font-weight: 600; }
     .widzet .wiadomosc {
       display: block; width: 100%; text-align: left;
       padding-top: 6px; font-size: 12px; line-height: 1.35;
@@ -303,6 +307,26 @@
         if (w && w.ok) {
           kafelek.querySelector('.glowna').textContent = w.temperatura + ' °C';
           kafelek.querySelector('.drobne').textContent = w.miasto + ' · ' + w.opis + ' · wiatr ' + w.wiatr + ' km/h';
+          // Najblizsze godziny: sam kafel z jedna liczba nie mowi, czy wyjsc teraz.
+          const godziny = Array.isArray(w.godziny) ? w.godziny : [];
+          if (godziny.length) {
+            const pasek = document.createElement('span');
+            pasek.className = 'godziny';
+            for (const g of godziny) {
+              const poz = document.createElement('span');
+              poz.className = 'godzina';
+              poz.title = g.opis;
+              const kiedy = document.createElement('span');
+              kiedy.className = 'kiedy';
+              kiedy.textContent = g.godzina;
+              const ile = document.createElement('span');
+              ile.className = 'ile';
+              ile.textContent = g.temperatura + '°';
+              poz.append(kiedy, ile);
+              pasek.appendChild(poz);
+            }
+            kafelek.appendChild(pasek);
+          }
         } else {
           kafelek.querySelector('.glowna').textContent = '—';
           kafelek.querySelector('.drobne').textContent = (w && w.blad) || 'brak danych';
