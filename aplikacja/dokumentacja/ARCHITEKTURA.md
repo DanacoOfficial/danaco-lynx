@@ -555,6 +555,14 @@ prawy przycisk na ikonie podziału: **pion** (obok siebie) i **poziom** (jeden
 nad drugim). Proporcja pierwszego widoku mieści się w 0.2–0.8, a zamiana stron
 przestawia karty miejscami bez zamykania podziału.
 
+Między widokami zostaje sześciopikselowa szczelina — jedyne miejsce obszaru
+treści, gdzie widać powłokę — a w niej leży uchwyt `#uchwyt-podzialu`.
+Ciągnięcie myszą zmienia proporcję: kursor natychmiast wchodzi nad widok karty,
+gdzie powłoka nie dostaje już zdarzeń, więc na czas ciągnięcia położenie czyta
+proces główny (`screen.getCursorScreenPoint()` co 30 ms), a koniec zgłasza
+powłoka albo `input-event` typu `mouseUp` z dowolnego widoku. Uchwyt przyjmuje
+też fokus: strzałki przesuwają proporcję co 0,05.
+
 ### Witryny jako aplikacje
 
 `aplikacje.js` trzyma listę w `aplikacje.json` i otwiera każdą pozycję
@@ -938,10 +946,12 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
 | `app/test/siec.test.js` | 4 sprawdzenia: liczba nagłówków, przycięcie wartości, sklejenie listy, brak nagłówków | sam Node |
 | `app/test/przeglad-narzedzi.py` | 94 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję, komplet kafli pulpitu | przeglądarka z portem CDP |
+| `app/test/kafle-pulpitu.py` | 7 sprawdzeń własnych kafli pulpitu: sekcja zawsze widoczna, dodanie z formularza, dopisanie `https://`, zapis w personalizacji konta, zdjęcie kafla | przegladarka z portem CDP |
+| `app/test/uchwyt-podzialu.py` | 9 sprawdzeń uchwytu widoku dzielonego: szczelina i jej szerokość, wędrówka uchwytu za proporcją, układ poziomy, obsługa klawiatury, start przeciągania, zniknięcie po zdjęciu podziału | jw. |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |
-| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
+| `app/test/sprawdz-pakiet.sh` | sprawdzenie **zbudowanego** pakietu jednym poleceniem: AppImage pod Xvfb z własnym HOME, deb bez `resources/tls`, `przeglad-narzedzi.py` 94/0, `uchwyt-podzialu.py` 9/0, `kafle-pulpitu.py` 7/0, `przeglad-stron.py` 23/23, audyt konsoli 23 stron, zamknięcie przez CDP `Browser.close` | AppImage z `wydania/` |
 | `app/test/audyt-pamieci.py` | procesy i RSS przed otwarciem kart, po otwarciu i po zamknięciu | jw. |
 | `app/test/audyt-kontrastu.py` | 36 pomiarów kontrastu w obu motywach wobec progu WCAG 2.1 AA; składa tło przez wszystkie warstwy, uwzględnia `opacity`, pomija formanty wyłączone | jw. |
 | `app/test/audyt-kontrastu-stron.py` | każdy węzeł z własnym tekstem na 21 stronach `lynx://`, w obu motywach — około 880 pomiarów na świeżym profilu, 1420 na profilu z danymi | jw. |

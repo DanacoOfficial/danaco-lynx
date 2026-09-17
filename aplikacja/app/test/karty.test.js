@@ -156,19 +156,23 @@ function nowyMenedzer() {
   m.przelaczKarte(a);
   assert.equal(m.karty.get(a).widok.granice.width, 1200, 'bez podzialu karta zajmuje calosc');
 
+  // Miedzy widokami zostaje 6 px szczeliny na uchwyt proporcji, wiec polowa
+  // obszaru 1200 px to 597 px, a drugi widok zaczyna sie 6 px dalej.
   assert.equal(m.przelaczPodzial(b), true);
-  assert.equal(m.karty.get(a).widok.granice.width, 600);
-  assert.equal(m.karty.get(b).widok.granice.x, 600);
+  assert.equal(m.karty.get(a).widok.granice.width, 597);
+  assert.equal(m.karty.get(b).widok.granice.x, 603);
+  assert.equal(m.stanPodzialu().uchwyt.width, 6, 'uchwyt siedzi w szczelinie');
+  assert.equal(m.stanPodzialu().uchwyt.x, 597);
 
   m.proporcjaPodzialu(0.25);
-  assert.equal(m.karty.get(a).widok.granice.width, 300);
+  assert.equal(m.karty.get(a).widok.granice.width, 298);
   m.proporcjaPodzialu(5);
   assert.equal(m.podzialProporcja, 0.8, 'proporcja obcieta do zakresu');
 
   m.proporcjaPodzialu(0.5);
   m.ukladPodzialu('poziom');
-  assert.equal(m.karty.get(a).widok.granice.height, 350);
-  assert.equal(m.karty.get(b).widok.granice.y, 100 + 350);
+  assert.equal(m.karty.get(a).widok.granice.height, 347);
+  assert.equal(m.karty.get(b).widok.granice.y, 100 + 347 + 6);
   assert.equal(m.zamienPodzial(), true);
   assert.equal(m.aktywnaId, b, 'zamiana przestawia karty miejscami');
   ok('uklad podzialu: proporcja, uklad poziomy, zamiana stron');

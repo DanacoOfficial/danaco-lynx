@@ -14,6 +14,7 @@ const {
   Menu,
   MenuItem,
   nativeTheme,
+  screen,
   session,
   shell,
   webContents,
@@ -132,6 +133,67 @@ function rozmiesc() {
     width: Math.max(0, szer - szerPanelu - szerKart),
     height: Math.max(0, wys - yGorny - wysKonsoli),
   });
+  wyslijUchwytPodzialu();
+}
+
+/** Powloka rysuje uchwyt podzialu w szczelinie miedzy widokami kart. */
+function wyslijUchwytPodzialu() {
+  if (!widokUI || widokUI.webContents.isDestroyed() || !karty) return;
+  const stan = karty.stanPodzialu();
+  widokUI.webContents.send('ui:podzial-uchwyt', {
+    uchwyt: stan.wlaczony ? stan.uchwyt : null,
+    uklad: stan.uklad,
+  });
+}
+
+// Przeciaganie proporcji podzialu. Kursor zaraz po chwyceniu wchodzi nad widok
+// karty, gdzie powloka nie dostaje juz zdarzen myszy - polozenie czytamy wiec
+// z ekranu w procesie glownym, a koniec zglasza powloka albo puszczony przycisk.
+let zegarPodzialu = null;
+let odpiecieMyszy = [];
+
+function zakonczPrzeciaganiePodzialu() {
+  if (zegarPodzialu) clearInterval(zegarPodzialu);
+  zegarPodzialu = null;
+  for (const odepnij of odpiecieMyszy) odepnij();
+  odpiecieMyszy = [];
+  wyslijUchwytPodzialu();
+}
+
+/** Puszczony przycisk myszy nad widokiem karty tez konczy przeciaganie. */
+function sledzPuszczenieMyszy() {
+  for (const zawartosc of webContents.getAllWebContents()) {
+    if (zawartosc.isDestroyed()) continue;
+    const sluchacz = (_zd, zdarzenie) => {
+      if (zdarzenie && zdarzenie.type === 'mouseUp') zakonczPrzeciaganiePodzialu();
+    };
+    zawartosc.on('input-event', sluchacz);
+    odpiecieMyszy.push(() => {
+      if (!zawartosc.isDestroyed()) zawartosc.removeListener('input-event', sluchacz);
+    });
+  }
+}
+
+function zacznijPrzeciaganiePodzialu() {
+  if (!okno || !karty || !karty.stanPodzialu().wlaczony) return false;
+  zakonczPrzeciaganiePodzialu();
+  zegarPodzialu = setInterval(() => {
+    if (!okno || okno.isDestroyed() || !karty.stanPodzialu().wlaczony) {
+      zakonczPrzeciaganiePodzialu();
+      return;
+    }
+    const kursor = screen.getCursorScreenPoint();
+    const ramka = okno.getContentBounds();
+    const obszar = karty.obszar || { x: 0, y: 0, width: ramka.width, height: ramka.height };
+    const stan = karty.stanPodzialu();
+    const udzial = stan.uklad === 'poziom'
+      ? (kursor.y - ramka.y - obszar.y) / Math.max(1, obszar.height)
+      : (kursor.x - ramka.x - obszar.x) / Math.max(1, obszar.width);
+    karty.proporcjaPodzialu(udzial);
+    wyslijUchwytPodzialu();
+  }, 30);
+  sledzPuszczenieMyszy();
+  return true;
 }
 
 /** Pelny ekran okna (F11) - niezalezny od pelnego ekranu zadanego przez strone. */
@@ -724,11 +786,25 @@ function zarejestrujIpc() {
   ipcMain.handle('karta:odswiez', () => karty && karty.odswiez());
   ipcMain.handle('karta:zatrzymaj', () => karty && karty.zatrzymaj());
   ipcMain.handle('karta:powiekszenie', (_zd, kierunek) => karty && karty.powiekszenie(null, Number(kierunek)));
-  ipcMain.handle('karta:podzial', (_zd, id) => karty && karty.przelaczPodzial(id != null ? Number(id) : null));
-  ipcMain.handle('karta:podzial-uklad', (_zd, uklad) => karty && karty.ukladPodzialu(uklad));
-  ipcMain.handle('karta:podzial-proporcja', (_zd, udzial) => karty && karty.proporcjaPodzialu(udzial));
+  ipcMain.handle('karta:podzial', (_zd, id) => {
+    const wynik = karty && karty.przelaczPodzial(id != null ? Number(id) : null);
+    wyslijUchwytPodzialu();
+    return wynik;
+  });
+  ipcMain.handle('karta:podzial-uklad', (_zd, uklad) => {
+    const wynik = karty && karty.ukladPodzialu(uklad);
+    wyslijUchwytPodzialu();
+    return wynik;
+  });
+  ipcMain.handle('karta:podzial-proporcja', (_zd, udzial) => {
+    const wynik = karty && karty.proporcjaPodzialu(udzial);
+    wyslijUchwytPodzialu();
+    return wynik;
+  });
   ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
   ipcMain.handle('karta:podzial-stan', () => (karty ? karty.stanPodzialu() : null));
+  ipcMain.handle('karta:podzial-przeciagaj', (_zd, wlacz) => (
+    wlacz ? zacznijPrzeciaganiePodzialu() : (zakonczPrzeciaganiePodzialu(), false)));
   ipcMain.handle('narzedzia:przelacz', (_zd, tryb) => karty && karty.przelaczNarzedzia(tryb));
   ipcMain.handle('narzedzia:stan', () => Boolean(karty && karty.czyNarzedzia()));
   ipcMain.handle('narzedzia:inspekcja', (_zd, x, y) => karty && karty.inspekcja(x, y));

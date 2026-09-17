@@ -518,6 +518,18 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Przelacznik */
 .przelacznik { display: inline-flex; align-items: center; gap: var(--dn-od-2); cursor: pointer; }
 
+/* Uchwyt widoku dzielonego - lezy w szczelinie miedzy widokami kart, wiec
+   jako jedyny element powloki jest tam widoczny i klikalny. */
+#uchwyt-podzialu {
+  position: fixed;
+  background: var(--dn-obrys);
+  cursor: col-resize;
+  z-index: var(--w-powiadomienie);
+}
+#uchwyt-podzialu.poziomy { cursor: row-resize; }
+#uchwyt-podzialu:hover, #uchwyt-podzialu.ciagniety { background: var(--dn-akcent-obrys); }
+#uchwyt-podzialu:focus-visible { outline: 2px solid var(--dn-akcent-obrys); outline-offset: 0; }
+
 /* Powiadomienia */
 #powiadomienia {
   position: fixed;

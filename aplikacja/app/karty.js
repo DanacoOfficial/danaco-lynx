@@ -20,6 +20,8 @@ function _hostAdresu(url) {
   try { return new URL(url).host.toLowerCase(); } catch { return ''; }
 }
 
+/** Szerokosc szczeliny miedzy widokami podzialu - pole uchwytu myszy (px). */
+const SZCZELINA = 6;
 /** Ile zamknietych kart pamieta kosz (Ctrl+Shift+T). */
 const POJEMNOSC_KOSZA = 25;
 /** Ile wpisow konsoli pamieta jedna karta (panel inspekcji). */
@@ -51,6 +53,8 @@ class MenedzerKart {
     this.podzialUklad = 'pion';
     /** Udzial pierwszego widoku w podziale (0.2-0.8). */
     this.podzialProporcja = 0.5;
+    /** Prostokat szczeliny miedzy widokami podzialu (albo null). */
+    this.uchwytPodzialu = null;
     /** @type {Array<{url:string, tytul:string, czas:number}>} */
     this.kosz = [];
     this.obszar = { x: 0, y: 88, width: 800, height: 600 };
@@ -92,26 +96,35 @@ class MenedzerKart {
 
     if (!druga) {
       aktywna.widok.setBounds(obszar);
+      this.uchwytPodzialu = null;
       return;
     }
+    // Miedzy widokami zostaje szczelina: widac przez nia powloke, ktora
+    // rysuje w tym miejscu uchwyt do przeciagania proporcji myszka.
     const udzial = Math.min(0.8, Math.max(0.2, Number(this.podzialProporcja) || 0.5));
     if (this.podzialUklad === 'poziom') {
-      const gora = Math.floor(obszar.height * udzial);
+      const gora = Math.floor((obszar.height - SZCZELINA) * udzial);
       aktywna.widok.setBounds({ ...obszar, height: gora });
       druga.widok.setBounds({
         ...obszar,
-        y: obszar.y + gora,
-        height: obszar.height - gora,
+        y: obszar.y + gora + SZCZELINA,
+        height: obszar.height - gora - SZCZELINA,
       });
+      this.uchwytPodzialu = {
+        x: obszar.x, y: obszar.y + gora, width: obszar.width, height: SZCZELINA,
+      };
       return;
     }
-    const lewa = Math.floor(obszar.width * udzial);
+    const lewa = Math.floor((obszar.width - SZCZELINA) * udzial);
     aktywna.widok.setBounds({ ...obszar, width: lewa });
     druga.widok.setBounds({
       ...obszar,
-      x: obszar.x + lewa,
-      width: obszar.width - lewa,
+      x: obszar.x + lewa + SZCZELINA,
+      width: obszar.width - lewa - SZCZELINA,
     });
+    this.uchwytPodzialu = {
+      x: obszar.x + lewa, y: obszar.y, width: SZCZELINA, height: obszar.height,
+    };
   }
 
   // Operacje na kartach
@@ -627,6 +640,7 @@ class MenedzerKart {
       druga: this.podzialId,
       uklad: this.podzialUklad,
       proporcja: this.podzialProporcja,
+      uchwyt: this.uchwytPodzialu,
     };
   }
 

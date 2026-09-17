@@ -66,6 +66,32 @@
       overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
     }
 
+    /* Wlasny kafel niesie obok siebie przycisk zdejmowania, wiec przycisk
+       nawigacji siedzi w opakowaniu - przycisk w przycisku nie dziala. */
+    .moj { position: relative; }
+    .moj .zdejmij {
+      position: absolute; top: 4px; right: 4px;
+      width: 22px; height: 22px; line-height: 1;
+      border: 1px solid transparent; border-radius: var(--dn-r-sm);
+      color: var(--dn-tekst-3); opacity: 0;
+      transition: opacity var(--dn-czas-2) var(--dn-ease);
+    }
+    .moj:hover .zdejmij, .moj .zdejmij:focus-visible { opacity: 1; }
+    .moj .zdejmij:hover { color: var(--dn-tekst); border-color: var(--dn-obrys); }
+    .dodaj-kafel { display: flex; gap: var(--dn-od-2); margin-top: var(--dn-od-3); flex-wrap: wrap; }
+    .dodaj-kafel input {
+      flex: 1 1 160px; min-width: 0;
+      padding: var(--dn-od-2) var(--dn-od-3);
+      background: var(--dn-powierzchnia); color: var(--dn-tekst);
+      border: 1px solid var(--dn-obrys); border-radius: var(--dn-r-sm);
+    }
+    .dodaj-kafel button {
+      padding: var(--dn-od-2) var(--dn-od-4);
+      background: var(--dn-powierzchnia-2); color: var(--dn-tekst);
+      border: 1px solid var(--dn-obrys); border-radius: var(--dn-r-sm);
+    }
+    .dodaj-kafel button:hover { border-color: var(--dn-akcent-obrys); }
+
     /* Pierwsze kroki - widoczne tylko na profilu bez zakladek, historii
        i listy do przeczytania, gdy strona nie ma czego pokazac. */
     .wskazowka {
@@ -172,9 +198,14 @@
       <div class="widzety" id="widzety"></div>
     </section>
 
-    <section id="sekcja-moje" class="ukryty">
+    <section id="sekcja-moje">
       <h2>Moje kafle</h2>
       <div class="kafle" id="kafle-moje"></div>
+      <form class="dodaj-kafel" id="dodaj-kafel">
+        <input id="nowy-kafel-nazwa" type="text" placeholder="Nazwa" aria-label="Nazwa nowego kafla">
+        <input id="nowy-kafel-adres" type="text" placeholder="https://…" aria-label="Adres nowego kafla" required>
+        <button type="submit">Dodaj kafel</button>
+      </form>
     </section>
 
     <section id="sekcja-zakladki">
@@ -413,9 +444,45 @@
     const moje = Array.isArray(p.kafle) ? p.kafle : [];
     const cel = el('kafle-moje');
     cel.textContent = '';
-    for (const k of moje) cel.appendChild(kafel(k.nazwa, k.adres));
-    el('sekcja-moje').classList.toggle('ukryty', moje.length === 0);
+    moje.forEach((k, i) => cel.appendChild(mojKafel(k, i, konto.id, moje)));
   }
+
+  // Wlasne kafle daja sie dodac i zdjac wprost z pulpitu - odsylanie
+  // Operatora do strony kont po jeden skrot jest droga dookola.
+  function mojKafel(k, numer, idKonta, wszystkie) {
+    const box = document.createElement('div');
+    box.className = 'moj';
+    box.appendChild(kafel(k.nazwa, k.adres));
+    const zdejmij = document.createElement('button');
+    zdejmij.className = 'zdejmij';
+    zdejmij.type = 'button';
+    zdejmij.textContent = '×';
+    zdejmij.title = 'Zdejmij kafel';
+    zdejmij.setAttribute('aria-label', 'Zdejmij kafel ' + (k.nazwa || k.adres));
+    zdejmij.addEventListener('click', async () => {
+      const nowe = wszystkie.filter((_, i) => i !== numer);
+      await most.kontaZmien(idKonta, { personalizacja: { pulpit: { kafle: nowe } } });
+      rysujPulpit();
+    });
+    box.appendChild(zdejmij);
+    return box;
+  }
+
+  el('dodaj-kafel').addEventListener('submit', async (zd) => {
+    zd.preventDefault();
+    let adres = el('nowy-kafel-adres').value.trim();
+    if (!adres) return;
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(adres)) adres = 'https://' + adres;
+    const nazwa = el('nowy-kafel-nazwa').value.trim();
+    const konto = await most.kontaAktywne();
+    if (!konto) return;
+    const p = (konto.personalizacja && konto.personalizacja.pulpit) || {};
+    const kafle = (Array.isArray(p.kafle) ? p.kafle : []).concat([{ nazwa: nazwa || adres, adres }]);
+    await most.kontaZmien(konto.id, { personalizacja: { pulpit: { kafle } } });
+    el('nowy-kafel-nazwa').value = '';
+    el('nowy-kafel-adres').value = '';
+    rysujPulpit();
+  });
 
   // --- Kafle ---
   function kafel(nazwa, adres) {

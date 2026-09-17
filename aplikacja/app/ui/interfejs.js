@@ -575,6 +575,39 @@ el('przycisk-start').addEventListener('click', async () => {
   window.lynx.nawiguj(u.stronaStartowa || 'lynx://start');
 });
 el('przycisk-podzial').addEventListener('click', () => window.lynx.podzial(null));
+
+// Uchwyt podzialu: mysz przeciaga proporcje, strzalki zmieniaja ja z klawiatury.
+// Polozenie uchwytu podaje proces glowny, bo to on rozklada widoki kart.
+const uchwytPodzialu = el('uchwyt-podzialu');
+window.lynx.naUchwytPodzialu(({ uchwyt, uklad }) => {
+  uchwytPodzialu.classList.toggle('ukryty', !uchwyt);
+  uchwytPodzialu.classList.toggle('poziomy', uklad === 'poziom');
+  uchwytPodzialu.setAttribute('aria-orientation', uklad === 'poziom' ? 'horizontal' : 'vertical');
+  if (!uchwyt) return;
+  uchwytPodzialu.style.left = uchwyt.x + 'px';
+  uchwytPodzialu.style.top = uchwyt.y + 'px';
+  uchwytPodzialu.style.width = uchwyt.width + 'px';
+  uchwytPodzialu.style.height = uchwyt.height + 'px';
+});
+uchwytPodzialu.addEventListener('pointerdown', (zd) => {
+  zd.preventDefault();
+  uchwytPodzialu.classList.add('ciagniety');
+  window.lynx.podzialPrzeciagaj(true);
+});
+for (const zdarzenie of ['pointerup', 'pointercancel', 'blur']) {
+  window.addEventListener(zdarzenie, () => {
+    if (!uchwytPodzialu.classList.contains('ciagniety')) return;
+    uchwytPodzialu.classList.remove('ciagniety');
+    window.lynx.podzialPrzeciagaj(false);
+  });
+}
+uchwytPodzialu.addEventListener('keydown', async (zd) => {
+  const krok = { ArrowLeft: -0.05, ArrowUp: -0.05, ArrowRight: 0.05, ArrowDown: 0.05 }[zd.key];
+  if (krok === undefined) return;
+  zd.preventDefault();
+  const stan = await window.lynx.podzialStan();
+  await window.lynx.podzialProporcja((stan ? stan.proporcja : 0.5) + krok);
+});
 // Prawy przycisk na ikonie podzialu zmienia uklad (obok siebie / nad soba).
 el('przycisk-podzial').addEventListener('contextmenu', async (zd) => {
   zd.preventDefault();
