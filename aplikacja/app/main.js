@@ -594,6 +594,27 @@ function zbudujMenu() {
           accelerator: 'CmdOrCtrl+Alt+S',
           click: () => karty && karty.przelaczPodzial(),
         },
+        {
+          label: 'Podział: obok siebie / jeden nad drugim',
+          accelerator: 'CmdOrCtrl+Alt+U',
+          click: () => {
+            if (!karty) return;
+            const uklad = karty.ukladPodzialu();
+            doUI('ui:powiadomienie', { rodzaj: 'zwykle',
+              tekst: 'Podział: ' + (uklad === 'poziom' ? 'jeden nad drugim' : 'obok siebie') });
+          },
+        },
+        {
+          label: 'Zamień strony podziału',
+          accelerator: 'CmdOrCtrl+Alt+Z',
+          click: () => {
+            if (!karty) return;
+            const ok = karty.zamienPodzial();
+            doUI('ui:powiadomienie', ok
+              ? { rodzaj: 'sukces', tekst: 'Zamieniono strony podziału' }
+              : { rodzaj: 'blad', tekst: 'Widok dzielony jest wyłączony' });
+          },
+        },
         { type: 'separator' },
         { label: 'Pełny ekran', accelerator: 'F11', click: () => przelaczPelnyEkran() },
         { label: 'Panel Danaco AI', accelerator: 'CmdOrCtrl+E', click: () => przelaczPanel() },

@@ -736,6 +736,13 @@ zmiennej) nie. Badany jest tekst HTML, atrybuty `title`, `aria-label`
 i `placeholder` oraz napisy w skryptach zawierające spację — pojedyncze słowo
 bez spacji to zwykle identyfikator, nie zdanie.
 
+### Widok dzielony z klawiatury
+
+`Ctrl+Alt+S` włącza i wyłącza podział, `Ctrl+Alt+U` przełącza układ (obok
+siebie / jeden nad drugim), `Ctrl+Alt+Z` zamienia strony miejscami. Te same
+działania są w menu Lynx i w palecie poleceń; wcześniej układ i zamiana miały
+wyłącznie drogę przez menu.
+
 ### Pytania o decyzję nie znikają
 
 Warstwa powiadomień trzyma maksymalnie cztery komunikaty i najstarszy wypada,
