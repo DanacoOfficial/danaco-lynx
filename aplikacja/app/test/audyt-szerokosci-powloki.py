@@ -101,10 +101,16 @@ LUZ = 4
 # Stany powloki, w ktorych mierzymy szerokosc.
 STANY = [
     ('pasek w spoczynku', 'true'),
+    # Gestosc zwarta i kolumna kart to inne uklady paska; przy waskim oknie
+    # licza sie tak samo jak stan domyslny.
+    ('gestosc zwarta', "(document.documentElement.dataset.gestosc = 'zwarta', true)"),
+    ('pasek kart pionowo', "(document.documentElement.dataset.karty = 'pionowo', true)"),
     ('panel Danaco AI', 'window.lynx.panel(true)'),
     ('dok konsoli', 'window.lynx.konsola.panel(true)'),
 ]
-ZAMKNIJ = 'window.lynx.panel(false); window.lynx.konsola.panel(false); true'
+ZAMKNIJ = ("window.lynx.panel(false); window.lynx.konsola.panel(false);"
+           " document.documentElement.dataset.gestosc = 'zwykla';"
+           " document.documentElement.dataset.karty = 'poziomo'; true")
 
 
 def polecenie(p, metoda, parametry):
