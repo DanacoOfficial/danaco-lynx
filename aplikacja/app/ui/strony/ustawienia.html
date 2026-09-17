@@ -27,6 +27,10 @@
       box-shadow: var(--dn-cien-2);
     }
     .zapis-pasek .rozciag { flex: 1 1 auto; }
+    .szukaj-ustawien { margin: 0 0 var(--dn-od-4); }
+    .szukaj-ustawien input { width: min(420px, 100%); }
+    section.odsiane { display: none; }
+    .spis a.odsiany { opacity: 0.45; }
   </style>
 </head>
 <body>
@@ -36,6 +40,15 @@
       <h1>Ustawienia</h1>
       <p class="podtytul">Wszystko zapisywane jest w profilu na tym komputerze.</p>
     </div>
+  </div>
+
+  <div class="szukaj-ustawien">
+    <label class="pole">
+      <span>Szukaj w ustawieniach</span>
+      <input id="szukaj-ustawien" type="search" placeholder="np. usypianie, tarcza, motyw"
+             autocomplete="off" aria-label="Szukaj w ustawieniach">
+    </label>
+    <p id="wynik-szukania" class="drobne" style="margin:4px 0 0"></p>
   </div>
 
   <div class="uklad">
@@ -379,6 +392,25 @@
   });
 
   wczytaj();
+
+  // Szukanie w ustawieniach: odsiewa sekcje po tresci, zeby nie przewijac
+  // calej strony w poszukiwaniu jednego przelacznika.
+  const poleSzukania = el('szukaj-ustawien');
+  const wynikSzukania = el('wynik-szukania');
+  poleSzukania.addEventListener('input', () => {
+    const fraza = poleSzukania.value.trim().toLowerCase();
+    const sekcje = [...document.querySelectorAll('.uklad section')];
+    let widoczne = 0;
+    for (const sekcja of sekcje) {
+      const pasuje = !fraza || sekcja.textContent.toLowerCase().includes(fraza);
+      sekcja.classList.toggle('odsiane', !pasuje);
+      const odsylacz = document.querySelector('.spis a[href="#' + sekcja.id + '"]');
+      if (odsylacz) odsylacz.classList.toggle('odsiany', !pasuje);
+      if (pasuje) widoczne += 1;
+    }
+    wynikSzukania.textContent = !fraza ? ''
+      : (widoczne ? 'Pasujące sekcje: ' + widoczne : 'Nic nie pasuje do „' + fraza + '”.');
+  });
 </script>
 </body>
 </html>
