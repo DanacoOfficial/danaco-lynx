@@ -355,6 +355,27 @@
       }
     }
 
+    // Danaco LEX: szukanie w bazie aktow prosto z pulpitu, bez wchodzenia
+    // na stronę - ten sam skrót co "lex ..." w omniboksie.
+    if (widoczne.lex !== false) {
+      const kafelek = widzet('Danaco LEX', 'Szukaj', 'baza polskiego prawa',
+        () => most.nawiguj('https://danaco-lex.pl'));
+      const pole = document.createElement('input');
+      pole.type = 'search';
+      pole.className = 'pole-widzetu';
+      pole.placeholder = 'Szukaj w aktach…';
+      pole.addEventListener('click', (z) => z.stopPropagation());
+      pole.addEventListener('keydown', (z) => {
+        z.stopPropagation();
+        if (z.key !== 'Enter') return;
+        const fraza = pole.value.trim();
+        if (!fraza) return;
+        most.nawiguj('https://danaco-lex.pl/akty?q=' + encodeURIComponent(fraza));
+      });
+      kafelek.appendChild(pole);
+      pojemnik.appendChild(kafelek);
+    }
+
     if (widoczne.uslugi !== false) {
       pojemnik.appendChild(widzet('Usługi Danaco', 'Hub · LEX · Mail', 'dostępność i wejścia',
         () => most.nawiguj('lynx://danaco')));
