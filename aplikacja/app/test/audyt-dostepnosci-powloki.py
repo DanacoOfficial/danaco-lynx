@@ -77,6 +77,11 @@ STANY = [
     ('menu karty', "document.querySelector('.karta').dispatchEvent("
      "new MouseEvent('contextmenu', { bubbles: true, clientX: 60, clientY: 40 }))",
      "(document.getElementById('menu-kontekstowe') || { remove() {} }).remove()"),
+    # Kolumna kart to inny uklad paska, nie inny motyw - formanty sa te same,
+    # ale ich kolejnosc w drzewie i widocznosc juz nie.
+    ('pasek kart pionowo',
+     "(document.documentElement.dataset.karty = 'pionowo', true)",
+     "(document.documentElement.dataset.karty = 'poziomo', true)"),
     ('wyszukiwarka kart', "document.getElementById('przycisk-lista-kart').click()",
      "document.getElementById('panel-kart') && "
      "document.getElementById('panel-kart').classList.add('ukryty')"),
