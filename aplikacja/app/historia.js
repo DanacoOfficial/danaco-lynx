@@ -152,5 +152,20 @@ function wyczysc(odKiedy) {
   return { ok: true, usuniete: przed - wpisy.length };
 }
 
+/**
+ * Historia jako CSV (separator srednik, kodowanie UTF-8 z BOM) - Excel otwiera
+ * taki plik bez kreatora importu, a kancelaria rozlicza z niego czas pracy.
+ * Cudzyslow w polu podwajamy, jak chce RFC 4180.
+ */
+function csv(opcje) {
+  const pole = (w) => '"' + String(w == null ? '' : w).replace(/"/g, '""') + '"';
+  const wiersze = [['Czas', 'Tytul', 'Adres'].map(pole).join(';')];
+  for (const w of lista(opcje || {})) {
+    wiersze.push([new Date(w.czas).toISOString(), w.tytul || '', w.url].map(pole).join(';'));
+  }
+  return '\ufeff' + wiersze.join('\r\n') + '\r\n';
+}
+
 module.exports = {
+  csv,
   utrwalTeraz, inicjuj, dodaj, lista, usun, wstaw, wyczysc };

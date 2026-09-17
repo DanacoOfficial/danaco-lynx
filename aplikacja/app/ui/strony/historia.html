@@ -182,6 +182,28 @@
     let doPrzywrocenia = null;
     let znikaniePaska = null;
 
+    /** Krotki komunikat w pasku na dole - ten sam, ktory sluzy cofnieciu. */
+    function komunikat(tekst) {
+      tekstCofniecia.textContent = tekst;
+      doPrzywrocenia = null;
+      pasek.dataset.widoczny = '1';
+      clearTimeout(znikaniePaska);
+      znikaniePaska = setTimeout(() => { delete pasek.dataset.widoczny; }, 12000);
+    }
+
+    // Zapis historii do arkusza: to samo, co widac na ekranie (z filtrem szukania).
+    const doCsv = document.getElementById('do-csv');
+    if (doCsv) {
+      doCsv.addEventListener('click', async () => {
+        if (!api.historiaCsv) { komunikat('Ta powłoka nie umie zapisać pliku.'); return; }
+        const wynik = await api.historiaCsv({ fraza: szukajEl.value.trim() });
+        if (!wynik || wynik.anulowano) return;
+        komunikat(wynik.ok
+          ? 'Zapisano wpisów: ' + wynik.wpisow + ' → ' + wynik.sciezka
+          : (wynik.blad || 'Nie udało się zapisać pliku.'));
+      });
+    }
+
     async function usunWpis(w) {
       const usuniety = await api.historiaUsun(w.id);
       doPrzywrocenia = usuniety && usuniety.url ? usuniety : { ...w };

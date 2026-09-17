@@ -1086,6 +1086,25 @@ function zarejestrujIpc() {
   ipcMain.handle('historia:usun', (_zd, id) => historia.usun(id));
   ipcMain.handle('historia:przywroc', (_zd, wpis) => historia.wstaw(wpis));
   ipcMain.handle('historia:wyczysc', (_zd, odKiedy) => historia.wyczysc(odKiedy));
+  // Historia do pliku CSV - kancelaria rozlicza z niego czas pracy, a arkusz
+  // otwiera plik bez kreatora importu (srednik + BOM).
+  ipcMain.handle('historia:csv', async (_zd, opcje) => {
+    if (!okno) return { ok: false, blad: 'Brak okna aplikacji.' };
+    const stempel = new Date().toISOString().slice(0, 10);
+    const wybor = await dialog.showSaveDialog(okno, {
+      title: 'Zapisz historie do pliku',
+      defaultPath: path.join(app.getPath('documents'), 'historia-danaco-lynx-' + stempel + '.csv'),
+      filters: [{ name: 'Arkusz CSV', extensions: ['csv'] }],
+    });
+    if (wybor.canceled || !wybor.filePath) return { ok: false, anulowano: true };
+    try {
+      require('node:fs').writeFileSync(wybor.filePath, historia.csv(opcje || {}), 'utf8');
+      const ile = historia.lista(opcje || {}).length;
+      return { ok: true, sciezka: wybor.filePath, wpisow: ile };
+    } catch (blad) {
+      return { ok: false, blad: blad.message };
+    }
+  });
 
   // Zakladki
   ipcMain.handle('zakladki:lista', () => zakladki.lista());

@@ -17,7 +17,7 @@ const ZAKRESY = {
   start: ['zakladkiLista', 'historiaLista', 'czytanieLista', 'kontaAktywne',
     'pulpitPogoda', 'pulpitPoczta', 'pulpitKalendarz', 'koszSpis', 'koszPrzywroc', 'naZakladki', 'aplikacjeLista', 'aplikacjeUruchom',
     'kontaZmien'],
-  historia: ['historiaLista', 'historiaUsun', 'historiaPrzywroc', 'historiaWyczysc'],
+  historia: ['historiaLista', 'historiaUsun', 'historiaPrzywroc', 'historiaWyczysc', 'historiaCsv'],
   zakladki: ['zakladkiLista', 'zakladkiDodaj', 'zakladkiUsun', 'zakladkiZmienTytul',
     'zakladkiZmien', 'zakladkiPrzesun', 'zakladkiFoldery', 'zakladkiZmienFolder',
     'zakladkiImportujPlik', 'zakladkiEksportujPlik', 'naZakladki'],
@@ -91,6 +91,7 @@ if (window.location.protocol === 'lynx:') {
     historiaUsun: (id) => ipcRenderer.invoke('historia:usun', id),
     historiaPrzywroc: (wpis) => ipcRenderer.invoke('historia:przywroc', wpis),
     historiaWyczysc: (odKiedy) => ipcRenderer.invoke('historia:wyczysc', odKiedy),
+    historiaCsv: (opcje) => ipcRenderer.invoke('historia:csv', opcje),
 
     // Zakladki
     zakladkiLista: () => ipcRenderer.invoke('zakladki:lista'),
