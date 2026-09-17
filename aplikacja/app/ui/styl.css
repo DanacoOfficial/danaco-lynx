@@ -518,6 +518,22 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
 /* Przelacznik */
 .przelacznik { display: inline-flex; align-items: center; gap: var(--dn-od-2); cursor: pointer; }
 
+/* Zetonik zwinietej grupy kart - jeden przycisk zamiast wszystkich kart grupy. */
+.zeton-grupy {
+  flex: 0 0 auto;
+  align-self: center;
+  padding: 2px var(--dn-od-3);
+  margin-right: var(--dn-od-1);
+  font-size: var(--dn-fs-xs);
+  color: var(--dn-tekst);
+  background: var(--dn-powierzchnia-2);
+  border: 1px solid var(--dn-obrys);
+  border-left-width: 3px;
+  border-radius: var(--dn-r-pill);
+  white-space: nowrap;
+}
+.zeton-grupy:hover { background: var(--dn-powierzchnia-3, var(--dn-powierzchnia-2)); }
+
 /* Uchwyt widoku dzielonego - lezy w szczelinie miedzy widokami kart, wiec
    jako jedyny element powloki jest tam widoczny i klikalny. */
 #uchwyt-podzialu {

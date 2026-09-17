@@ -63,7 +63,20 @@ function renderujKarty(lista) {
 
   listaKart.textContent = '';
 
+  // Zwinieta grupa zajmuje w pasku jeden zetonik zamiast wszystkich kart -
+  // przy kilkunastu sprawach naraz to jedyny sposob, zeby pasek byl czytelny.
+  // Karta aktywna zostaje widoczna, zeby operator nie zgubil miejsca pracy.
+  const zwiniete = new Set([...grupy.values()].filter((g) => g.zwinieta).map((g) => g.id));
+  const zetonyGrup = new Set();
+
   for (const karta of lista) {
+    if (karta.grupa && zwiniete.has(karta.grupa) && !karta.aktywna) {
+      if (!zetonyGrup.has(karta.grupa)) {
+        zetonyGrup.add(karta.grupa);
+        listaKart.appendChild(zetonGrupy(karta.grupa, lista));
+      }
+      continue;
+    }
     const wezel = document.createElement('div');
     wezel.className = 'karta';
     wezel.classList.toggle('aktywna', karta.aktywna);
@@ -191,6 +204,26 @@ function odsylaczMarkdown(tytul, url) {
   return '[' + nazwa + '](' + String(url || '') + ')';
 }
 
+/**
+ * Zetonik zwinietej grupy: nazwa, barwa i liczba kart. Klikniecie rozwija.
+ */
+function zetonGrupy(idGrupy, lista) {
+  const grupa = grupy.get(idGrupy) || { nazwa: 'Grupa', barwa: 'granat' };
+  const ile = lista.filter((k) => k.grupa === idGrupy).length;
+  const wezel = document.createElement('button');
+  wezel.className = 'zeton-grupy';
+  wezel.dataset.grupa = String(idGrupy);
+  wezel.style.borderColor = BARWY_GRUP[grupa.barwa] || BARWY_GRUP.granat;
+  wezel.textContent = grupa.nazwa + ' (' + ile + ')';
+  wezel.title = 'Rozwiń grupę ' + grupa.nazwa;
+  wezel.addEventListener('click', async () => {
+    await window.lynx.grupy.zmien(idGrupy, { zwinieta: false });
+    await odswiezGrupy();
+    renderujKarty(karty);
+  });
+  return wezel;
+}
+
 /** Menu podreczne karty (prawy przycisk myszy). */
 function menuKarty(karta, x, y) {
   const pozycje = [
@@ -219,6 +252,13 @@ function menuKarty(karta, x, y) {
       { nazwa: 'Usuń z grupy', akcja: () => przypiszDoGrupy(karta, null) },
       { nazwa: 'Zmień nazwę grupy…', akcja: () => zmienNazweGrupy(karta.grupa) },
       { nazwa: 'Zmień barwę grupy', akcja: () => zmienBarweGrupy(karta.grupa) },
+      { nazwa: (grupy.get(karta.grupa) || {}).zwinieta ? 'Rozwiń grupę' : 'Zwiń grupę',
+        akcja: async () => {
+          const teraz = (grupy.get(karta.grupa) || {}).zwinieta === true;
+          await window.lynx.grupy.zmien(karta.grupa, { zwinieta: !teraz });
+          await odswiezGrupy();
+          renderujKarty(karty);
+        } },
       { nazwa: 'Zamknij karty tej grupy', akcja: () => zamknijGrupe(karta.grupa) },
       { nazwa: 'Rozwiąż grupę', akcja: () => rozwiazGrupe(karta.grupa) },
     ] : []),
@@ -402,6 +442,14 @@ function aktualizujPasekAdresu(karta) {
 
 window.lynx.naKarty(renderujKarty);
 odswiezGrupy();
+// Rejestr grup zmienia sie takze poza menu kartowym (strona grup, inne okno) -
+// powloka dostaje wtedy nowy spis i przerysowuje pasek.
+if (window.lynx.naGrupy) {
+  window.lynx.naGrupy((spis) => {
+    grupy = new Map((spis || []).map((g) => [g.id, g]));
+    if (karty && karty.length) renderujKarty(karty);
+  });
+}
 
 // ZAKLADKI
 gwiazdka.addEventListener('click', () => window.lynx.przelaczZakladke());

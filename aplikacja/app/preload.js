@@ -218,6 +218,7 @@ contextBridge.exposeInMainWorld('lynx', {
 
   // Subskrypcje zdarzen z procesu glownego
   naKarty: (funkcja) => nasluch('ui:karty', funkcja),
+  naGrupy: (funkcja) => nasluch('ui:grupy-zmiana', funkcja),
   naPanel: (funkcja) => nasluch('ui:panel', funkcja),
   naPelnyEkran: (funkcja) => nasluch('ui:pelny-ekran', funkcja),
   naZakladki: (funkcja) => nasluch('zakladki:zmiana', funkcja),

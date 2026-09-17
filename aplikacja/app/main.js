@@ -1232,9 +1232,23 @@ function zarejestrujIpc() {
 
   // Grupy kart
   ipcMain.handle('grupy:lista', () => grupy.lista());
-  ipcMain.handle('grupy:dodaj', (_zd, nazwa, barwa) => grupy.dodaj(nazwa, barwa));
-  ipcMain.handle('grupy:zmien', (_zd, id, czesc) => grupy.zmien(String(id || ''), czesc || {}));
-  ipcMain.handle('grupy:usun', (_zd, id) => grupy.usun(String(id || '')));
+  // Zmiana rejestru grup idzie z powrotem do powloki: pasek kart rysuje barwy
+  // i zwiniete grupy z tego rejestru, wiec bez tego siedzial na starym stanie.
+  ipcMain.handle('grupy:dodaj', (_zd, nazwa, barwa) => {
+    const g = grupy.dodaj(nazwa, barwa);
+    doUI('ui:grupy-zmiana', grupy.lista());
+    return g;
+  });
+  ipcMain.handle('grupy:zmien', (_zd, id, czesc) => {
+    const g = grupy.zmien(String(id || ''), czesc || {});
+    doUI('ui:grupy-zmiana', grupy.lista());
+    return g;
+  });
+  ipcMain.handle('grupy:usun', (_zd, id) => {
+    const ok = grupy.usun(String(id || ''));
+    doUI('ui:grupy-zmiana', grupy.lista());
+    return ok;
+  });
 
   // Przestrzenie robocze
   ipcMain.handle('przestrzenie:lista', () => przestrzenie.lista());

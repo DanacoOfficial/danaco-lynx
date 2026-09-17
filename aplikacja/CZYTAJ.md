@@ -58,6 +58,7 @@ python3 test/pasek-zakladek.py     # przeciąganie zakładek na pasku
 python3 test/szukanie-ustawien.py  # szukanie w ustawieniach
 python3 test/kosz-na-starcie.py    # ostatnio zamknięte na stronie startowej
 python3 test/podpowiedzi-omniboksu.py # notatki i lista do przeczytania w omniboksie
+python3 test/zwijanie-grup.py      # zwijanie grupy kart w pasku
 python3 test/spis-nawigacji.py     # spis pod prawym przyciskiem strzałek
 python3 test/zgloszenie-pobrania.py # zgłoszenie końca pobierania
 python3 test/audyt-konsoli.py      # błędy i ostrzeżenia konsoli
