@@ -175,7 +175,7 @@ nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze
 
 Weryfikacja (17.09.2026): `npm test` — 12 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji
-`uchwyt-podzialu.py` 9/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
+`uchwyt-podzialu.py` 11/0, `spis-nawigacji.py` 6/0, `siec-menu.py` 5/0,
 `menu-zakladek.py` 6/0, `kafle-pulpitu.py` 7/0, `poczta-pulpitu.py` 9/0,
 `otwarcie-pliku.py` 7/0, `pasek-kart.py` 5/0, `zakres-historii.py` 6/0,
 `czytnik-wyglad.py` 7/0, `spis-powiekszen.py` 5/0, `menedzer-zadan.py` 4/0, `paleta-przestrzeni.py` 3/0, `spis-kart-odsylacze.py` 7/0, `kafel-notatnika.py` 4/0, audyt konsoli powłoki

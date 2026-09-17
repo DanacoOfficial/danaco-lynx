@@ -108,6 +108,23 @@ def main():
     sprawdz('przeciaganie da sie zaczac', ciag is True, ciag)
     ocen(ui, "window.lynx.podzialPrzeciagaj(false)")
 
+    # Karta upuszczona na uchwyt podmienia druga strone widoku.
+    ocen(ui, "window.lynx.nowaKarta('lynx://skroty', { wTle: true })")
+    time.sleep(1.5)
+    druga_przed = ocen(ui, "window.lynx.podzialStan().then(s => s.druga)")
+    ocen(ui, "(() => { const karty = [...document.querySelectorAll('#lista-kart .karta')];"
+             " const id = Number(karty[karty.length - 1].dataset.id);"
+             " const dt = new DataTransfer(); dt.setData('text/plain', String(id));"
+             " document.getElementById('uchwyt-podzialu').dispatchEvent("
+             " new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })) })()")
+    time.sleep(1.0)
+    druga_po = ocen(ui, "window.lynx.podzialStan().then(s => s.druga)")
+    sprawdz('karta upuszczona na uchwyt staje sie druga strona',
+            druga_po is not None and druga_po != druga_przed, (druga_przed, druga_po))
+    sprawdz('powloka melduje zmiane strony podzialu',
+            'drugą stronę' in str(ocen(ui, "document.getElementById('powiadomienia').textContent")),
+            ocen(ui, "document.getElementById('powiadomienia').textContent"))
+
     ocen(ui, "window.lynx.podzial(null)")
     time.sleep(0.6)
     sprawdz('zdjecie podzialu chowa uchwyt',

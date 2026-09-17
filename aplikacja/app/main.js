@@ -871,6 +871,8 @@ function zarejestrujIpc() {
     return wynik;
   });
   ipcMain.handle('karta:podzial-zamien', () => karty && karty.zamienPodzial());
+  ipcMain.handle('karta:podzial-strona', (_zd, id) => (
+    karty ? karty.ustawStroneDzielona(id) : false));
   ipcMain.handle('karta:otworz-plik', () => otworzPlikZDysku());
   ipcMain.handle('karta:otworz-sciezke', (_zd, sciezka) => otworzSciezkeWKarcie(sciezka));
   ipcMain.handle('karta:podzial-stan', () => (karty ? karty.stanPodzialu() : null));

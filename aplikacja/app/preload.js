@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('lynx', {
   podzialUklad: (uklad) => ipcRenderer.invoke('karta:podzial-uklad', uklad),
   podzialProporcja: (udzial) => ipcRenderer.invoke('karta:podzial-proporcja', udzial),
   podzialZamien: () => ipcRenderer.invoke('karta:podzial-zamien'),
+  podzialStrona: (id) => ipcRenderer.invoke('karta:podzial-strona', id),
   otworzPlik: () => ipcRenderer.invoke('karta:otworz-plik'),
   // Sciezka upuszczonego pliku: w sandboxie `File.path` juz nie istnieje,
   // wiec droge do dysku daje wylacznie webUtils procesu preload.

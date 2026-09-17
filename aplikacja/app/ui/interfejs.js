@@ -766,6 +766,20 @@ el('pasek-gorny').addEventListener('drop', async (zd) => {
   }
 });
 
+// Karta upuszczona na uchwyt podzialu staje sie druga strona widoku: przy
+// wlaczonym podziale to najkrotsza droga do podmiany strony obok.
+el('uchwyt-podzialu').addEventListener('dragover', (zd) => {
+  if ([...(zd.dataTransfer.types || [])].includes('text/plain')) zd.preventDefault();
+});
+el('uchwyt-podzialu').addEventListener('drop', async (zd) => {
+  zd.preventDefault();
+  const id = Number(zd.dataTransfer.getData('text/plain'));
+  if (!id) return;
+  const ok = await window.lynx.podzialStrona(id);
+  powiadom(ok ? 'Widok dzielony: zmieniono drugą stronę'
+    : 'Tej karty nie da się postawić obok niej samej.', ok ? 'sukces' : 'blad');
+});
+
 // Uchwyt podzialu: mysz przeciaga proporcje, strzalki zmieniaja ja z klawiatury.
 // Polozenie uchwytu podaje proces glowny, bo to on rozklada widoki kart.
 const uchwytPodzialu = el('uchwyt-podzialu');

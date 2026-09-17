@@ -596,6 +596,26 @@ class MenedzerKart {
 
   // Widok dzielony
   /** Wlacza/wylacza widok dzielony z druga karta (domyslnie nastepna w pasku). */
+  /**
+   * Ustawia druga strone podzialu na wskazana karte - bez przelaczania.
+   * Przy wylaczonym podziale wlacza go, przy wlaczonym podmienia strone;
+   * karta upuszczona na uchwyt ma trafic obok, a nie zdjac widok dzielony.
+   */
+  ustawStroneDzielona(id) {
+    const cel = Number(id);
+    if (!this.karty.has(cel) || cel === this.aktywnaId) return false;
+    if (this.podzialId != null && this.podzialId !== cel) {
+      const stara = this.karty.get(this.podzialId);
+      if (stara) stara.widok.setVisible(false);
+    }
+    this.podzialId = cel;
+    this.karty.get(cel).widok.setVisible(true);
+    this.okno.contentView.addChildView(this.karty.get(cel).widok);
+    this._rozmiescWidoki();
+    this._wyslijStan();
+    return true;
+  }
+
   przelaczPodzial(id) {
     if (this.podzialId != null) {
       const stara = this.karty.get(this.podzialId);
