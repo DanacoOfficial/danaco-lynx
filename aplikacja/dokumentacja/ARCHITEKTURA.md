@@ -380,6 +380,14 @@ Adres musi być `http(s)`. Wpisy niespełniające tych warunków są odsiewane p
 zapisie, a nie przy użyciu. `wyszukiwarki()` zwraca listę pełną i po niej idzie
 zarówno wybór domyślnej, jak i rozpoznanie skrótu w omniboksie.
 
+### Favikony na pasku zakładek
+
+Pasek zakładek pokazuje favikonę obok tytułu. Bierze ją z tej samej pamięci
+podręcznej, co karty (`favikony.js`, klucz to host), a gdy hosta tam nie ma —
+z `/favicon.ico` w korzeniu witryny. Pasek nie czeka na sieć: przycisk powstaje
+z samym tytułem, a ikona dokłada się, kiedy przyjdzie. Brak ikony to `null`,
+nie błąd.
+
 ### Przełącznik kont pod przyciskiem konta
 
 Przycisk konta w pasku kart otwiera menu z listą kont (aktywne ze znakiem ✓)
@@ -890,7 +898,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 | `app/test/rozszerzenia.test.js` | 6 sprawdzeń: skanowanie, trwałość stanu, kopiowanie, usuwanie, instalacja z archiwum `.zip` i `.crx` | atrapa Electrona |
 | `ai/smoke_test.py` | 13 sprawdzeń protokołu, w tym cztery biegi równolegle i odpowiedź na `stop` | Python 3 |
 | `app/test/przeglad-powloki.py` | 52 sprawdzenia w **działającej** przeglądarce: karty, przypinanie, powiększenie per witryna i skrótem Ctrl+=, podział, omnibox, zakładki, notatki, przestrzenie, grupy, tarcza, czytnik, znajdowanie, zrzuty, usypianie, kosz, karta prywatna, bieg w torze w tle, dane witryn, menedżer zadań, uprawnienia | przeglądarka z `--remote-debugging-port=9222` |
-| `app/test/przeglad-narzedzi.py` | 82 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
+| `app/test/przeglad-narzedzi.py` | 83 sprawdzenia: dok konsoli, wiersz poleceń i błędy wyrażeń, podgląd sieci, DevTools, układ i proporcja widoku dzielonego, instalacja i uruchomienie aplikacji witryny, bilans tarczy i subskrypcja listy, konta i barwy elementów, kolejność zakładek, wyszukiwarki własne, podpowiedzi omniboksu z otwartymi kartami, zapis strony na dysk, token rdzenia AI bez sekretu w pakiecie, klawiatura i cofnięcie na stronie historii, trwałość pytań o decyzję | przeglądarka z portem CDP |
 | `app/test/przeglad-stron.py` | 21 stron `lynx://`: tytuł, brak wyjątku, rozwiązane tokeny, most, treść | jw. |
 | `app/test/audyt-konsoli.py` | seria działań w interfejsie, zbiera błędy i ostrzeżenia konsoli powłoki | jw. |
 | `app/test/audyt-konsoli-stron.py` | to samo dla każdej z 21 stron `lynx://` | jw. |

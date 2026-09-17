@@ -321,6 +321,7 @@ input::placeholder, textarea::placeholder { color: var(--dn-tekst-3); }
   scrollbar-width: none;
 }
 #wiersz-zakladek::-webkit-scrollbar { display: none; }
+.favikona-zakladki { width: 14px; height: 14px; border-radius: 3px; flex: 0 0 auto; }
 .zakladka-pasek {
   display: flex;
   align-items: center;

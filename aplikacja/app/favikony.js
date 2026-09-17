@@ -69,7 +69,24 @@ async function pobierz(adres) {
   return zadanie;
 }
 
+/**
+ * Favikona dla ADRESU STRONY (nie ikony): najpierw pamiec podreczna hosta,
+ * potem `/favicon.ico` w korzeniu witryny. Uzywa tego pasek zakladek, ktory
+ * zna tylko adres strony.
+ */
+async function pobierzDlaStrony(adres) {
+  const host = _host(adres);
+  if (!host) return null;
+  if (pamiec.has(host)) return pamiec.get(host);
+  try {
+    const u = new URL(adres);
+    return await pobierz(u.origin + '/favicon.ico');
+  } catch {
+    return null;
+  }
+}
+
 /** Czysci pamiec ikon. */
 function wyczysc() { pamiec.clear(); }
 
-module.exports = { pobierz, wyczysc, LIMIT_BAJTOW };
+module.exports = { pobierz, pobierzDlaStrony, wyczysc, LIMIT_BAJTOW };

@@ -960,6 +960,8 @@ function zarejestrujIpc() {
     if (ok) rozglosZakladki();
     return ok;
   });
+  // Favikona dla paska zakladek - z tej samej pamieci podrecznej, co karty.
+  ipcMain.handle('zakladki:favikona', (_zd, url) => favikony.pobierzDlaStrony(String(url || '')));
   ipcMain.handle('zakladki:foldery', () => zakladki.foldery());
   ipcMain.handle('zakladki:zmien', (_zd, id, czesc) => {
     const wynik = zakladki.zmien(id, czesc || {});

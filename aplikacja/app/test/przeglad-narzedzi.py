@@ -432,6 +432,13 @@ def main():
     sprawdz('powrot do paska poziomego',
             ocen(ui, "document.documentElement.dataset.karty") == 'poziomo')
 
+    # --- Favikona na pasku zakladek ---
+    # Zrodlem jest adres strony, nie adres ikony: modul siega po pamiec
+    # podreczna hosta, a gdy jej nie ma - po /favicon.ico w korzeniu witryny.
+    ikona_zakl = ocen(ui, "window.lynx.favikonaZakladki('http://127.0.0.1:%s/json/version')"
+                          ".then(d => String(d === null))" % PORT)
+    sprawdz('brak favikony wraca jako null, nie jako blad', ikona_zakl == 'true', ikona_zakl)
+
     # --- Przelacznik kont pod przyciskiem konta ---
     ocen(ui, "document.getElementById('przycisk-konto').click()")
     time.sleep(0.8)

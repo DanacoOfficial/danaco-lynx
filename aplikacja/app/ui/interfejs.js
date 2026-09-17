@@ -399,7 +399,21 @@ function renderujPasekZakladek(lista) {
   const guzikZakladki = (z) => {
     const przycisk = document.createElement('button');
     przycisk.className = 'zakladka-pasek';
-    przycisk.textContent = skrocTytul(z.tytul || z.url);
+    // Favikona z tej samej pamieci podrecznej, co karty; gdy jej nie ma,
+    // zostaje sam tytul - pasek nie czeka na siec.
+    const podpis = document.createElement('span');
+    podpis.textContent = skrocTytul(z.tytul || z.url);
+    przycisk.appendChild(podpis);
+    if (window.lynx.favikonaZakladki && /^https?:/i.test(z.url)) {
+      window.lynx.favikonaZakladki(z.url).then((dane) => {
+        if (!dane) return;
+        const ikona = document.createElement('img');
+        ikona.className = 'favikona-zakladki';
+        ikona.src = dane;
+        ikona.alt = '';
+        przycisk.insertBefore(ikona, podpis);
+      }).catch(() => { /* brak favikony nie jest bledem */ });
+    }
     przycisk.title = z.url;
     przycisk.addEventListener('click', () => window.lynx.nawiguj(z.url));
     przycisk.addEventListener('auxclick', (zd) => {
