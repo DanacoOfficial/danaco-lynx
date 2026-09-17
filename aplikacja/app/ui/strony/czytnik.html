@@ -49,11 +49,14 @@
     .pasek-czytnika {
       position: sticky; top: 0; z-index: 5;
       display: flex; align-items: center; justify-content: space-between; gap: var(--dn-od-3);
+      /* Pasek czytnika ma sie zawinac przy waskim oknie - artykul czyta sie
+         czesto obok drugiej karty w widoku dzielonym. */
+      flex-wrap: wrap;
       padding: var(--dn-od-3) var(--dn-od-6);
       background: var(--dn-powierzchnia);
       border-bottom: 1px solid var(--dn-obrys);
     }
-    .pasek-czytnika .grupa { display: flex; gap: var(--dn-od-2); align-items: center; }
+    .pasek-czytnika .grupa { display: flex; gap: var(--dn-od-2); align-items: center; flex-wrap: wrap; }
   </style>
 </head>
 <body>
