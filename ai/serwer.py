@@ -96,7 +96,7 @@ def wczytaj_klientow() -> list:
 class RdzenAI:
     """Cztery tory + rejestr połączeń + rozgłaszanie zdarzeń."""
 
-    def __init__(self, *, silnik: str, katalog_pracy: str, model=None) -> None:
+    def __init__(self, *, silnik: str, katalog_pracy: str) -> None:
         # Silnik `atrapa` (smoke-test) pisze dziennik w katalogu pracy — inaczej
         # test dopisywał fałszywe biegi do dziennika produkcji (audyt 07.10.2026).
         katalog_dziennika = (os.path.join(katalog_pracy, 'dziennik') if silnik == 'atrapa'
@@ -111,7 +111,7 @@ class RdzenAI:
         self.tory = {}
         for definicja in konta.definicje():
             t = Tor(definicja, self._rozglos, silnik=silnik,
-                    katalog_pracy=katalog_pracy, model=model,
+                    katalog_pracy=katalog_pracy,
                     dziennik=self.dziennik, prompt_systemowy=prompt)
             t.start()
             self.tory[t.id] = t
@@ -365,7 +365,6 @@ def main() -> int:
     parser.add_argument('--silnik', choices=('claude', 'atrapa'), default='claude')
     parser.add_argument('--katalog', default='/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca',
                         help='katalog roboczy sesji Claude Code')
-    parser.add_argument('--model', default=None)
     argumenty = parser.parse_args()
 
     hosty = argumenty.host or ['127.0.0.1']
@@ -376,8 +375,7 @@ def main() -> int:
     Path(argumenty.katalog).mkdir(parents=True, exist_ok=True)
     token = wczytaj_token()
     klienci = wczytaj_klientow()
-    rdzen = RdzenAI(silnik=argumenty.silnik, katalog_pracy=argumenty.katalog,
-                    model=argumenty.model)
+    rdzen = RdzenAI(silnik=argumenty.silnik, katalog_pracy=argumenty.katalog)
     print(f'[rdzen-ai] wersja {WERSJA}, silnik {argumenty.silnik}, '
           f'tory: {", ".join(rdzen.tory)}', flush=True)
 

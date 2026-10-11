@@ -104,6 +104,12 @@ Bez tego pliku tory ruszają, ale model zachowuje się jak agent kodu: przeszuku
 katalog roboczy zamiast odpowiedzieć na pytanie o stronę. Usługa wypisuje wtedy
 ostrzeżenie przy starcie. Wzór pliku: `konfiguracja-wzor/system-lynx.md`.
 
+### Konfiguracja Code CLI torów
+Program Claude, model, narzędzia, tryb uprawnień, ustawienia (`--settings`) i zmienne środowiska pochodzą z miejsca Code CLI `lynx/ai` w
+`danaco-config` (`danaco-code-cli polecenie lynx/ai`), pobieranego przy każdym tworzeniu i odtwarzaniu procesu toru. Tor dokłada tylko
+`--input-format stream-json`, `--system-prompt-file`, `--resume` oraz katalog konfiguracji i token swojego konta. Niedostępne miejsce
+kończy bieg błędem `silnik` z przyczyną. Opcja `--model` usługi została usunięta: model wybiera miejsce.
+
 ## 6. Uruchomienie
 
 ```bash
@@ -126,6 +132,7 @@ e-Administrator — patrz protokół wdrożenia).
 
 ```bash
 ./smoke_test.py                                    # 12 sprawdzeń na silniku atrapa
+python3 -m unittest test_miejsce                   # adapter miejsca Code CLI i wiersz polecenia silnika (bez Claude)
 python3 klient_test.py --port 8791 --token "$(cat konfiguracja/token)" --konta
 python3 klient_test.py --port 8791 --token "…" --tor core "Odpowiedz: PONG"
 ```

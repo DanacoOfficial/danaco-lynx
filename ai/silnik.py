@@ -43,6 +43,8 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from miejsce_code_cli import PolecenieMiejsca
+
 
 class BladSilnika(RuntimeError):
     """Błąd cyklu życia silnika."""
@@ -50,7 +52,8 @@ class BladSilnika(RuntimeError):
 
 # ── środowisko procesu Claude (konto e-Administratora) ──────────────────────
 
-def srodowisko_claude(config_dir: str, plik_tokenu: Optional[str] = None) -> dict:
+def srodowisko_claude(config_dir: str, plik_tokenu: Optional[str] = None,
+                      zmienne_miejsca: Optional[dict] = None) -> dict:
     """Buduje środowisko procesu `claude` na koncie e-Administratora.
 
     Wzoruje się na hub_eadmin._srodowisko_eadmin: nadpisuje CLAUDE_CONFIG_DIR
@@ -58,6 +61,7 @@ def srodowisko_claude(config_dir: str, plik_tokenu: Optional[str] = None) -> dic
     istnieje osobny plik `oauth-token` — CLAUDE_CODE_OAUTH_TOKEN. Token NIGDY
     nie jest logowany."""
     srod = dict(os.environ)
+    srod.update(zmienne_miejsca or {})
     srod.setdefault('HOME', str(Path.home()))
     srod['CLAUDE_CONFIG_DIR'] = str(config_dir)
     token = None
@@ -85,20 +89,16 @@ class SilnikClaude:
         self,
         katalog: str,
         *,
-        program: str = 'claude',
+        miejsce: PolecenieMiejsca,
         system_prompt_file: Optional[str] = None,
-        settings_file: Optional[str] = None,
         resume: Optional[str] = None,
-        model: Optional[str] = None,
         dodatkowe_katalogi: Optional[list[str]] = None,
         env: Optional[dict] = None,
     ) -> None:
         self.katalog = katalog
-        self.program = program
+        self.miejsce = miejsce
         self.system_prompt_file = system_prompt_file
-        self.settings_file = settings_file
         self.resume = resume
-        self.model = model
         self.dodatkowe_katalogi = list(dodatkowe_katalogi or [])
         self.env = env
 
@@ -113,22 +113,15 @@ class SilnikClaude:
         self.wywolanie: list[str] = []
 
     def _zbuduj_wywolanie(self) -> list[str]:
-        wyw = [self.program, '-p',
-               '--input-format', 'stream-json',
-               '--output-format', 'stream-json',
-               '--verbose']
+        # Program, model, narzędzia, tryb uprawnień, ustawienia i --strict-mcp-config daje miejsce Code CLI;
+        # ŚWIADOMIE bez --mcp-config: rdzeń nie ładuje warsztatu narzędzi Huba (miejsce nie wybiera serwerów MCP).
+        wyw = [self.miejsce.program, *self.miejsce.argumenty_trwalej_sesji()]
         if self.system_prompt_file:
             wyw += ['--system-prompt-file', self.system_prompt_file]
-        if self.settings_file:
-            wyw += ['--settings', str(self.settings_file)]
         if self.resume:
             wyw += ['--resume', self.resume]
-        if self.model:
-            wyw += ['--model', self.model]
         for kat in self.dodatkowe_katalogi:
             wyw += ['--add-dir', kat]
-        # ŚWIADOMIE bez --mcp-config: rdzeń PoC nie ładuje warsztatu narzędzi
-        # Huba, aby pozostać samowystarczalnym i wolnym od skutków ubocznych.
         return wyw
 
     def start(self) -> None:

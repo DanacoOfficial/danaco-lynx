@@ -23,7 +23,10 @@ import uuid
 from typing import Optional
 
 import konta
+import miejsce_code_cli
 from silnik import BladSilnika, SilnikAtrapa, SilnikClaude, srodowisko_claude
+
+MIEJSCE_CODE_CLI = 'lynx/ai'   # konfiguracja Code CLI torów w danaco-config
 
 # Twarde ograniczenia toru — bieg bez końca nie może zablokować konta.
 LIMIT_KOLEJKI = 20
@@ -59,14 +62,13 @@ class Tor:
     """Kolejka i cykl życia jednej sesji Claude Code dla jednego konta."""
 
     def __init__(self, definicja: dict, rozglos, *, silnik: str = 'claude',
-                 katalog_pracy: str = '/tmp', model: Optional[str] = None,
+                 katalog_pracy: str = '/tmp',
                  dziennik=None, prompt_systemowy: Optional[str] = None) -> None:
         self.id = definicja['id']
         self.definicja = definicja
         self.katalog_konta = definicja['katalog']
         self.katalog_pracy = katalog_pracy
         self.rodzaj_silnika = silnik
-        self.model = model
         self.prompt_systemowy = prompt_systemowy
         self._rozglos = rozglos
         self._dziennik = dziennik
@@ -227,13 +229,19 @@ class Tor:
         with self._blokada:
             if self._silnik is not None and self._silnik.zyje:
                 return
-            srodowisko = srodowisko_claude(
-                self.katalog_konta, konta.katalog_tokenu(self.katalog_konta))
             if self.rodzaj_silnika == 'atrapa':
                 self._silnik = SilnikAtrapa(self.katalog_pracy, resume=self.sesja)
             else:
+                # Program, model, narzędzia i ustawienia daje miejsce Code CLI lynx/ai, pobierane przy każdym (od)tworzeniu
+                # procesu; konto toru ustawia tylko katalog konfiguracji i token.
+                try:
+                    miejsce = miejsce_code_cli.wczytaj(MIEJSCE_CODE_CLI)
+                except miejsce_code_cli.BladMiejsca as blad:
+                    raise BladSilnika(str(blad)) from blad
+                srodowisko = srodowisko_claude(
+                    self.katalog_konta, konta.katalog_tokenu(self.katalog_konta), miejsce.zmienne_biegu())
                 self._silnik = SilnikClaude(
-                    self.katalog_pracy, resume=self.sesja, model=self.model,
+                    self.katalog_pracy, miejsce=miejsce, resume=self.sesja,
                     system_prompt_file=self.prompt_systemowy, env=srodowisko)
             self._silnik.start()
 
