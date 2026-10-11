@@ -65,7 +65,7 @@ done
 
 python3 - "$PORT" <<'PY'
 import sys, json, socket, urllib.request
-sys.path.insert(0, '/srv/danaco/danaco-lynx/ai')
+sys.path.insert(0, '/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai')
 import ws_protokol
 port = sys.argv[1]
 url = json.load(urllib.request.urlopen(f'http://127.0.0.1:{port}/json/version'))['webSocketDebuggerUrl']

@@ -1,6 +1,6 @@
 // Danaco Lynx - klient WebSocket rdzenia danaco-eadmin-core (port 8790).
 // Implementacja odniesienia dla wspolnej sesji e-Administratora; powloka
-// korzysta z ai-rdzen.js. Protokol: /opt/danaco/eadmin-core/README.md.
+// korzysta z ai-rdzen.js. Protokol: /danaco-server/danaco-projects/danaco-pilot/environments/production/app/eadmin-core/README.md.
 'use strict';
 
 const fs = require('node:fs');

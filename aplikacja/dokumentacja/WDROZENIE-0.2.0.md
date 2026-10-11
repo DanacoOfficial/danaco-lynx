@@ -18,8 +18,8 @@ mark: Danaco Core CRS
 
 | Element | Gdzie | Stan |
 |---|---|---|
-| Kod przeglądarki 0.2.0 | `/srv/danaco/danaco-lynx/aplikacja/app` | jedyne drzewo w repozytorium, uruchomione pod Xvfb |
-| Rdzeń modułu AI | `/srv/danaco/danaco-lynx/ai` | jednostka systemd włączona, port 8791 nasłuchuje |
+| Kod przeglądarki 0.2.0 | `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/app` | jedyne drzewo w repozytorium, uruchomione pod Xvfb |
+| Rdzeń modułu AI | `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai` | jednostka systemd włączona, port 8791 nasłuchuje |
 | Klient `operator-lynx` | `ai/konfiguracja/klienci.json` | zarejestrowany, rola `operator` |
 | Prompt systemowy | `ai/konfiguracja/system-lynx.md` | wgrany, tory ruszają z rolą asystenta |
 | Testy nieinteraktywne | `npm test` | 82/82 |
@@ -51,7 +51,7 @@ ss -ltn | grep 8791
 Polecenia instalacyjne zostawione na wypadek odtwarzania serwera od zera:
 
 ```bash
-sudo install -m 0644 /srv/danaco/danaco-lynx/ai/danaco-lynx-ai.service \
+sudo install -m 0644 /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/danaco-lynx-ai.service \
     /etc/systemd/system/danaco-lynx-ai.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now danaco-lynx-ai
@@ -86,7 +86,7 @@ i sprawdzone na *zbudowanym* pakiecie jednym poleceniem `app/test/sprawdz-pakiet
 — przegląd narzędzi 99/0, przeglądy funkcji (uchwyt podziału, spis nawigacji,
 menu sieci i zakładek, kafle i skrzynka pulpitu), przegląd stron 23/23, audyt
 konsoli bez uwag. Leżą w
-`/srv/danaco/danaco-lynx/aplikacja/wydania` razem z `SHA256SUMS-20260917t.txt`,
+`/danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/wydania` razem z `SHA256SUMS-20260917t.txt`,
 ale **nie są jeszcze opublikowane** na `hub.danaco-core.pl/wydania/` — publikacja
 czeka na decyzję Operatora. Niosą konta z personalizacją, pulpit z integracjami,
 menu podręczne z zapisem strony, rozszerzenia z przyciskiem akcji i instalacją
@@ -135,7 +135,7 @@ w `app/` unieważnia pakiety; przebudowa to `./node_modules/.bin/electron-builde
 --linux AppImage deb --win nsis`, po niej przeliczenie `SHA256SUMS`:
 
 ```bash
-cd /srv/danaco/danaco-lynx/aplikacja/app
+cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/app
 find . -newer dist -name '*.js' -not -path './node_modules/*' | head   # pusto = pakiety aktualne
 ```
 
@@ -152,7 +152,7 @@ Klient `operator-lynx` jest już zarejestrowany po stronie rdzenia.
 Kroki 1-3 są **wykonane na serwerze**; zostają 4 i 5, dotyczące stacji.
 
 1. ~~Jednostka systemd rdzenia AI (§ 2.1).~~ Wykonane.
-2. ~~Kontrola rdzenia: `cd /srv/danaco/danaco-lynx/ai && ./smoke_test.py` → 13/13.~~ Wykonane.
+2. ~~Kontrola rdzenia: `cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai && ./smoke_test.py` → 13/13.~~ Wykonane.
 3. ~~Przepięcie drzewa przeglądarki.~~ Wykonane — jedno drzewo 0.2.0.
 4. Materiał mTLS na stacjach korzystających z `wss://` (§ 2.2).
 5. Pakiety i strona pobrań (§ 2.3) — dopiero po przejściu kontroli (§ 4).
@@ -163,7 +163,7 @@ nie ma z czym rozmawiać.
 ## 4. Kontrola po przepięciu
 
 ```bash
-cd /srv/danaco/danaco-lynx/aplikacja/app
+cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/app
 npm test                                   # 82 sprawdzenia
 ss -ltn | grep 8791                        # rdzeń AI nasłuchuje
 
