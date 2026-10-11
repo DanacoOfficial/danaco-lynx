@@ -51,8 +51,9 @@ from tor import Tor              # noqa: E402
 
 KORZEN = Path(__file__).resolve().parent
 KATALOG_KONFIG = KORZEN / 'konfiguracja'
-PLIK_TOKENU = KATALOG_KONFIG / 'token'
-PLIK_KLIENTOW = KATALOG_KONFIG / 'klienci.json'
+# Token i rejestr klientów mogą leżeć poza katalogiem aplikacji (produkcja: /etc/danaco/secrets/danaco-lynx, zmienne z jednostki).
+PLIK_TOKENU = Path(os.environ.get('LYNX_AI_PLIK_TOKENU') or KATALOG_KONFIG / 'token')
+PLIK_KLIENTOW = Path(os.environ.get('LYNX_AI_PLIK_KLIENTOW') or KATALOG_KONFIG / 'klienci.json')
 KATALOG_DZIENNIKA = KORZEN / 'dziennik'
 # Prompt systemowy asystenta przeglądarki. Bez niego model zachowuje się jak
 # agent kodu (przeszukuje katalog roboczy zamiast odpowiadać na pytanie).
