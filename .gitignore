@@ -71,3 +71,6 @@ _backups/
 
 # Sekret wstrzykiwany przy budowie pakietu wydania - nigdy w repozytorium.
 aplikacja/app/konfiguracja-wydania/
+# dowiązanie do /danaco-server/danaco-services/logs/danaco-lynx/production/ai-rdzen (audyt 07.10.2026)
+ai/dziennik
+*.przed-audytu-*

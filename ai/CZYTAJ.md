@@ -12,7 +12,7 @@ mark: Danaco Core CRS
 
 # danaco-lynx-ai — rdzeń modułu AI przeglądarki
 
-Usługa na serwerze **danaco-system**. Utrzymuje **cztery równoległe, długożyjące
+Usługa na serwerze **danaco-server** (dawniej danaco-system). Utrzymuje **cztery równoległe, długożyjące
 sesje Claude Code CLI** — po jednej na konto subskrypcyjne (**tor**) — i wystawia
 **WebSocket API** dla przeglądarki Danaco Lynx.
 
@@ -33,10 +33,10 @@ jeden i drugi rdzeń.
 
 | Tor | Etykieta | Katalog profilu (`CLAUDE_CONFIG_DIR`) |
 |---|---|---|
-| `core` | Core | `~/.claude` |
-| `group` | Group | `/srv/danaco/danaco-hub/aplikacja/.claude-eadmin-group` |
-| `eadmin` | E-Admin | `/srv/danaco/danaco-hub/aplikacja/.claude-eadmin` |
-| `compl` | Com.pl | `/srv/danaco/danaco-hub/aplikacja/.claude-eadmin-dnacompl` |
+| `core` | Core | `~/.claude` (HOME usługi: `/danaco-server/danaco-projects/danaco-pilot/environments/production/data/home`) |
+| `group` | Group | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-group` |
+| `eadmin` | E-Admin | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin` |
+| `compl` | Com.pl | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-dnacompl` |
 
 To **te same katalogi profili, na których pracuje Danaco Hub** (`aplikacja/_subskrypcje.py`).
 Lynx nie kopiuje poświadczeń i nie wymaga osobnego logowania.
@@ -108,15 +108,16 @@ ostrzeżenie przy starcie. Wzór pliku: `konfiguracja-wzor/system-lynx.md`.
 
 ```bash
 # produkcja
-python3 serwer.py --port 8791 --host 127.0.0.1 --host 10.66.0.1 \
-    --silnik claude --katalog /srv/danaco/danaco-lynx/ai/praca
+python3 serwer.py --port 8791 --host 127.0.0.1 \
+    --silnik claude --katalog /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca
 
 # test protokołu bez zużycia subskrypcji
 python3 serwer.py --port 8795 --host 127.0.0.1 --silnik atrapa
 ```
 
-Nasłuch na `0.0.0.0` jest **twardo odrzucany** — usługa wychodzi wyłącznie na
-pętlę lokalną i na adres WireGuard.
+Nasłuch na `0.0.0.0` jest **twardo odrzucany**. Na danaco-server usługa słucha
+wyłącznie na pętli lokalnej (interfejsu WireGuard 10.66.0.1 tu nie ma; sieć
+prywatna serwera to danaco-vrack 10.77.0.1 — udostępnienie wymaga decyzji właściciela).
 
 Jednostka systemd: `danaco-lynx-ai.service` (instaluje Operator albo
 e-Administrator — patrz protokół wdrożenia).
@@ -150,7 +151,12 @@ historię i stan oraz odmowę dla roli `obserwator`.
   do limitu czasu; świadome przerwanie wymaga ramki `stop`.
 - **Historia rozmowy żyje w pamięci procesu.** Restart usługi ją czyści; sama
   sesja modelu przeżywa restart dzięki `--resume`.
-- **Dziennik biegów** (`dziennik/biegi-RRRR-MM-DD.jsonl`) zapisuje metadane:
+- **Konto bez dostępu** (cofnięty token OAuth, wyłączony w organizacji dostęp
+  subskrypcji do Claude Code, brak logowania) przychodzi jako krótka treść wyniku.
+  Zgłaszamy je błędem `konto_bez_dostepu`, bez wpisu do historii; stan trafia do
+  opisu toru jako `konto_bez_dostepu` i znika po pierwszym udanym biegu.
+- **Dziennik biegów** (`dziennik/biegi-RRRR-MM-DD.jsonl`; `dziennik` to dowiązanie do
+  `/danaco-server/danaco-services/logs/danaco-lynx/production/ai-rdzen`) zapisuje metadane:
   tor, identyfikator, czas, długości. **Nigdy treści ani tokenów.**
 
 *Danaco Core CRS v0.1.0*

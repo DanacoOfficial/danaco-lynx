@@ -1,21 +1,21 @@
 [Unit]
 Description=Danaco Lynx AI - rdzen czterech torow kont dla przegladarki Danaco Lynx
-Documentation=file:/srv/danaco/danaco-lynx/ai/CZYTAJ.md
-After=network-online.target wg-quick@wg0.service
+Documentation=file:/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/CZYTAJ.md
+After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
 User=ubuntu
 Group=ubuntu
-WorkingDirectory=/srv/danaco/danaco-lynx/ai
+WorkingDirectory=/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai
 Environment=PYTHONUNBUFFERED=1
-ExecStart=/usr/bin/python3 /srv/danaco/danaco-lynx/ai/serwer.py \
+ExecStart=/usr/bin/python3 /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/serwer.py \
     --port 8791 \
     --host 127.0.0.1 \
-    --host 10.66.0.1 \
+    \
     --silnik claude \
-    --katalog /srv/danaco/danaco-lynx/ai/praca
+    --katalog /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca
 Restart=on-failure
 RestartSec=5
 
@@ -30,7 +30,7 @@ TimeoutStopSec=30
 # uzywa /tmp na gniazda robocze wspoldzielone z narzedziami.
 NoNewPrivileges=true
 ProtectSystem=full
-ReadWritePaths=/srv/danaco/danaco-lynx/ai /srv/danaco/danaco-hub/aplikacja/.claude-eadmin /srv/danaco/danaco-hub/aplikacja/.claude-eadmin-group /srv/danaco/danaco-hub/aplikacja/.claude-eadmin-dnacompl /home/ubuntu/.claude
+ReadWritePaths=/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai /danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin /danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-group /danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-dnacompl /danaco-server/danaco-projects/danaco-pilot/environments/production/data/home/.claude
 
 [Install]
 WantedBy=multi-user.target

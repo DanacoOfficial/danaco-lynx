@@ -45,6 +45,15 @@ _LIMIT_KONTA = re.compile(
     r"|wyczerpa\w+ limit|przekroczono limit", re.I)
 DLUGOSC_PODEJRZANEJ_ODPOWIEDZI = 300
 
+# Konto bez dostępu (cofnięty token OAuth, wyłączony dostęp subskrypcji w organizacji,
+# brak logowania) też przychodzi jako krótka treść wyniku. Bez rozpoznania panel
+# pokazywał komunikat uwierzytelnienia jako odpowiedź i wpisywał go do historii
+# (audyt 07.10.2026).
+_KONTO_BEZ_DOSTEPU = re.compile(
+    r"failed to authenticate|oauth access token has been revoked|invalid api key"
+    r"|disabled claude subscription access|please run /login|not logged in"
+    r"|authentication_error|api error: 40[13]", re.I)
+
 
 class Tor:
     """Kolejka i cykl życia jednej sesji Claude Code dla jednego konta."""
@@ -77,11 +86,19 @@ class Tor:
         # Wyczerpanie limitu konta: ustawiane po rozpoznaniu odpowiedzi, zdejmowane
         # przy pierwszym udanym biegu. Stan pamięci procesu, nie plik.
         self.limit_wyczerpany = False
+        # Konto bez dostępu: ustawiane po rozpoznaniu błędu uwierzytelnienia,
+        # zdejmowane przy pierwszym udanym biegu.
+        self.konto_bez_dostepu = False
         # Historia rozmowy: [{'rola','tekst','czas'}]. Trzymana w pamięci
         # i odkładana na dysk, żeby restart usługi nie kasował czterech wątków
         # rozmowy (audyt 16.09.2026).
         self.historia: list[dict] = []
-        self._plik_historii = os.path.join(self.katalog_konta, 'historia-rozmowy.json')
+        # Silnik `atrapa` (smoke-test) trzyma historię w katalogu pracy — inaczej
+        # test nadpisywał historię rozmów prawdziwych kont (audyt 07.10.2026).
+        if silnik == 'atrapa':
+            self._plik_historii = os.path.join(katalog_pracy, f'historia-{self.id}.json')
+        else:
+            self._plik_historii = os.path.join(self.katalog_konta, 'historia-rozmowy.json')
         self._wczytaj_historie()
 
     # ── trwałość historii ──────────────────────────────────────────────────
@@ -184,6 +201,7 @@ class Tor:
             'model': self.model_biezacy,
             'liczba_biegow': self.liczba_biegow,
             'limit_wyczerpany': self.limit_wyczerpany,
+            'konto_bez_dostepu': self.konto_bez_dostepu,
             'ostatni_blad': self.ostatni_blad,
             'dlugosc_historii': len(self.historia),
         }
@@ -329,7 +347,20 @@ class Tor:
                                        'bieg': bieg, 'czas_s': czas})
             return
 
+        if len(tekst) <= DLUGOSC_PODEJRZANEJ_ODPOWIEDZI and _KONTO_BEZ_DOSTEPU.search(tekst):
+            self.konto_bez_dostepu = True
+            self.ostatni_blad = tekst.strip()
+            self._rozglos(self.id, {
+                'typ': 'blad', 'kod': 'konto_bez_dostepu', 'id_biegu': bieg,
+                'komunikat': 'Konto tego toru nie ma dostępu do Claude Code: '
+                             + tekst.strip()})
+            if self._dziennik:
+                self._dziennik.zapisz({'zdarzenie': 'konto_bez_dostepu',
+                                       'tor': self.id, 'bieg': bieg, 'czas_s': czas})
+            return
+
         self.limit_wyczerpany = False
+        self.konto_bez_dostepu = False
         self.historia.append({'rola': 'asystent', 'tekst': tekst, 'czas': time.time()})
         self._zapisz_historie()
         self._rozglos(self.id, {

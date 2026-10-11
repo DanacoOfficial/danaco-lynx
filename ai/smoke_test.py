@@ -27,7 +27,17 @@ KORZEN = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, KORZEN)
 import ws_protokol  # noqa: E402
 
-PORT = 8796
+def _wolny_port() -> int:
+    """Wolny port pętli lokalnej. Stałe 8796 zajęła inna usługa serwera
+    (audyt 07.10.2026) — smoke-test trafiał w cudzy serwer HTTP (403)."""
+    if os.environ.get('LYNX_AI_SMOKE_PORT'):
+        return int(os.environ['LYNX_AI_SMOKE_PORT'])
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+PORT = _wolny_port()
 LIMIT_S = 30.0
 bledy = []
 

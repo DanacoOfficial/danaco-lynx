@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """danaco-lynx-ai — rdzeń modułu AI przeglądarki Danaco Lynx.
 
-Usługa na serwerze danaco-system. Utrzymuje CZTERY równoległe, długożyjące
+Usługa na serwerze danaco-server (dawniej danaco-system). Utrzymuje CZTERY równoległe, długożyjące
 sesje Claude Code CLI — po jednej na konto subskrypcyjne (tor) — i wystawia
 WebSocket API dla przeglądarki. Cztery biegi mogą iść jednocześnie; tory nie
 dzielą ani kolejki, ani pamięci rozmowy, ani limitów konta.
@@ -27,7 +27,8 @@ Protokół (JSON w ramkach tekstowych):
     wynik / blad / stan / historia / zdrowie / pong
   Każda ramka dotycząca biegu niesie pole `tor`.
 
-Nasłuch: 127.0.0.1 i 10.66.0.1 (WireGuard). `0.0.0.0` jest twardo odrzucane.
+Nasłuch domyślny: 127.0.0.1 (na danaco-server nie ma interfejsu WireGuard 10.66.0.1;
+adres podaje się jawnie przez --host). `0.0.0.0` jest twardo odrzucane.
 """
 from __future__ import annotations
 
@@ -96,7 +97,11 @@ class RdzenAI:
     """Cztery tory + rejestr połączeń + rozgłaszanie zdarzeń."""
 
     def __init__(self, *, silnik: str, katalog_pracy: str, model=None) -> None:
-        self.dziennik = Dziennik(str(KATALOG_DZIENNIKA))
+        # Silnik `atrapa` (smoke-test) pisze dziennik w katalogu pracy — inaczej
+        # test dopisywał fałszywe biegi do dziennika produkcji (audyt 07.10.2026).
+        katalog_dziennika = (os.path.join(katalog_pracy, 'dziennik') if silnik == 'atrapa'
+                             else str(KATALOG_DZIENNIKA))
+        self.dziennik = Dziennik(katalog_dziennika)
         self._polaczenia: list = []
         self._blokada = threading.Lock()
         prompt = str(PLIK_PROMPTU) if PLIK_PROMPTU.is_file() else None
@@ -122,6 +127,7 @@ class RdzenAI:
         for wpis in lista:
             tor = self.tory.get(wpis['id'])
             wpis['limit_wyczerpany'] = bool(tor and tor.limit_wyczerpany)
+            wpis['konto_bez_dostepu'] = bool(tor and tor.konto_bez_dostepu)
             wpis['zajety'] = bool(tor and tor.bieg_id)
         return lista
 
@@ -330,13 +336,22 @@ class ObslugaKlienta(threading.Thread):
             self._blad('nieznany_typ', f'Nieznany typ ramki: {typ}.')
 
 
-def nasluchuj(host: str, port: int, rdzen: RdzenAI, token: str, klienci: list):
-    """Otwiera gniazdo nasłuchu na jednym adresie."""
+def otworz_gniazdo(host: str, port: int) -> socket.socket:
+    """Otwiera gniazdo nasłuchu na jednym adresie (OSError, gdy adresu nie ma)."""
     serwer = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     serwer.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    serwer.bind((host, port))
-    serwer.listen(32)
+    try:
+        serwer.bind((host, port))
+        serwer.listen(32)
+    except OSError:
+        serwer.close()
+        raise
     print(f'[rdzen-ai] nasłuch {host}:{port}', flush=True)
+    return serwer
+
+
+def nasluchuj(serwer: socket.socket, rdzen: RdzenAI, token: str, klienci: list):
+    """Przyjmuje połączenia na otwartym gnieździe."""
     while True:
         sock, adres = serwer.accept()
         ObslugaKlienta(sock, adres, rdzen, token, klienci).start()
@@ -348,12 +363,12 @@ def main() -> int:
     parser.add_argument('--host', action='append', default=None,
                         help='adres nasłuchu (można podać wielokrotnie)')
     parser.add_argument('--silnik', choices=('claude', 'atrapa'), default='claude')
-    parser.add_argument('--katalog', default='/srv/danaco/danaco-lynx/ai/praca',
+    parser.add_argument('--katalog', default='/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca',
                         help='katalog roboczy sesji Claude Code')
     parser.add_argument('--model', default=None)
     argumenty = parser.parse_args()
 
-    hosty = argumenty.host or ['127.0.0.1', '10.66.0.1']
+    hosty = argumenty.host or ['127.0.0.1']
     if any(h in ('0.0.0.0', '::') for h in hosty):
         print('[rdzen-ai] nasłuch na 0.0.0.0 jest niedozwolony.', file=sys.stderr)
         return 2
@@ -366,17 +381,23 @@ def main() -> int:
     print(f'[rdzen-ai] wersja {WERSJA}, silnik {argumenty.silnik}, '
           f'tory: {", ".join(rdzen.tory)}', flush=True)
 
+    # Gniazda otwieramy w wątku głównym: błąd bind() (np. brak interfejsu
+    # tunelu) wcześniej ginął w wątku, a proces kończył się kodem 0, więc
+    # Restart=on-failure nie podnosił usługi (audyt 07.10.2026).
     watki = []
     for host in hosty:
         try:
-            w = threading.Thread(target=nasluchuj, daemon=True,
-                                 args=(host, argumenty.port, rdzen, token, klienci))
-            w.start()
-            watki.append(w)
+            gniazdo = otworz_gniazdo(host, argumenty.port)
         except OSError as blad:
             print(f'[rdzen-ai] nie mogę nasłuchiwać na {host}: {blad}', flush=True)
+            continue
+        w = threading.Thread(target=nasluchuj, daemon=True,
+                             args=(gniazdo, rdzen, token, klienci))
+        w.start()
+        watki.append(w)
     if not watki:
         print('[rdzen-ai] żaden adres nasłuchu nie wystartował.', file=sys.stderr)
+        rdzen.zamknij()
         return 3
 
     try:

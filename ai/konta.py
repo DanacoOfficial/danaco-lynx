@@ -30,24 +30,24 @@ TORY = [
         'id': 'group',
         'etykieta': 'Group',
         'opis': 'Konto Danaco Holding Group.',
-        'katalog': '/srv/danaco/danaco-hub/aplikacja/.claude-eadmin-group',
+        'katalog': '/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-group',
     },
     {
         'id': 'eadmin',
         'etykieta': 'E-Admin',
         'opis': 'Konto e-Administratora (wspólne z Danaco Hub).',
-        'katalog': '/srv/danaco/danaco-hub/aplikacja/.claude-eadmin',
+        'katalog': '/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin',
     },
     {
         'id': 'compl',
         'etykieta': 'Com.pl',
         'opis': 'Konto danacogroup.com.pl.',
-        'katalog': '/srv/danaco/danaco-hub/aplikacja/.claude-eadmin-dnacompl',
+        'katalog': '/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-dnacompl',
     },
 ]
 
 # Rejestr uzupełniający: pozwala DODAĆ albo NADPISAĆ tor bez zmiany kodu.
-PLIK_REJESTR = '/srv/danaco/danaco-lynx/ai/konfiguracja/tory.json'
+PLIK_REJESTR = '/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/konfiguracja/tory.json'
 
 
 def _email(katalog: str):
