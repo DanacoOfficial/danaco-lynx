@@ -364,7 +364,7 @@ def main() -> int:
     parser.add_argument('--host', action='append', default=None,
                         help='adres nasłuchu (można podać wielokrotnie)')
     parser.add_argument('--silnik', choices=('claude', 'atrapa'), default='claude')
-    parser.add_argument('--katalog', default='/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca',
+    parser.add_argument('--katalog', default='/danaco-server/danaco-projects/danaco-lynx/environments/production/data/ai/work',
                         help='katalog roboczy sesji Claude Code')
     argumenty = parser.parse_args()
 

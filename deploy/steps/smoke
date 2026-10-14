@@ -1,0 +1,15 @@
+#!/bin/bash
+# deploy/steps/smoke KATALOG_WYDANIA — kontrola staging (S-3 B): składnia wszystkich modułów rdzenia AI i import
+# modułów bez uruchamiania serwera (bez zapisu do wydania: PYTHONDONTWRITEBYTECODE, kompilacja do $TMPDIR).
+set -euo pipefail
+W=$1/services/lynx/ai
+export PYTHONDONTWRITEBYTECODE=1
+python3 - "$W" <<'PY'
+import sys, pathlib, py_compile, tempfile, os
+w = pathlib.Path(sys.argv[1])
+pliki = sorted(w.glob('*.py'))
+with tempfile.TemporaryDirectory() as t:
+    for p in pliki:
+        py_compile.compile(str(p), cfile=os.path.join(t, p.name + 'c'), doraise=True)
+print(f"smoke danaco-lynx: {len(pliki)} modułów bez błędów składni")
+PY

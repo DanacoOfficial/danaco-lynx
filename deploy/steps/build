@@ -1,0 +1,12 @@
+#!/bin/bash
+# deploy/steps/build ŹRÓDŁO WYJŚCIE — wydanie danaco-lynx: rdzeń AI (Python, python3 systemowy, bez zależności spoza
+# biblioteki standardowej). Przeglądarka (apps/lynx/browser, Electron) nie jest usługą serwera: jej pakiety budowane są
+# osobno i publikowane w environments/production/data/public-releases (poza wydaniem).
+# Katalogi zapisu (praca, konfiguracja, dziennik) w wydaniu są pustymi punktami montowania BindPaths jednostki.
+set -euo pipefail
+ZRODLO=$1 WYJSCIE=$2
+mkdir -p "$WYJSCIE/services/lynx"
+cp -a "$ZRODLO/services/lynx/ai" "$WYJSCIE/services/lynx/ai"
+mkdir -p "$WYJSCIE/services/lynx/ai/praca" "$WYJSCIE/services/lynx/ai/konfiguracja" "$WYJSCIE/services/lynx/ai/dziennik"
+cp -a "$ZRODLO/deploy" "$WYJSCIE/deploy"
+printf '%s\n' "${DANACO_RELEASE:?}" >"$WYJSCIE/VERSION"

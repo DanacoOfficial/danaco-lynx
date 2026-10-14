@@ -1,76 +1,70 @@
-# treści spraw klientów — NIGDY do repozytorium
-Katalog spraw procesowych/
-dane-akt-klientow/
-repozytorium-akt/
-repertorium/
-**/akta/
-Pisma/
-magazyn-spraw.json
-*.pdf
-*.docx
-*.doc
+# Wzorzec .gitignore repozytorium projektu w układzie monorepo (plan przebudowy, P11 krok 3; B1 §6, B2 U1).
+# Kopiowany do repositories/danaco-<projekt>/.gitignore; reguły własne projektu dopisuje się na końcu.
 
-# wydania binarne — powstają z kodu. Same pakiety odcinają wzorce rozszerzeń
-# poniżej; instrukcja instalacji i sumy kontrolne to dokumenty i zostają w historii.
-wydania-publiczne/
+# Zależności i środowiska języków
+node_modules/
+.pnpm-store/
+.venv/
+.venv-*/
+.danaco-venv/
+__pycache__/
+*.pyc
+# Katalogi o nazwach ogólnych zakotwiczone w korzeniu (R10 weryfikacji P11): `src/data/`, `design/…/build/` aplikacji
+# bywają kodem. Wyniki budowy, dane i dzienniki programu w podkatalogu dopisuje się jawnie w regułach projektu na końcu,
+# np. `/services/<produkt>/<usługa>/data/`. Kontrola po zmianie: `git ls-files -ci --exclude-standard` = 0.
+/target/
+/vendor/
+
+# Wyniki budowy (miejsce: build/ projektu, poza repozytorium)
+dist/
+/build/
+/out/
+.next/
+.turbo/
+coverage/
+
+# Dane, dzienniki i wydania (miejsce: environments/ i releases/ projektu)
+/data/
+/logs/
+*.log
+/releases/
+/environments/
+
+# Sekrety (miejsce: /etc/danaco/secrets/danaco-<projekt>/); wzory bez wartości wolno śledzić
+.env
+.env.*
+!.env.example
+!.env.przyklad
+_backups_env_*
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519*
+id_rsa*
+
+# Narzędzia pracy (nie są częścią projektu)
+.claude/worktrees/
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# --- danaco-lynx (reguły projektu) ---
+# Wydania binarne przeglądarki powstają z kodu (build/ projektu); pliki publiczne: environments/production/data/public-releases.
 *.AppImage
 *.exe
 *.dmg
 *.deb
 *.rpm
-
-# środowiska i zależności
-.venv/
-.venv-ocr/
-.danaco-venv/
-srodowiska/
-node_modules/
-__pycache__/
-*.pyc
-.next/
-dist/
-build/
-
-# sekrety
-.env
-.env.*
-!.env.wzor
-*.haslo
-*.klucz
-*.key
-*.pem
-*.crt
-.sekrety/
-oauth-token
-
-# dane, kopie, rusztowanie, sesje modeli
-_*/
+# Sekret wstrzykiwany przy budowie pakietu wydania — nigdy w repozytorium.
+/apps/lynx/browser/konfiguracja-wydania/
+/apps/lynx/browser/tls/
+# Dane rdzenia AI (montowane w wydaniu z environments/production/data/ai przez BindPaths jednostki).
+/services/lynx/ai/praca/
+/services/lynx/ai/konfiguracja/
+/services/lynx/ai/dziennik
 .claude*/
-lustra-repozytoriow/
-*.git/
 *.db
-*.db-*
 *.sqlite*
-*.zst
-*.xz
-*.tar.gz
-*.zip
-dane/
-releases/
-dziennik/
-*.log
-
-# poświadczenia i materiał kryptograficzny modułu AI oraz powłoki
-ai/konfiguracja/
-**/tls/
-*.conf
-
-# kopie robocze z ręcznego wersjonowania — historię prowadzi git
-*.bak-*
-_backups/
-
-# Sekret wstrzykiwany przy budowie pakietu wydania - nigdy w repozytorium.
-aplikacja/app/konfiguracja-wydania/
-# dowiązanie do /danaco-server/danaco-services/logs/danaco-lynx/production/ai-rdzen (audyt 07.10.2026)
-ai/dziennik
-*.przed-audytu-*
+oauth-token

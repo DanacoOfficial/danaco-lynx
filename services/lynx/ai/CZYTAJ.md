@@ -34,9 +34,9 @@ jeden i drugi rdzeń.
 | Tor | Etykieta | Katalog profilu (`CLAUDE_CONFIG_DIR`) |
 |---|---|---|
 | `core` | Core | `~/.claude` (HOME usługi: `/danaco-server/danaco-projects/danaco-pilot/environments/production/data/home`) |
-| `group` | Group | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-group` |
-| `eadmin` | E-Admin | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin` |
-| `compl` | Com.pl | `/danaco-server/danaco-projects/danaco-pilot/environments/production/app/aplikacja/.claude-eadmin-dnacompl` |
+| `group` | Group | `/danaco-server/danaco-projects/danaco-pilot/environments/production/data/claude-profiles/eadmin-group` |
+| `eadmin` | E-Admin | `/danaco-server/danaco-projects/danaco-pilot/environments/production/data/claude-profiles/eadmin` |
+| `compl` | Com.pl | `/danaco-server/danaco-projects/danaco-pilot/environments/production/data/claude-profiles/eadmin-dnacompl` |
 
 To **te same katalogi profili, na których pracuje Danaco Hub** (`aplikacja/_subskrypcje.py`).
 Lynx nie kopiuje poświadczeń i nie wymaga osobnego logowania.
@@ -115,7 +115,7 @@ kończy bieg błędem `silnik` z przyczyną. Opcja `--model` usługi została us
 ```bash
 # produkcja
 python3 serwer.py --port 8791 --host 127.0.0.1 \
-    --silnik claude --katalog /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/praca
+    --silnik claude --katalog /danaco-server/danaco-projects/danaco-lynx/environments/production/data/ai/work
 
 # test protokołu bez zużycia subskrypcji
 python3 serwer.py --port 8795 --host 127.0.0.1 --silnik atrapa

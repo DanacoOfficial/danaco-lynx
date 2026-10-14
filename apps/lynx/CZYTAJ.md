@@ -23,7 +23,7 @@ subskrypcyjnych jednocześnie**.
 | zrozumieć, jak to jest zbudowane | `dokumentacja/ARCHITEKTURA.md` |
 | uruchomić, zbudować albo sprawdzić | `dokumentacja/URUCHOMIENIE.md` |
 | wdrożyć wydanie 0.2.0 | `dokumentacja/WDROZENIE-0.2.0.md` |
-| poznać rdzeń modułu AI | `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/CZYTAJ.md` |
+| poznać rdzeń modułu AI | `/danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md` |
 | sprawdzić decyzję licencyjną wtyczek | `DECYZJA-LICENCJA-ECE.md` |
 
 ## Co jest w katalogu
@@ -36,7 +36,7 @@ dokumentacja/     architektura, uruchomienie, protokół wdrożenia
 wydania/          pakiety instalacyjne i sumy kontrolne
 ```
 
-Rdzeń modułu AI to **osobna usługa**: `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai` (port 8791).
+Rdzeń modułu AI to **osobna usługa**: `/danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai` (port 8791).
 Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 
 ## Szybkie sprawdzenie
@@ -60,7 +60,7 @@ python3 test/przeglad-narzedzi.py  # 99 sprawdzeń narzędzi, konsoli i podział
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```
 
-Rdzeń AI: `cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai && ./smoke_test.py` (13 sprawdzeń, bez
+Rdzeń AI: `cd /danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez
 zużycia subskrypcji).
 
 ## Co doszło 04.09.2026
@@ -136,7 +136,7 @@ zużycia subskrypcji).
 
 ## Stan na 17.09.2026
 
-Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja`.
+Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/danaco-server/danaco-projects/danaco-lynx/repositories/danaco-lynx/apps/lynx`.
 Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja 0.1.0
 pozostaje osiągalna w commicie bazowym historii git.
 
