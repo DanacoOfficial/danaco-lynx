@@ -1,4 +1,4 @@
-"""Wiersz polecenia trwałej sesji Claude z miejsca Code CLI (`danaco-code-cli polecenie <projekt>/<miejsce>`).
+"""Wiersz polecenia trwałej sesji Claude z miejsca Code CLI (`danaco-code-cli command <projekt>/<miejsce>`).
 
 Program, model, narzędzia, tryb uprawnień, ustawienia (`--settings`) i zmienne środowiska pochodzą z konfiguracji złożonej miejsca
 w `danaco-config` (rodzaj `asystent-aplikacji`). Aplikacja dokłada tylko to, co zależy od sesji: tryb strumieniowy wejścia, plik
@@ -68,7 +68,7 @@ def _blad(miejsce: str, opis: str) -> BladMiejsca:
 
 
 def z_danych(dane, miejsce: str) -> PolecenieMiejsca:
-    """Sprawdza wynik `danaco-code-cli polecenie` i zwraca go jako `PolecenieMiejsca`."""
+    """Sprawdza wynik `danaco-code-cli command` i zwraca go jako `PolecenieMiejsca`."""
     if not isinstance(dane, dict):
         raise _blad(miejsce, 'wynik nie jest obiektem JSON')
     program, argumenty, zmienne = dane.get('program'), dane.get('argumenty'), dane.get('zmienne')
@@ -107,7 +107,7 @@ def wczytaj(miejsce: str, code_cli: str = '', uruchom=subprocess.run) -> Polecen
     if not WZOR_MIEJSCA.match(miejsce):
         raise _blad(miejsce, 'nazwa miejsca nie ma postaci projekt/miejsce')
     try:
-        wynik = uruchom([code_cli, 'polecenie', miejsce], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        wynik = uruchom([code_cli, 'command', miejsce], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                         stdin=subprocess.DEVNULL, timeout=CZAS_POLECENIA_S, check=False,
                         env={'PATH': '/usr/local/bin:/usr/bin:/bin', 'LC_ALL': 'C.UTF-8'})
     except FileNotFoundError as blad:

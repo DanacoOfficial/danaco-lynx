@@ -89,7 +89,7 @@ class Adapter(unittest.TestCase):
         u = uruchomienie(stdout=json.dumps(dane()).encode())
         m.wczytaj('lynx/ai', '/usr/local/sbin/danaco-code-cli', u)
         polecenie, opcje = u.wywolania[0]
-        self.assertEqual(polecenie, ['/usr/local/sbin/danaco-code-cli', 'polecenie', 'lynx/ai'])
+        self.assertEqual(polecenie, ['/usr/local/sbin/danaco-code-cli', 'command', 'lynx/ai'])
         self.assertEqual((opcje['stdin'], set(opcje['env'])), (subprocess.DEVNULL, {'PATH', 'LC_ALL'}))
 
 

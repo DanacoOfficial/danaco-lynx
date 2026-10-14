@@ -106,7 +106,7 @@ ostrzeżenie przy starcie. Wzór pliku: `konfiguracja-wzor/system-lynx.md`.
 
 ### Konfiguracja Code CLI torów
 Program Claude, model, narzędzia, tryb uprawnień, ustawienia (`--settings`) i zmienne środowiska pochodzą z miejsca Code CLI `lynx/ai` w
-`danaco-config` (`danaco-code-cli polecenie lynx/ai`), pobieranego przy każdym tworzeniu i odtwarzaniu procesu toru. Tor dokłada tylko
+`danaco-config` (`danaco-code-cli command lynx/ai`), pobieranego przy każdym tworzeniu i odtwarzaniu procesu toru. Tor dokłada tylko
 `--input-format stream-json`, `--system-prompt-file`, `--resume` oraz katalog konfiguracji i token swojego konta. Niedostępne miejsce
 kończy bieg błędem `silnik` z przyczyną. Opcja `--model` usługi została usunięta: model wybiera miejsce.
 
