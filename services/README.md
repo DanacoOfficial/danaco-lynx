@@ -1,4 +1,4 @@
-# repositories/danaco-lynx/services — usługi projektu
+# danaco-lynx/repository/services — usługi projektu
 
 ## Cel
 Katalog `services/` monorepo `danaco-lynx`: usługi projektu (`services/<produkt>/<usługa>`) uruchamiane z wydania przez `environments/<etap>/current`.

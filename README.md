@@ -1,4 +1,4 @@
-# repositories/danaco-lynx — monorepo projektu danaco-lynx
+# danaco-lynx/repository — monorepo projektu danaco-lynx
 
 ## Cel
 Jedno repozytorium git projektu `danaco-lynx` (standard katalogów rozdz. 8) = GitHub `DanacoGroup/danaco-lynx` (prywatne,

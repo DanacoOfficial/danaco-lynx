@@ -136,7 +136,7 @@ zużycia subskrypcji).
 
 ## Stan na 17.09.2026
 
-Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/danaco-server/danaco-projects/danaco-lynx/repositories/danaco-lynx/apps/lynx`.
+Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/danaco-server/danaco-projects/danaco-lynx/repository/apps/lynx`.
 Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja 0.1.0
 pozostaje osiągalna w commicie bazowym historii git.
 

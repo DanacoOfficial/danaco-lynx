@@ -1,4 +1,4 @@
-# repositories/danaco-lynx/docs — dokumentacja projektu w repozytorium
+# danaco-lynx/repository/docs — dokumentacja projektu w repozytorium
 
 ## Cel
 Katalog `docs/` monorepo `danaco-lynx`: dokumentacja projektu w repozytorium (architektura, decyzje, eksploatacja).

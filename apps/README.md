@@ -1,4 +1,4 @@
-# repositories/danaco-lynx/apps — aplikacje projektu
+# danaco-lynx/repository/apps — aplikacje projektu
 
 ## Cel
 Katalog `apps/` monorepo `danaco-lynx`: aplikacje projektu (`apps/<produkt>/<aplikacja>`).
