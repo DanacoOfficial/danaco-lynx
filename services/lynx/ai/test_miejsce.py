@@ -26,7 +26,7 @@ ARGUMENTY = ['-p', '--output-format', 'stream-json', '--verbose', '--include-par
              '--disable-slash-commands', '--system-prompt-snapshot', 'off', '--model', 'claude-opus-5-5', '--setting-sources', '',
              '--settings', '/m/lynx-ai/ustawienia.json', '--tools', 'Read,Glob,Grep,WebSearch,ToolSearch',
              '--permission-mode', 'dontAsk', '--strict-mcp-config']
-ZMIENNE = {'DISABLE_AUTOUPDATER': '1', 'DANACO_MIEJSCE': 'lynx/ai', 'CLAUDE_CONFIG_DIR': '<katalog konfiguracji miejsca>'}
+ZMIENNE = {'DISABLE_AUTOUPDATER': '1', 'DANACO_PROFILE': 'lynx/ai', 'CLAUDE_CONFIG_DIR': '<katalog konfiguracji miejsca>'}
 
 
 def dane(**zmiany):
@@ -56,7 +56,7 @@ class Adapter(unittest.TestCase):
         a = p.argumenty_trwalej_sesji()
         self.assertEqual(a[:4], ['-p', '--input-format', 'stream-json', '--output-format'])
         self.assertNotIn('--include-partial-messages', a)
-        self.assertEqual(p.zmienne_biegu(), {'DISABLE_AUTOUPDATER': '1', 'DANACO_MIEJSCE': 'lynx/ai'})
+        self.assertEqual(p.zmienne_biegu(), {'DISABLE_AUTOUPDATER': '1', 'DANACO_PROFILE': 'lynx/ai'})
 
     def test_odrzuca_niepoprawne_dane(self):
         przypadki = {
@@ -107,7 +107,7 @@ class SilnikZMiejsca(unittest.TestCase):
     def test_srodowisko_toru_ma_zmienne_miejsca_i_konto_toru(self):
         with mock.patch.dict(os.environ, {'CLAUDE_CODE_OAUTH_TOKEN': 'odziedziczony'}):
             env = silnik.srodowisko_claude('/profil/tor-core', None, miejsce().zmienne_biegu())
-        self.assertEqual((env['DISABLE_AUTOUPDATER'], env['DANACO_MIEJSCE']), ('1', 'lynx/ai'))
+        self.assertEqual((env['DISABLE_AUTOUPDATER'], env['DANACO_PROFILE']), ('1', 'lynx/ai'))
         self.assertEqual(env['CLAUDE_CONFIG_DIR'], '/profil/tor-core')
         self.assertNotIn('CLAUDE_CODE_OAUTH_TOKEN', env)
 
@@ -129,7 +129,7 @@ class TorZMiejsca(unittest.TestCase):
         opcje = klasa.call_args[1]
         self.assertEqual((opcje['resume'], opcje['system_prompt_file']), (None, '/tmp/system-lynx.md'))
         self.assertEqual(opcje['env']['CLAUDE_CONFIG_DIR'], os.path.join(TMP.name, 'profil-core'))
-        self.assertEqual(opcje['env']['DANACO_MIEJSCE'], 'lynx/ai')
+        self.assertEqual(opcje['env']['DANACO_PROFILE'], 'lynx/ai')
         for usuniete in ('program', 'settings_file', 'model'):
             self.assertNotIn(usuniete, opcje)
         klasa.return_value.start.assert_called_once()
