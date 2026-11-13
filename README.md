@@ -4,11 +4,10 @@
 Jedno repozytorium git projektu `danaco-lynx` (standard katalogów rozdz. 8) = GitHub `DanacoGroup/danaco-lynx` (prywatne,
 gałąź `main`). Usługi i aplikacje działają z wydań tworzonych przez `danaco-managed-deploy --project` według przepisu
 `deploy/`; mapa produktów, jednostek, adresów i kont jest w `README.md` katalogu projektu
-(`/danaco-server/danaco-projects/danaco-lynx/README.md`).
+(`/srv/projects/danaco-lynx/README.md`).
 
 ## Kto korzysta
-Sesje Danaco Agent prowadzące rozwój, `danaco-managed-deploy` (wydania z commita), konto `danaco-agent`
-(push: `sudo danaco-git-push <katalog-klonu> origin main`).
+Sesje Danaco Agent prowadzące rozwój, `danaco-managed-deploy` (wydania z commita), konta `danaco-official` i `danaco-breakglass`.
 
 ## Wykaz
 | Plik/katalog | Rola | Kto tworzy | Trwały |

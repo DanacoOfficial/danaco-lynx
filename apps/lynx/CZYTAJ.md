@@ -20,10 +20,10 @@ subskrypcyjnych jednocześnie**.
 
 | Chcę… | Czytam |
 |---|---|
-| zrozumieć, jak to jest zbudowane | `dokumentacja/ARCHITEKTURA.md` |
-| uruchomić, zbudować albo sprawdzić | `dokumentacja/URUCHOMIENIE.md` |
-| wdrożyć wydanie 0.2.0 | `dokumentacja/WDROZENIE-0.2.0.md` |
-| poznać rdzeń modułu AI | `/danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md` |
+| zrozumieć, jak to jest zbudowane | `docs/lynx/browser/ARCHITEKTURA.md` |
+| uruchomić, zbudować albo sprawdzić | `docs/lynx/browser/URUCHOMIENIE.md` |
+| wdrożyć wydanie 0.2.0 | `docs/lynx/browser/WDROZENIE-0.2.0.md` |
+| poznać rdzeń modułu AI | `/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md` |
 | sprawdzić decyzję licencyjną wtyczek | `DECYZJA-LICENCJA-ECE.md` |
 
 ## Co jest w katalogu
@@ -32,11 +32,11 @@ subskrypcyjnych jednocześnie**.
 app/              kod aplikacji (pakiet npm danaco-lynx)
   ui/             powłoka, tokeny marki, 20 stron lynx://
   test/           testy modułów i skrypty przeglądowe
-dokumentacja/     architektura, uruchomienie, protokół wdrożenia
+docs/lynx/browser/  architektura, uruchomienie, protokół wdrożenia
 wydania/          pakiety instalacyjne i sumy kontrolne
 ```
 
-Rdzeń modułu AI to **osobna usługa**: `/danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai` (port 8791).
+Rdzeń modułu AI to **osobna usługa**: `/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai` (port 8791).
 Bez niej przeglądarka działa, ale panel Danaco AI pokazuje `offline`.
 
 ## Szybkie sprawdzenie
@@ -51,7 +51,7 @@ npm test                       # 160 sprawdzeń, cały pakiet nieinteraktywny
 app/test/sprawdz-drzewo.sh
 
 # pojedynczy przegląd przy działającej przeglądarce (--remote-debugging-port=9222);
-# pełna lista przeglądów i audytów: dokumentacja/ARCHITEKTURA.md, rozdział o testach
+# pełna lista przeglądów i audytów: docs/lynx/browser/ARCHITEKTURA.md, rozdział o testach
 python3 test/przeglad-powloki.py   # 52 sprawdzenia funkcji powłoki
 python3 test/przeglad-stron.py     # 23 strony lynx://
 python3 test/przeglad-narzedzi.py  # 99 sprawdzeń narzędzi, konsoli i podziału
@@ -60,7 +60,7 @@ python3 test/przeglad-narzedzi.py  # 99 sprawdzeń narzędzi, konsoli i podział
 #   elementów (odznaki, wpisy, kafle) jeszcze nie istnieje
 ```
 
-Rdzeń AI: `cd /danaco-server/danaco-projects/danaco-lynx/environments/production/current/services/lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez
+Rdzeń AI: `cd /srv/projects/danaco-lynx/environments/production/current/services/lynx/ai && ./smoke_test.py` (13 sprawdzeń, bez
 zużycia subskrypcji).
 
 ## Co doszło 04.09.2026
@@ -136,13 +136,13 @@ zużycia subskrypcji).
 
 ## Stan na 17.09.2026
 
-Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/danaco-server/danaco-projects/danaco-lynx/repository/apps/lynx`.
+Repozytorium prowadzi **jedno** drzewo: 0.2.0 w `/srv/projects/danaco-lynx/repository/apps/lynx`.
 Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja 0.1.0
 pozostaje osiągalna w commicie bazowym historii git.
 
 Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 8791
 nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
-`dokumentacja/WDROZENIE-0.2.0.md`.
+`docs/lynx/browser/WDROZENIE-0.2.0.md`.
 
 Weryfikacja (17.09.2026): `npm test` — 13 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji

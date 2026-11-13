@@ -12,7 +12,7 @@ mark: Danaco Core CRS
 
 # danaco-lynx-ai — rdzeń modułu AI przeglądarki
 
-Usługa na serwerze **danaco-server** (dawniej danaco-system). Utrzymuje **cztery równoległe, długożyjące
+Usługa na serwerze **danaco-kvm-gra2**. Utrzymuje **cztery równoległe, długożyjące
 sesje Claude Code CLI** — po jednej na konto subskrypcyjne (**tor**) — i wystawia
 **WebSocket API** dla przeglądarki Danaco Lynx.
 
@@ -115,13 +115,13 @@ kończy bieg błędem `silnik` z przyczyną. Opcja `--model` usługi została us
 ```bash
 # produkcja
 python3 serwer.py --port 8791 --host 127.0.0.1 \
-    --silnik claude --katalog /danaco-server/danaco-projects/danaco-lynx/environments/production/data/ai/work
+    --silnik claude --katalog /srv/projects/danaco-lynx/environments/production/data/ai/work
 
 # test protokołu bez zużycia subskrypcji
 python3 serwer.py --port 8795 --host 127.0.0.1 --silnik atrapa
 ```
 
-Nasłuch na `0.0.0.0` jest **twardo odrzucany**. Na danaco-server usługa słucha
+Nasłuch na `0.0.0.0` jest **twardo odrzucany**. Na danaco-kvm-gra2 usługa słucha
 wyłącznie na pętli lokalnej (interfejsu WireGuard 10.66.0.1 tu nie ma; sieć
 prywatna serwera to danaco-vrack 10.77.0.1 — udostępnienie wymaga decyzji właściciela).
 

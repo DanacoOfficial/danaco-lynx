@@ -21,8 +21,8 @@ mark: Danaco Core CRS
 ## Uruchomienie deweloperskie (stacja robocza)
 
 ```bash
-# 1. Pobierz katalog projektu (np. z serwera danaco-server)
-#    scp -r danaco-server:/danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja ./lynx
+# 1. Pobierz katalog projektu (np. z serwera danaco-kvm-gra2)
+#    scp -r danaco-kvm-gra2:/srv/projects/danaco-lynx/environments/production/app/aplikacja ./lynx
 cd lynx/app
 
 # 2. Zainstaluj zależności (pobiera Electrona)
@@ -62,17 +62,17 @@ Pełen wykaz jest w samej przeglądarce: **`lynx://skroty`**. Najczęstsze:
 
 ## Moduł AI — rdzeń po stronie serwera
 
-Panel Danaco AI nie działa bez usługi **`danaco-lynx-ai`** na danaco-server
+Panel Danaco AI nie działa bez usługi **`danaco-lynx-ai`** na danaco-kvm-gra2
 (port 8791; od przeprowadzki 10.2026 nasłuch tylko 127.0.0.1 — dawny tunel WireGuard
 10.66.0.1 do danaco-system nie istnieje, dostęp zdalny czeka na decyzję właściciela). Opis usługi, protokołu i konfiguracji:
-`/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/CZYTAJ.md`.
+`/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md`.
 
 ```bash
 # stan usługi
 ss -ltn | grep 8791
 
 # kontrola protokołu bez zużycia subskrypcji
-cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai && ./smoke_test.py
+cd /srv/projects/danaco-lynx/environments/production/current/services/lynx/ai && ./smoke_test.py
 
 # wykaz kont widzianych przez rdzeń
 python3 klient_test.py --port 8791 --token "$(cat konfiguracja/token)" --konta
@@ -159,7 +159,7 @@ tą drogą wykonano zrzuty ekranu do weryfikacji wyglądu.
 Xvfb :77 -screen 0 1600x1000x24 &
 
 # uruchomienie (sandbox Chromium wymaga roota, więc na serwerze go wyłączamy)
-cd /danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/app
+cd /srv/projects/danaco-lynx/environments/production/current/apps/lynx/browser
 DISPLAY=:77 ./node_modules/.bin/electron . --no-sandbox --disable-gpu
 
 # zrzut ekranu

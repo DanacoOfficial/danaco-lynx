@@ -94,7 +94,7 @@ przełączenie zakładki pokazuje bieg, który szedł w tle. Kropka przy nazwie 
 sygnalizuje stan: zielona (gotowy), bursztynowa pulsująca (pracuje), czerwona
 (niezalogowane albo wyczerpany limit).
 
-Rdzeń, protokół i konfiguracja: `/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/CZYTAJ.md`.
+Rdzeń, protokół i konfiguracja: `/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md`.
 
 ### Dlaczego osobny rdzeń, a nie `danaco-eadmin-core`
 
@@ -1040,7 +1040,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 ## 7. Struktura katalogów
 
 ```
-/danaco-server/danaco-projects/danaco-lynx/environments/production/app/aplikacja/
+/srv/projects/danaco-lynx/environments/production/current/apps/lynx/browser/
 ├── app/
 │   ├── main.js  karty.js  protokol.js  certyfikaty.js  rozszerzenia.js
 │   ├── hasla.js  historia.js  zakladki.js  pobierania.js  ustawienia.js
@@ -1063,7 +1063,7 @@ script-src 'unsafe-inline'; font-src 'self'` — **zero połączeń wychodzącyc
 ├── dokumentacja/
 └── wydania/
 
-/danaco-server/danaco-projects/danaco-lynx/environments/production/app/ai/          rdzeń modułu AI (osobna usługa, patrz CZYTAJ.md)
+/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai/          rdzeń modułu AI (osobna usługa, patrz CZYTAJ.md)
 ```
 
 ## 8. Testy
