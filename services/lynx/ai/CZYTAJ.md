@@ -20,7 +20,7 @@ sesje Claude Code CLI** — po jednej na konto subskrypcyjne (**tor**) — i wys
 
 `danaco-eadmin-core` (port 8790) trzyma **jedną wspólną** sesję e-Administratora
 dla wszystkich klientów: Lynx, Danaco Mail i aplikacji mobilnej. To jest jego
-zadanie i tak ma zostać — model M1 „jeden e-Administrator wszędzie".
+zadanie i tak ma zostać — model „jeden e-Administrator wszędzie".
 
 Moduł AI przeglądarki potrzebuje czegoś innego: **wielu kont naraz**, żeby
 Operator mógł prowadzić cztery niezależne wątki i żeby wyczerpanie limitu na

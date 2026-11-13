@@ -1,7 +1,7 @@
 // =============================================================================
 // Danaco Lynx - lacznik panelu E-Administratora z RDZENIEM danaco-eadmin-core
 //
-// FAZA B: rdzen to usluga WebSocket (model M1). Gniazdo WS zyje w PROCESIE
+// FAZA B: rdzen to usluga WebSocket (model „jeden e-Administrator wszędzie”). Gniazdo WS zyje w PROCESIE
 // GLOWNYM (sandbox + CSP nie pozwalaja na WS z renderera) - patrz
 // app/eadmin-rdzen.js. Ten modul dziala w rendererze powloki UI i jest
 // cienka warstwa nad mostem IPC `window.lynx.eadmin`:

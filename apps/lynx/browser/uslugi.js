@@ -84,7 +84,7 @@ function spis() {
   }
   if (rdzenUrl) {
     pozycje.push({ id: 'pilot', nazwa: 'Danaco Pilot', adres: rdzenUrl, rodzaj: 'ws',
-      opis: 'Rdzeń e-Administratora (model M1)' });
+      opis: 'Rdzeń e-Administratora (model „jeden e-Administrator wszędzie”)' });
   }
   return pozycje;
 }

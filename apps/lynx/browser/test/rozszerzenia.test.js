@@ -119,7 +119,7 @@ const zrodlo = utworzWtyczke(baza, 'zrodlo-wtyczka', { name: 'Moja Wtyczka', ver
   ok('zaladuj rozpakowane: kopia do userData + walidacja manifestu');
 }
 
-// --- 4b. Instalacja z archiwum .zip i .crx (naglowek Cr24 przed ZIP-em)
+// --- 5. Instalacja z archiwum .zip i .crx (naglowek Cr24 przed ZIP-em)
 {
   const { spawnSync } = require('node:child_process');
   const zrodlo = utworzWtyczke(baza, 'do-spakowania',
@@ -153,7 +153,7 @@ const zrodlo = utworzWtyczke(baza, 'zrodlo-wtyczka', { name: 'Moja Wtyczka', ver
   }
 }
 
-// --- 5. Usuwanie: uzytkownika (kasuje pliki) vs wbudowana (tylko wylacza)
+// --- 6. Usuwanie: uzytkownika (kasuje pliki) vs wbudowana (tylko wylacza)
 {
   const uzytk = R.lista().find((x) => x.nazwa === 'Moja Wtyczka');
   const sciezkaUzytk = uzytk.sciezka;

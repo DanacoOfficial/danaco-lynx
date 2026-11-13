@@ -1,5 +1,5 @@
 #!/bin/bash
-# deploy/steps/smoke KATALOG_WYDANIA — kontrola staging (S-3 B): składnia wszystkich modułów rdzenia AI i import
+# deploy/steps/smoke KATALOG_WYDANIA — kontrola staging (wariant bez stałej usługi staging): składnia wszystkich modułów rdzenia AI i import
 # modułów bez uruchamiania serwera (bez zapisu do wydania: PYTHONDONTWRITEBYTECODE, kompilacja do $TMPDIR).
 set -euo pipefail
 W=$1/services/lynx/ai
