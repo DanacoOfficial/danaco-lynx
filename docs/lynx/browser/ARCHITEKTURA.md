@@ -99,7 +99,7 @@ Rdzeń, protokół i konfiguracja: `/danaco-server/danaco-projects/danaco-lynx/e
 ### Dlaczego osobny rdzeń, a nie `danaco-eadmin-core`
 
 `danaco-eadmin-core` (port 8790) trzyma **jedną wspólną** sesję e-Administratora
-dla Lynxa, Danaco Mail i aplikacji mobilnej — model „jeden e-Administrator
+dla Lynxa, Danaco Mail i aplikacji mobilnej — model M1 „jeden e-Administrator
 wszędzie". To jest jego zadanie i tak zostaje. Moduł AI przeglądarki potrzebuje
 **wielu kont naraz**, stąd `danaco-lynx-ai` na porcie 8791.
 

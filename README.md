@@ -1,7 +1,7 @@
 # danaco-lynx/repository — monorepo projektu danaco-lynx
 
 ## Cel
-Jedno repozytorium git projektu `danaco-lynx` (standard katalogów, rozdział „Układ monorepo projektu”) = GitHub `DanacoGroup/danaco-lynx` (prywatne,
+Jedno repozytorium git projektu `danaco-lynx` (standard katalogów rozdz. 8) = GitHub `DanacoGroup/danaco-lynx` (prywatne,
 gałąź `main`). Usługi i aplikacje działają z wydań tworzonych przez `danaco-managed-deploy --project` według przepisu
 `deploy/`; mapa produktów, jednostek, adresów i kont jest w `README.md` katalogu projektu
 (`/danaco-server/danaco-projects/danaco-lynx/README.md`).
@@ -13,7 +13,7 @@ Sesje Danaco Agent prowadzące rozwój, `danaco-managed-deploy` (wydania z commi
 ## Wykaz
 | Plik/katalog | Rola | Kto tworzy | Trwały |
 |---|---|---|---|
-| `README.md` | ten opis | Danaco Agent (pakiet uzupełnienia luk: README katalogów funkcjonalnych) | tak |
+| `README.md` | ten opis | Danaco Agent (G3) | tak |
 | `.gitignore` | reguły wykluczeń według wzorca `template-monorepo` (dane, wydania, środowiska, sekrety) | sesje rozwoju | tak |
 | `apps/` | aplikacje projektu (`apps/<produkt>/<aplikacja>`); opis `apps/README.md` | sesje rozwoju | tak |
 | `deploy/` | przepis wydania dla `danaco-managed-deploy --project` (`release.conf`, `steps/`, `systemd/`) i konfiguracja wdrożeń; opis `deploy/README.md` | sesje rozwoju | tak |

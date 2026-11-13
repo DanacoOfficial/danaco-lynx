@@ -9,7 +9,7 @@ Danaco Official, sesje rozwoju.
 ## Wykaz
 | Plik/katalog | Rola | Kto tworzy | Trwały |
 |---|---|---|---|
-| `README.md` | ten opis | Danaco Agent (pakiet uzupełnienia luk: README katalogów funkcjonalnych) | tak |
+| `README.md` | ten opis | Danaco Agent (G3) | tak |
 | `lynx/` | produkt `lynx`: `DECYZJA-LICENCJA-ECE.md`, `browser/`, `browser-releases/` | sesje rozwoju | tak |
 
 ## Sprzątanie
