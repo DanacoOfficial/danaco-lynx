@@ -22,7 +22,7 @@ subskrypcyjnych jednocześnie**.
 |---|---|
 | zrozumieć, jak to jest zbudowane | `docs/lynx/browser/ARCHITEKTURA.md` |
 | uruchomić, zbudować albo sprawdzić | `docs/lynx/browser/URUCHOMIENIE.md` |
-| wdrożyć wydanie 0.2.0 | `docs/lynx/browser/WDROZENIE-0.2.0.md` |
+| zainstalować wydanie 0.2.0 na stacji roboczej | `docs/lynx/browser-releases/INSTALACJA.md` |
 | poznać rdzeń modułu AI | `/srv/projects/danaco-lynx/environments/production/current/services/lynx/ai/CZYTAJ.md` |
 | sprawdzić decyzję licencyjną wtyczek | `DECYZJA-LICENCJA-ECE.md` |
 
@@ -141,8 +141,8 @@ Wcześniejsze drzewo 0.1.0 i równoległa kopia robocza zostały scalone; wersja
 pozostaje osiągalna w commicie bazowym historii git.
 
 Usługa `danaco-lynx-ai` jest **zainstalowana i włączona** w systemd — port 8791
-nasłuchuje, panel pokazuje cztery tory. Protokół wdrożenia na stacje robocze:
-`docs/lynx/browser/WDROZENIE-0.2.0.md`.
+nasłuchuje, panel pokazuje cztery tory. Instalacja na stacjach roboczych:
+`docs/lynx/browser-releases/INSTALACJA.md`.
 
 Weryfikacja (17.09.2026): `npm test` — 13 zestawów, `przeglad-narzedzi.py` 99/0,
 `przeglad-powloki.py` 52/0, `przeglad-stron.py` 23/23, przeglądy funkcji

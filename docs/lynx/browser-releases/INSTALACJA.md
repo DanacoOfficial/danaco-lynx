@@ -100,6 +100,17 @@ a panel czytelnie raportuje `offline` i ponawia próby.
 Konfiguracja peera stacji roboczej jest opisana w instrukcji wydania 0.1.0
 (`INSTALACJA.md` przy pakietach `20260730`) — procedura się nie zmieniła.
 
+## Materiał mTLS dla kanału wss://
+
+Pakiety instalacyjne nie zawierają materiału mTLS: katalog `tls/` nie jest
+wnoszony do AppImage, pakietu deb ani instalatora Windows, a klucz prywatny
+klienta nie trafia na stację razem z programem. Stacja, która łączy się z rdzeniem
+Danaco AI kanałem `wss://`, wskazuje urząd certyfikacji, certyfikat i klucz klienta
+zmiennymi środowiskowymi `LYNX_RDZEN_TLS_CA`, `LYNX_RDZEN_TLS_CERT`
+i `LYNX_RDZEN_TLS_KLUCZ` albo ustawieniami `rdzenTlsCa`, `rdzenTlsCert`
+i `rdzenTlsKlucz`. Zmienna ma pierwszeństwo przed ustawieniem. Stacja
+pracująca po `ws://` w tunelu WireGuard nie wymaga żadnego działania.
+
 ## Token dostępu
 
 **Nic nie trzeba wpisywać.** Wydanie wewnętrzne niesie token klienta
