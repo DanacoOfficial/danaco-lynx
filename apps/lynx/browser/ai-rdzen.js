@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - klient rdzenia Danaco AI: cztery rownolegle tory kont.
 // Kazdy tor ma po stronie serwera wlasna sesje Claude Code CLI, wiec biegi ida
 // jednoczesnie i nie dziela ani kolejki, ani pamieci rozmowy.

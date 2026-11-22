@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - preload widokow kart (tresc stron WWW)
 // BEZPIECZENSTWO: strony z internetu NIE dostaja zadnego API.
 // Minimalny most jest udostepniany WYLACZNIE stronom wewnetrznym lynx://

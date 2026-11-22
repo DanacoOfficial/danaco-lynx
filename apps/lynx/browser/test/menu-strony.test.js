@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Test menu podrecznego strony BEZ Electrona: atrapa Menu zbiera pozycje,
 // zeby dalo sie sprawdzic, co operator dostaje pod prawym przyciskiem.
 // Menu ma zalezec wylacznie od tego, w co kliknal - odsylacz, obraz,

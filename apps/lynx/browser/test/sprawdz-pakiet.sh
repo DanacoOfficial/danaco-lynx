@@ -1,4 +1,7 @@
 #!/bin/bash
+# Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+# Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+# https://github.com/DanacoOfficial | support@danaco-group.pl
 # Sprawdzenie ZBUDOWANEGO pakietu Danaco Lynx jednym poleceniem.
 # Uzycie:  app/test/sprawdz-pakiet.sh <AppImage> [deb] [port]
 # Uruchamia pakiet pod Xvfb z wlasnym HOME, czeka na port debugowania, po czym

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - spis uslug Grupy Danaco i ich dostepnosc.
 // Strony wewnetrzne maja CSP bez polaczen wychodzacych, wiec sprawdzenie
 // dostepnosci robi proces glowny i oddaje stronie gotowy wynik.

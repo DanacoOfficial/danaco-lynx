@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Test skladania danych widzetow pulpitu BEZ siegania do sieci.
 // Uruchomienie:  node app/test/pulpit.test.js
 // Zrodla sa obce: prognoza i skrzynka moga podac braki, zle typy albo adres
