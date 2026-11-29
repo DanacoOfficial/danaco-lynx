@@ -5,6 +5,8 @@
 </picture>
 </p>
 
+> **About.** Danaco Lynx: browser application and its AI service (monorepo). Part of [Danaco Official](https://github.com/DanacoOfficial), owned by Danaco Holding Group sp. z o.o. The documentation below is written in Polish.
+
 # danaco-lynx/repository — monorepo projektu danaco-lynx
 
 ## Cel
