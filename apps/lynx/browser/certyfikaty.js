@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - certyfikaty TLS: kazdy blad weryfikacji jest blokowany,
 // a karta trafia na lynx://ostrzezenie-cert. Wyjatek zapada per host i jest
 // utrwalany w userData. Import wlasnych CA opisuje dokumentacja/ARCHITEKTURA.md.

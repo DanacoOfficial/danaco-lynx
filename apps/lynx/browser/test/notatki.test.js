@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Test skladania notatki do pliku .md BEZ Electrona: dokument i nazwa pliku.
 // Uruchomienie:  node app/test/notatki.test.js
 // Plik ma trafic do pisma albo do repozytorium kancelarii, wiec naglowek musi

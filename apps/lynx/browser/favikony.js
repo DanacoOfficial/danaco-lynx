@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - favikony. Powloka nie siega do sieci (CSP), wiec ikone
 // sciaga proces glowny i podaje jako `data:` URI.
 'use strict';

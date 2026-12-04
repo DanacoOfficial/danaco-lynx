@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Test logiki menedzera rozszerzen BEZ GUI (atrapa session z Electrona).
 // Uruchomienie:  node app/test/rozszerzenia.test.js
 // Sprawdza: skanowanie katalogow, ladowanie wlaczonych, trwalosc wlacz/wylacz

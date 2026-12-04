@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - podglad ruchu sieciowego karty (panel inspekcji).
 // Zbiera zadania z sesji i trzyma je per webContents, zeby dok konsoli mogl
 // pokazac liste zapytan biezacej karty bez otwierania DevTools.

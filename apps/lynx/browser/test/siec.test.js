@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Test przycinania naglowkow w podgladzie sieci BEZ Electrona.
 // Uruchomienie:  node app/test/siec.test.js
 // Bufor podgladu ma byc podgladem, nie archiwum: liczba naglowkow, dlugosc

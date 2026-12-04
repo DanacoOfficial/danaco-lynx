@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - wymiana zakladek z innymi przegladarkami.
 // Chrome, Firefox i Edge eksportuja w formacie Netscape Bookmark File; ten sam
 // plik przyjmuja z powrotem, wiec czytamy go i piszemy bez zadnych dodatkow.

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Danaco Official | Danaco Holding Group Sp. z o.o. All rights reserved.
+// Use is subject to license terms: see the LICENSE file or https://www.danaco-group.pl
+// https://github.com/DanacoOfficial | support@danaco-group.pl
 // Danaco Lynx - menu podreczne na stronie (prawy przycisk myszy).
 // Buduje menu z tego, w co operator kliknal: odsylacz, obraz, zaznaczenie,
 // pole edycyjne albo pusty obszar strony. Pozycje Danaco (LEX, panel AI)
