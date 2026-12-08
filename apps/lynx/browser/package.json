@@ -16,7 +16,7 @@
     "test:lacznik": "node test/lacznik.test.mjs"
   },
   "devDependencies": {
-    "electron": "41.10.7",
+    "electron": "42.11.18",
     "electron-builder": "^26.0.0"
   },
   "build": {
@@ -73,7 +73,17 @@
   },
   "dependencies": {
     "electron-chrome-extensions": "^4.9.0",
-    "ws": "^8.21.1"
+    "ws": "^8.23.0"
   },
-  "desktopName": "danaco-lynx"
+  "desktopName": "danaco-lynx",
+  "overrides": {
+    "cross-spawn@^7": "^7.1.1",
+    "fast-uri@^3": "^3.1.9",
+    "glob@^14": "^14.0.6",
+    "minimatch@^11": "^11.0.8",
+    "tar@^7": "^7.5.24",
+    "tar@^8": "^8.0.2",
+    "undici@^6": "^6.29.1",
+    "undici@^7": "^7.30.1"
+  }
 }
