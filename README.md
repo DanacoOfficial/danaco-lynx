@@ -1,49 +1,59 @@
+<p align="right"><b>English</b> · <a href="README.pl.md">Polski</a></p>
+
+<img src="gallery/showcase/hero.webp" alt="The browser that reads with you. Danaco Lynx with a contract on the left and its summary in the Danaco AI panel" width="100%">
+
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner.png" alt="Danaco Lynx" width="100%">
-</picture>
+  <a href="docs/features.md"><b>Features</b></a> ·
+  <a href="docs/security.md"><b>Security</b></a> ·
+  <a href="https://github.com/DanacoOfficial/danaco-lynx/discussions"><b>Discussions</b></a>
 </p>
 
 # Danaco Lynx
 
-A company web browser on the Chromium engine with a built-in Danaco AI assistant.
+Danaco Lynx is a company web browser on the Chromium engine, with the Danaco AI assistant built in. It runs on Windows and Linux.
 
-[Polski](README.pl.md)
+## Ask about the page you are reading
 
-## Who it is for
+<img src="gallery/motion/assistant.webp" alt="A click on Summarise and a summary of the contract appearing in the side panel" width="100%">
 
-Companies that want a managed browser with an AI assistant, a password manager and privacy protection.
+Summarise, explain, translate, pull data into a table or look for risks. The page text goes to the assistant only when you ask or turn page context on.
 
-## Key features
+## Two pages in one window
 
-- Danaco AI assistant inside the browser
-- Password manager
-- Privacy shield
-- Workspaces, tabs and bookmarks
-- Extensions, downloads, notes and spell checking
-- Windows (installer) and Linux (AppImage, deb)
+<img src="gallery/showcase/split.webp" alt="Split view with a contract on the left and a moving plan on the right" width="100%">
 
-## Status
+## Notes and privacy close at hand
 
-In development (version 0.2).
+<img src="gallery/showcase/tools.webp" alt="The notebook and the privacy shield of Danaco Lynx" width="100%">
 
-## Documentation
+## What it covers
 
-- [Product description](docs/product.md)
-- [Architecture overview](docs/architecture.md)
+| | |
+|---|---|
+| **Assistant** | Six page tools and your own questions in the side panel. |
+| **Tabs** | Groups, split view, sleeping tabs and session restore. |
+| **Accounts** | Separate bookmarks, history, passwords and workspaces for each account. |
+| **Privacy shield** | Blocks known tracking and advertising domains. |
+| **Passwords** | Encrypted with the key of the operating system. |
+| **Notebook** | Notes with labels and a reading list, kept on your computer. |
 
-## Availability
+[All features](docs/features.md)
 
-Proprietary application. Source code is not published.
-Website: https://www.danaco-group.pl
+## Good to know
+
+- Version 0.2 is in development. Builds are provided to licensed customers, there is no public download.
+- The assistant needs a connection to the Danaco AI service. The rest of the browser works without it.
+- Data is not synchronised between devices.
+- The interface is in Polish. The pages, amounts and answers in the graphics are made up.
 
 ## Contact
 
-Questions, demonstrations, licences and purchase of the project: support@danaco-group.pl.
-Public questions and ideas: [Discussions](https://github.com/DanacoOfficial/danaco-lynx/discussions).
-Security: see [SECURITY.md](SECURITY.md).
+| | |
+|---|---|
+| **Demonstrations and licences** | support@danaco-group.pl |
+| **Questions and ideas** | [Discussions](https://github.com/DanacoOfficial/danaco-lynx/discussions) |
+| **Security reports** | [Security policy](SECURITY.md) |
 
 ## License
 
-Copyright (c) 2026 Danaco Holding Group Sp. z o.o. All rights reserved. See [LICENSE](LICENSE).
+All rights reserved, Danaco Holding Group Sp. z o.o. The source code is private. The terms are in the [`LICENSE`](LICENSE) file.
